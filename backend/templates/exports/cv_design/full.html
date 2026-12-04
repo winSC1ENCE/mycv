@@ -1,0 +1,21 @@
+<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body class="full {{ design }}">
+<section class="hd">
+  <div class="knob">{% if design == "d" %}{{ ring_svg }}{% endif %}{% include "exports/cv_design/_photo.html" %}</div>
+  <div class="ht">
+    <h1>{{ d.name }}</h1>
+    <div class="st">{{ d.title }}</div>
+    <div class="rds">{{ d.claims.0 }} · {{ d.claims.1 }}</div>
+    <p class="claim">{{ d.summary }}</p>
+    <p class="ct">{{ d.email }} · {{ d.web }} · {{ d.github }} · {{ d.location }}</p>
+  </div>
+  <div class="dialwrap">{{ dial }}</div>
+</section>
+<h2>{{ d.labels.experience }}</h2>
+{% for e in d.experience %}<article class="job"><div class="when"><span class="nb">{{ e.tag }}</span>{{ e.period }}</div><div class="bd"><b>{{ e.title }}</b><div class="org">{{ e.org }}</div>{% if e.points %}<ul>{% for p in e.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}{% if e.techs %}<p class="tags">{% for t in e.techs %}<span class="pill">{{ t }}</span>{% endfor %}</p>{% endif %}</div></article>{% endfor %}
+<h2>{{ d.labels.education }}</h2>
+{% for e in d.education %}<article class="job"><div class="when"><span class="nb s">{{ e.tag }}</span>{{ e.period }}</div><div class="bd"><b>{{ e.title }}</b><div class="org">{{ e.org }}</div>{% if e.points %}<ul>{% for p in e.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</div></article>{% endfor %}
+<p class="m other">{{ d.other_education }}</p>
+<h2>{{ d.labels.skills }}</h2>
+<section class="skills">{% for g in d.skills %}<div class="grp"><div class="lab">{{ g.name }}</div>{% for r in g.rows %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}</div>{% endfor %}<div class="grp"><div class="lab">{{ d.labels.languages }}</div>{% for r in d.languages %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}<div class="lab" style="margin-top:3mm">{{ d.labels.interests }}</div><p class="tags">{% for i in d.interests %}<span class="pill">{{ i }}</span>{% endfor %}</p></div></section>
+<p class="skill m legend"><span>{{ d.labels.legend }}</span></p>
+</body></html>

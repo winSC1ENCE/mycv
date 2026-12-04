@@ -219,3 +219,15 @@ class TestDesignParams:
         with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
             admin_client.get("/api/cv/pdf/?lang=en")
         assert f"file://{asset.file.path}" in mock_render.call_args.args[0]
+
+    def test_invalid_variant_returns_400(self, admin_client: APIClient, _populated_person) -> None:
+        assert admin_client.get("/api/cv/pdf/?variant=x").status_code == 400
+
+    @pytest.mark.parametrize("design", ["a", "b", "d"])
+    def test_full_variant_renders_pdf_with_suffix(
+        self, admin_client: APIClient, _populated_person, design: str
+    ) -> None:
+        resp = admin_client.get(f"/api/cv/pdf/?lang=de&design={design}&variant=full")
+        assert resp.status_code == 200
+        assert "_CV_DE_full.pdf" in resp["Content-Disposition"]
+        assert len(PdfReader(io.BytesIO(resp.content)).pages) >= 1

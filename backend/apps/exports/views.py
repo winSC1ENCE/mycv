@@ -86,7 +86,7 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 
 
 class CvPdfView(APIView):
-    """``GET /api/cv/pdf/?lang=en|de&design=a|b|d&palette=<name>`` - one-page CV (staff only).
+    """``GET /api/cv/pdf/?lang=&design=a|b|d&palette=&variant=onepager|full`` - CV (staff only).
 
     The admin SPA supplies ``base_url`` (the visitor-facing origin) since the
     backend's request Host is the internal proxy.
@@ -115,6 +115,9 @@ class CvPdfView(APIView):
         design = request.query_params.get("design", cv_design.DEFAULT_DESIGN)
         if design not in cv_design.DESIGNS:
             raise ValidationError({"design": f"Must be one of {list(cv_design.DESIGNS)}."})
+        variant = request.query_params.get("variant", cv_design.DEFAULT_VARIANT)
+        if variant not in cv_design.VARIANTS:
+            raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
         palette = request.query_params.get("palette", cv_design.DEFAULT_PALETTE)
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
@@ -127,9 +130,15 @@ class CvPdfView(APIView):
             photo_path = photo.file.path
         today = date.today()
         data = cv_design.build(
-            person, lang, colors=colors, public_url=public_url, photo_path=photo_path, today=today
+            person,
+            lang,
+            colors=colors,
+            public_url=public_url,
+            photo_path=photo_path,
+            today=today,
+            full=variant == "full",
         )
-        html = cv_design.render_html(design, data, colors, today=today)
+        html = cv_design.render_html(design, data, colors, today=today, variant=variant)
 
         pdf_bytes = _render_pdf(
             html,
@@ -138,7 +147,8 @@ class CvPdfView(APIView):
             author=person.full_name,
         )
 
-        filename = f"{person.first_name}_{person.last_name}_CV_{lang.upper()}.pdf"
+        suffix = "_full" if variant == "full" else ""
+        filename = f"{person.first_name}_{person.last_name}_CV_{lang.upper()}{suffix}.pdf"
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
         resp["Content-Disposition"] = f'attachment; filename="{filename}"'
         return resp

@@ -14,6 +14,7 @@ from apps.cv.tests.factories import (
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
+    TechnologyFactory,
 )
 from apps.exports import cv_design
 
@@ -93,6 +94,9 @@ class TestText:
 
     def test_points_split_single_paragraph_into_sentences(self) -> None:
         assert cv_design._points("Erstens. Zweitens. Drittens.") == ("Erstens.", "Zweitens.")
+
+    def test_points_full_keeps_every_line(self) -> None:
+        assert cv_design._points("- a\n- b\n- c", full=True) == ("a", "b", "c")
 
     def test_points_empty(self) -> None:
         assert cv_design._points("") == ()
@@ -194,3 +198,45 @@ class TestRenderHtml:
         assert "--accent:" in html
         for n in range(jobs):
             assert f"Role{n}" in html
+
+
+@pytest.mark.django_db
+class TestFullVariant:
+    def test_full_keeps_long_text_and_technologies(self) -> None:
+        person = PersonFactory(summary="Satz eins. " * 40)
+        exp = ExperienceFactory(person=person, description="Eins. Zwei. Drei. Vier.")
+        exp.technologies.add(TechnologyFactory(slug="duckdb", name="DuckDB"))
+        EducationFactory(person=person, description="- Thema A\n- Thema B\n- Thema C")
+        kwargs = {
+            "colors": COLORS,
+            "public_url": "https://cv.example.test/",
+            "photo_path": None,
+            "today": TODAY,
+        }
+        short = cv_design.build(person, "de", **kwargs)
+        full = cv_design.build(person, "de", full=True, **kwargs)
+        assert len(full.summary) > len(short.summary)
+        assert len(full.experience[0].points) == 4 > len(short.experience[0].points)
+        assert full.experience[0].techs == ("DuckDB",)
+        assert short.experience[0].techs == ()
+        assert full.education[0].points == ("Thema A", "Thema B", "Thema C")
+        assert short.education[0].points == ()
+
+    @pytest.mark.parametrize("design", cv_design.DESIGNS)
+    def test_full_html_has_sections_and_footer_string(self, design: str) -> None:
+        person = PersonFactory()
+        ExperienceFactory(person=person, role="RoleX")
+        EducationFactory(person=person)
+        data = cv_design.build(
+            person,
+            "en",
+            colors=COLORS,
+            public_url="https://cv.example.test/",
+            photo_path=None,
+            today=TODAY,
+            full=True,
+        )
+        html = cv_design.render_html(design, data, COLORS, today=TODAY, variant="full")
+        assert "RoleX" in html
+        assert "string-set:docname" in html
+        assert "break-inside:avoid" in html

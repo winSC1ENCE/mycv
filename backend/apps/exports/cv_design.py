@@ -23,6 +23,8 @@ from django.utils.safestring import SafeString, mark_safe
 from apps.cv import models
 
 DESIGNS = ("a", "b", "d")
+VARIANTS = ("onepager", "full")
+DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
 DEFAULT_PALETTE = "Aqua Rosa"
 MAX_POINTS = 2
@@ -271,6 +273,7 @@ class Job:
     year: str
     points: tuple[str, ...]
     note: str
+    techs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -336,15 +339,18 @@ def _clip(text: str, limit: int) -> str:
     return cut.rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
-def _points(text: str) -> tuple[str, ...]:
-    """Turn a markdown description into at most ``MAX_POINTS`` short plain bullet lines.
+def _points(text: str, *, full: bool = False) -> tuple[str, ...]:
+    """Turn a markdown description into plain bullet lines.
 
     A single paragraph is split into sentences, so a long description still yields bullets.
+    The one-pager keeps at most ``MAX_POINTS`` short lines, the full version keeps everything.
     """
     lines = [re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", ln).strip() for ln in text.splitlines()]
     lines = [re.sub(r"[*_`]", "", ln) for ln in lines if ln]
     if len(lines) == 1:
         lines = re.split(r"(?<=[.!?])\s+", lines[0])
+    if full:
+        return tuple(lines)
     return tuple(_clip(ln, MAX_POINT_CHARS) for ln in lines[:MAX_POINTS])
 
 
@@ -370,6 +376,7 @@ def build(
     public_url: str,
     photo_path: str | None,
     today: date,
+    full: bool = False,
 ) -> CvDesign:
     """Assemble the design data from the ORM.
 
@@ -380,6 +387,7 @@ def build(
         public_url: Visitor-facing origin shown as web address.
         photo_path: Absolute path of the photo file, or ``None``.
         today: Reference date for ongoing stations.
+        full: True keeps complete descriptions and technologies (multi-page version).
     """
     ex = extras()[lang]
     labels = LABELS[lang]
@@ -399,8 +407,9 @@ def build(
                 e.company,
                 period,
                 str(a.year),
-                _points(_text(e, "description", lang)),
+                _points(_text(e, "description", lang), full=full),
                 "",
+                tuple(t.name for t in e.technologies.all()) if full else (),
             )
         )
         work.append(
@@ -415,9 +424,18 @@ def build(
         a, b = ed.start_date, ed.end_date
         period = f"{a.year} - " + (str(b.year) if b else labels["present"])
         note = next(iter(_points(_text(ed, "description", lang))), "")
+        points = _points(_text(ed, "description", lang), full=True) if full else ()
         tag = "abcdefghij"[n]
         edus.append(
-            Job(tag, _text(ed, "degree", lang), ed.institution, period, str(a.year), (), note)
+            Job(
+                tag,
+                _text(ed, "degree", lang),
+                ed.institution,
+                period,
+                str(a.year),
+                points,
+                "" if full else note,
+            )
         )
         edu.append(
             Station(tag, _short(ed.institution, shorts), float(a.year), b.year + 0.95 if b else now)
@@ -458,7 +476,11 @@ def build(
         labels=labels,
         name=person.full_name,
         title=_text(person, "title", lang),
-        summary=_clip(_text(person, "summary", lang), MAX_SUMMARY_CHARS),
+        summary=(
+            _text(person, "summary", lang)
+            if full
+            else _clip(_text(person, "summary", lang), MAX_SUMMARY_CHARS)
+        ),
         web=public_url.split("//", 1)[-1].rstrip("/"),
         email=person.email,
         github=github,
@@ -478,13 +500,13 @@ def build(
     )
 
 
-def _css(design: str, colors: dict[str, str]) -> str:
+def _css(design: str, colors: dict[str, str], *, full: bool) -> str:
     """Return the token rule, base and design stylesheet with the font directory filled in."""
     root = Path(settings.BASE_DIR)
     fonts = (root / "static" / "fonts").resolve()
     sheets = [
         (root / "templates" / "exports" / "cv_design" / f"{name}.css").read_text(encoding="utf-8")
-        for name in ("base", design)
+        for name in (("full",) if full else ("base", design))
     ]
     return css_vars(colors) + "".join(sheets).replace("__FONTS__", str(fonts))
 
@@ -495,6 +517,7 @@ def render_html(
     colors: dict[str, str],
     *,
     today: date,
+    variant: str = DEFAULT_VARIANT,
 ) -> str:
     """Render one design to HTML.
 
@@ -503,15 +526,19 @@ def render_html(
         data: Output of :func:`build`.
         colors: Colour tokens (see :func:`tokens`).
         today: Reference date for the timeline marker.
+        variant: ``onepager`` or ``full`` (multi-page, no one-pager page).
     """
     now = today.year + (today.month - 1) / 12 + 1 / 12
     work, edu = list(data.work), list(data.edu)
     n_left = len(data.experience) - 2 if len(data.experience) > 3 else len(data.experience)
+    full = variant == "full"
     return render_to_string(
-        f"exports/cv_design/{design}.html",
+        "exports/cv_design/full.html" if full else f"exports/cv_design/{design}.html",
         {
             "d": data,
-            "css": _css(design, colors),
+            "design": design,
+            "css": _css(design, colors, full=full),
+            "dial": metro(work, edu, colors, 168, now, dark=design != "a"),
             "life_soft": colors["life_soft"],
             "dial_light": metro(work, edu, colors, 176, now),
             "dial_dark": metro(work, edu, colors, 176, now, dark=True),

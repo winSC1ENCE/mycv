@@ -1,0 +1,19 @@
+<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body>
+<section class="hero card">
+  {% include "exports/cv_design/_photo.html" %}
+  <div class="hb">
+    <div><span class="pill">CV</span><span class="pill o">{{ d.lang|upper }}</span><span class="pill o">{{ d.web }}</span></div>
+    <h1>{{ d.name }}</h1>
+    <div class="station">{{ d.title }}</div>
+    <div class="rds">{{ d.claims.0 }} · {{ d.claims.1 }}</div><p class="claim">{{ d.summary }}</p>
+  </div>
+  <div class="dialwrap">{{ dial_light }}</div>
+</section>
+<div class="cols">
+  <main><div class="lab">{{ d.labels.experience }}</div>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<div class="lab" style="margin-top:4mm">{{ d.labels.education }}</div>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_education }}</p></main>
+  <aside>
+    <section class="card pad"><div class="lab">{{ d.labels.contact }}</div><p class="ct">{{ d.email }}<br>{{ d.web }}<br>{{ d.github }}<br>{{ d.location }}</p>{% include "exports/cv_design/_langs.html" %}</section>
+    <section class="card pad">{% include "exports/cv_design/_skills.html" %}<div class="skill m" style="margin-top:2mm;font-size:6.4pt"><span>{{ d.labels.legend }}</span></div></section>
+    <section class="card pad"><div class="lab">{{ d.labels.interests }}</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ life_soft }}">{{ i }}</span>{% endfor %}</p><div class="lab" style="margin-top:2.5mm">{{ d.labels.certificate }}</div><p style="margin-top:1mm">{{ d.certificate }}</p></section>
+  </aside>
+</div></body></html>

@@ -1,0 +1,1 @@
+{% for g in d.skills %}<div class="lab" style="margin-top:3mm">{{ g.name }}</div>{% for r in g.rows %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}{% endfor %}

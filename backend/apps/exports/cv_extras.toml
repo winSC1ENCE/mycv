@@ -1,0 +1,17 @@
+# Oeffentliche Zusatztexte fuer den PDF-Export, die das Datenmodell noch nicht kennt.
+# Bis zum neuen Inhaltsmodell (U1). Kein Telefon, keine Adresse: das Repo ist oeffentlich.
+
+[de]
+claims = ["driven data engineer", "passionate data scientist"]
+hashtags = ["kreativ", "holzwurm", "sportlich", "teamplayer", "witzig", "kaffitante", "logischsdänke", "gwundrig", "exakt", "verlässlich"]
+interests = ["Handwerk", "Gitarre", "Gravel", "Bergsport und Skitouren"]
+other_education = "Matura 2001 · Berufsmaturität 1998 · Lehre Radio- und TV-Elektriker 1997"
+
+[en]
+claims = ["driven data engineer", "passionate data scientist"]
+hashtags = ["creative", "woodworker", "sporty", "team player", "witty", "coffee lover", "logical", "curious", "precise", "reliable"]
+interests = ["Craftsmanship", "Guitar", "Gravel biking", "Mountaineering and ski touring"]
+other_education = "Matura 2001 · Vocational baccalaureate 1998 · Apprenticeship radio and TV electronics 1997"
+
+# Kurzlabels der Zeitleiste, Schluessel = Firmen- oder Institutsname wie in der Datenbank.
+[short]

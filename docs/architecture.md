@@ -83,17 +83,18 @@ POST /api/experiences/  →  Caddy  →  Django
 ### PDF export
 
 ```
-GET /api/cv/pdf/?lang=de&base_url=…  →  Django (CvPdfView, staff-only / IsAdminUser)
+GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&base_url=…
+                                     →  Django (CvPdfView, staff-only / IsAdminUser)
                                         │
                                         ├── Load published Person (prefetched)
-                                        ├── Generate QR via segno (base_url = visitor origin)
-                                        ├── render_to_string("exports/cv.html", ...)
+                                        ├── cv_design.build(): ORM to plain dataclasses (+ cv_extras.toml)
+                                        ├── cv_design.render_html(): templates/exports/cv_design/<design>.html
                                         ├── WeasyPrint HTML(...).write_pdf(metadata=...)
                                         └── HttpResponse with Content-Disposition: attachment
 ```
 
 Exposed only in the admin SPA (Timeline view → `📄 PDF EN` / `📄 PDF DE`); the
-public site has no download button. Renders the normal theme in EN or DE.
+public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display), `b` (template) or `d` (frequency scale), palette from `apps/exports/palettes.toml` (default Aqua Rosa).
 
 ## Theming
 
@@ -121,7 +122,7 @@ Session-based, browser-native:
 
 ## PDF generation
 
-WeasyPrint renders a **separate** stylesheet (`backend/templates/exports/cv.css`) rather than reusing the web CSS — the print engine has different layout semantics (page breaks, `@page` rules). The CV uses a **two-column layout**: a `position: fixed` accent sidebar (name, contact, skills, certificates) that WeasyPrint repeats on every page, beside the flowing main column (summary, experience, education). Fonts (Inter + JetBrains Mono) are embedded via `@font-face` with absolute file paths so WeasyPrint can resolve them without a base URL.
+WeasyPrint renders **separate** stylesheets (`backend/templates/exports/cv_design/`: `base.css` plus one file per design) rather than reusing the web CSS — the print engine has different layout semantics. The CV is a fixed one-pager (A4, absolute positioning, signal bars for ratings, timeline with numbered and lettered stations); long texts are shortened in `cv_design.py`. Colours come from a palette (`:root` tokens). The pilots live in `design/pdf/`. Fonts (Inter + JetBrains Mono) are embedded via `@font-face` with absolute file paths so WeasyPrint can resolve them without a base URL.
 
 Both export endpoints (`/api/cv/pdf/`, `/api/cv/certificates/pdf/`) are staff-only and
 triggered from the admin Dashboard **Exports** card (EN/DE). The **Certificates PDF**

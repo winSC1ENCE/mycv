@@ -1,0 +1,14 @@
+<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body>
+<div class="band"><span>{{ d.claims.0 }}</span><span>{{ d.claims.1 }}</span></div>
+<section class="mid">
+  {% include "exports/cv_design/_photo.html" %}
+  <h1>{{ d.name }}</h1><div class="st">{{ d.title }}</div>
+  <p class="tagsw">{% for h in d.hashtags %}<span>#{{ h }}</span> {% endfor %}</p>
+  <div class="blk"><div class="lab">{{ d.labels.contact }}</div><p>{{ d.email }}<br>{{ d.web }}<br>{{ d.github }}<br>{{ d.location }}</p></div>
+  <div class="blk"><div class="lab">{{ d.labels.languages }}</div>{% for r in d.languages %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal_light }}</div>{% endfor %}</div>
+  <div class="blk"><div class="lab">{{ d.labels.interests }}</div><p>{{ d.interests|join:" · " }}</p></div>
+</section>
+<section class="left"><h2>{{ d.labels.experience }}</h2>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=False %}{% endfor %}</section>
+<section class="right"><h2>{{ d.labels.education }}</h2>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=False %}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_education }}</p>
+<h2 style="margin-top:4mm">{{ d.labels.skills }}</h2>{% include "exports/cv_design/_skills.html" %}<div class="skill m" style="font-size:6.2pt"><span>{{ d.labels.legend }}</span></div><h2 style="margin-top:4mm">{{ d.labels.certificate }}</h2><p>{{ d.certificate }}</p></section>
+</body></html>

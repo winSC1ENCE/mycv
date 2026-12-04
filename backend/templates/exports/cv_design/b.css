@@ -1,0 +1,13 @@
+.band{position:absolute;left:0;right:0;top:0;height:34mm;background:var(--accent-deep);display:flex;justify-content:space-between;padding:9mm 12mm;color:var(--accent-soft);font-size:11pt;letter-spacing:.22em;text-transform:uppercase;font-weight:500}
+.band span{width:62mm;text-align:center;line-height:1.5}
+.mid{position:absolute;left:73mm;width:64mm;top:10mm;bottom:0;border-radius:6mm 6mm 0 0;background:linear-gradient(170deg,var(--accent) 30%,var(--work));color:#fff;padding:7mm 5mm;text-align:center}
+.photo{width:46mm;height:46mm;margin:0 auto;border-radius:50%;border:1.4mm solid #fff;overflow:hidden;background:#ffffff33;display:flex;align-items:center;justify-content:center;font-size:24pt;font-weight:700}
+.photo img{width:100%;height:100%;object-fit:cover}
+.mid h1{font-size:19pt;letter-spacing:-.02em;line-height:1.05;margin-top:4mm}.st{font-size:10pt;margin-top:1mm;font-weight:500}
+.tagsw{margin:4mm 0;font-size:7.6pt;line-height:1.7;font-weight:500}.tagsw span{white-space:nowrap}
+.blk{margin-top:4mm;padding-top:3mm;border-top:.3mm dotted #ffffffaa;text-align:left}.blk .lab{color:#ffffffcc}.blk p{margin-top:1mm;line-height:1.5}
+.mid .skill{font-size:8pt}
+h2{font-size:12pt;font-weight:700;letter-spacing:-.01em;color:var(--accent-deep);margin-bottom:2.5mm;padding-bottom:1mm;border-bottom:.5mm solid var(--accent)}
+.left{position:absolute;left:8mm;width:61mm;top:40mm}.right{position:absolute;left:141mm;width:61mm;top:40mm}
+.job .row{display:block}.job .when{display:block}.job li{padding-left:2.6mm;position:relative;font-size:7.4pt}.job li:before{content:'';position:absolute;left:0;top:1.2mm;width:1mm;height:1mm;border-radius:50%;background:var(--accent)}
+.job{margin-bottom:2.4mm}

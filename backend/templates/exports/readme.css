@@ -1,4 +1,4 @@
-/* README PDF stylesheet — A4, print-tuned. Mirrors cv.css conventions. */
+/* README PDF stylesheet — A4, print-tuned. Print conventions as in the CV designs. */
 
 @font-face {
   font-family: "Inter";
@@ -54,7 +54,7 @@ html, body {
   background: white;
 }
 
-/* --- Corporate header band — same CI as cv.css/certificates.css --- */
+/* --- Corporate header band — same CI as certificates.css --- */
 .doc-head {
   background: linear-gradient(165deg, var(--accent-dark), var(--accent));
   color: #fff;

@@ -5,12 +5,11 @@ from __future__ import annotations
 import io
 import logging
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
-import segno
 from django.conf import settings
-from django.db.models import Prefetch
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from pypdf import PdfReader, PdfWriter
@@ -20,6 +19,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from apps.cv import models
+from apps.exports import cv_design
 
 logger = logging.getLogger(__name__)
 
@@ -58,13 +58,6 @@ def _render_pdf(
     )
 
 
-def _build_qr_svg(url: str) -> str:
-    qr = segno.make(url, micro=False)
-    buf = io.BytesIO()
-    qr.save(buf, kind="svg", scale=4, xmldecl=False, svgns=True)
-    return buf.getvalue().decode("utf-8")
-
-
 def _read_css(filename: str = "cv.css") -> str:
     """Load a PDF stylesheet and substitute the absolute font directory."""
     css_path = Path(settings.BASE_DIR) / "templates" / "exports" / filename
@@ -93,10 +86,10 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 
 
 class CvPdfView(APIView):
-    """``GET /api/cv/pdf/?lang=en|de`` — stream the CV PDF (staff only).
+    """``GET /api/cv/pdf/?lang=en|de&design=a|b|d&palette=<name>`` - one-page CV (staff only).
 
-    Renders the normal-theme CV only. The admin SPA supplies ``base_url`` (the
-    visitor-facing origin) since the backend's request Host is the internal proxy.
+    The admin SPA supplies ``base_url`` (the visitor-facing origin) since the
+    backend's request Host is the internal proxy.
     """
 
     permission_classes = [IsAdminUser]
@@ -119,34 +112,24 @@ class CvPdfView(APIView):
         if person is None:
             raise NotFound("No published CV.")
 
-        # Only skills flagged for PDF export; drop categories left empty.
-        skill_categories = [
-            cat
-            for cat in models.SkillCategory.objects.filter(is_published=True)
-            .prefetch_related(
-                Prefetch(
-                    "skills",
-                    queryset=models.Skill.objects.filter(show_in_pdf=True).prefetch_related(
-                        "technologies"
-                    ),
-                )
-            )
-            .order_by("order", "id")
-            if cat.skills.all()
-        ]
+        design = request.query_params.get("design", cv_design.DEFAULT_DESIGN)
+        if design not in cv_design.DESIGNS:
+            raise ValidationError({"design": f"Must be one of {list(cv_design.DESIGNS)}."})
+        palette = request.query_params.get("palette", cv_design.DEFAULT_PALETTE)
+        if palette not in cv_design.palettes():
+            raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
 
+        colors = cv_design.tokens(cv_design.palettes()[palette])
         public_url = request.query_params.get("base_url") or request.build_absolute_uri("/")
-        html = render_to_string(
-            "exports/cv.html",
-            {
-                "person": person,
-                "skill_categories": skill_categories,
-                "lang": lang,
-                "public_url": public_url,
-                "qr_svg": _build_qr_svg(public_url),
-                "css": _read_css(),
-            },
+        photo = person.photo
+        photo_path: str | None = None
+        if photo is not None and photo.file.name and photo.file.storage.exists(photo.file.name):
+            photo_path = photo.file.path
+        today = date.today()
+        data = cv_design.build(
+            person, lang, colors=colors, public_url=public_url, photo_path=photo_path, today=today
         )
+        html = cv_design.render_html(design, data, colors, today=today)
 
         pdf_bytes = _render_pdf(
             html,

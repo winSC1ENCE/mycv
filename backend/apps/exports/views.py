@@ -36,6 +36,7 @@ class _CertEntry:
     subtitle: str
     dates: str
     media: models.MediaAsset
+    is_education: bool = False
 
 
 def _render_pdf(
@@ -58,11 +59,14 @@ def _render_pdf(
     )
 
 
-def _read_css(filename: str = "cv.css") -> str:
-    """Load a PDF stylesheet and substitute the absolute font directory."""
+def _read_css(filename: str) -> str:
+    """Load a PDF stylesheet: palette tokens first, font directory filled in."""
     css_path = Path(settings.BASE_DIR) / "templates" / "exports" / filename
     fonts_dir = (Path(settings.BASE_DIR) / "static" / "fonts").resolve()
-    return css_path.read_text(encoding="utf-8").replace("__FONTS__", str(fonts_dir))
+    colors = cv_design.tokens(cv_design.palettes()[cv_design.DEFAULT_PALETTE])
+    text = css_path.read_text(encoding="utf-8").replace("__FONTS__", str(fonts_dir))
+    text = text.replace("__BG__", colors["bg"])
+    return cv_design.css_vars(colors) + text
 
 
 def _localized(obj: object, field: str, lang: str) -> str:
@@ -86,7 +90,7 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 
 
 class CvPdfView(APIView):
-    """``GET /api/cv/pdf/?lang=&design=a|b|d&palette=&variant=onepager|full`` - CV (staff only).
+    """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full`` - CV (staff only).
 
     The admin SPA supplies ``base_url`` (the visitor-facing origin) since the
     backend's request Host is the internal proxy.
@@ -118,6 +122,8 @@ class CvPdfView(APIView):
         variant = request.query_params.get("variant", cv_design.DEFAULT_VARIANT)
         if variant not in cv_design.VARIANTS:
             raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
+        if variant == "full" and design != cv_design.DEFAULT_DESIGN:
+            raise ValidationError({"design": "The full variant only exists as design a."})
         palette = request.query_params.get("palette", cv_design.DEFAULT_PALETTE)
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
@@ -200,6 +206,7 @@ def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
                 subtitle=ed.institution + (f" · {ed.location}" if ed.location else ""),
                 dates=f"{ed.start_date.strftime('%Y')}{end}",
                 media=media,
+                is_education=True,
             )
         )
 
@@ -251,7 +258,13 @@ class CertificatesPdfView(APIView):
             _render_pdf(
                 render_to_string(
                     "exports/certificates_cover.html",
-                    {"person": person, "lang": lang, "count": len(entries), "css": css},
+                    {
+                        "person": person,
+                        "lang": lang,
+                        "count": len(entries),
+                        "entries": entries,
+                        "css": css,
+                    },
                 ),
                 base_url=base_url,
                 title=title,

@@ -7,13 +7,13 @@
     <div class="station">{{ d.title }}</div>
     <div class="rds">{{ d.claims.0 }} · {{ d.claims.1 }}</div><p class="claim">{{ d.summary }}</p>
   </div>
-  <div class="dialwrap">{{ dial_light }}</div>
+  <div class="dialwrap">{{ dial }}</div>
 </section>
 <div class="cols">
-  <main><div class="lab">{{ d.labels.experience }}</div>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<div class="lab" style="margin-top:4mm">{{ d.labels.education }}</div>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_education }}</p></main>
+  <main><h2 class="sec">{{ d.labels.experience }}</h2>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<h2 class="sec">{{ d.labels.education }}</h2>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}<p class="m other">{{ d.other_education }}</p></main>
   <aside>
-    <section class="card pad"><div class="lab">{{ d.labels.contact }}</div><p class="ct">{{ d.email }}<br>{{ d.web }}<br>{{ d.github }}<br>{{ d.location }}</p>{% include "exports/cv_design/_langs.html" %}</section>
-    <section class="card pad">{% include "exports/cv_design/_skills.html" %}<div class="skill m" style="margin-top:2mm;font-size:6.4pt"><span>{{ d.labels.legend }}</span></div></section>
-    <section class="card pad"><div class="lab">{{ d.labels.interests }}</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ life_soft }}">{{ i }}</span>{% endfor %}</p><div class="lab" style="margin-top:2.5mm">{{ d.labels.certificate }}</div><p style="margin-top:1mm">{{ d.certificate }}</p></section>
+    <section class="card pad"><div><div class="lab">{{ d.labels.contact }}</div><p class="ct">{{ d.email }}<br>{{ d.web }}<br>{{ d.github }}<br>{{ d.location }}</p>{% include "exports/cv_design/_langs.html" %}</div></section>
+    <section class="card pad"><div>{% include "exports/cv_design/_skills.html" %}<div class="skill m" style="margin-top:2mm;font-size:6.4pt"><span>{{ d.labels.legend }}</span></div></div></section>
+    <section class="card pad"><div><div class="lab">{{ d.labels.interests }}</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ life_soft }}">{{ i }}</span>{% endfor %}</p><div class="lab" style="margin-top:2.5mm">{{ d.labels.certificate }}</div><p style="margin-top:1mm">{{ d.certificate }}</p></div></section>
   </aside>
 </div></body></html>

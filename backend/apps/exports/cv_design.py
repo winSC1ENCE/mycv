@@ -1,8 +1,8 @@
 """Design layer of the one-page CV PDF: palettes, SVG parts and the data adapter.
 
-Three designs share one data object: ``a`` (radio display), ``b`` (template, three
-columns) and ``d`` (frequency scale). The adapter turns the ORM into plain frozen
-dataclasses, the SVG helpers draw signal bars, timeline and dial ring.
+Two designs share one data object: ``a`` (radio display, also the full multi-page
+version) and ``b`` (template, three columns, one-pager only). The adapter turns the
+ORM into plain frozen dataclasses, the SVG helpers draw signal bars and the timeline.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from django.utils.safestring import SafeString, mark_safe
 
 from apps.cv import models
 
-DESIGNS = ("a", "b", "d")
+DESIGNS = ("a", "b")
 VARIANTS = ("onepager", "full")
 DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
@@ -38,6 +38,7 @@ LABELS: dict[str, dict[str, str]] = {
         "experience": "Berufserfahrung",
         "education": "Ausbildung",
         "skills": "Fähigkeiten",
+        "projects": "Projekte",
         "languages": "Sprachen",
         "interests": "Interessen",
         "certificate": "Zertifikat",
@@ -49,6 +50,7 @@ LABELS: dict[str, dict[str, str]] = {
         "experience": "Experience",
         "education": "Education",
         "skills": "Skills",
+        "projects": "Projects",
         "languages": "Languages",
         "interests": "Interests",
         "certificate": "Certificate",
@@ -128,30 +130,6 @@ def signal(level: int, color: str, off: str) -> SafeString:
     )
 
 
-def ring(t: dict[str, str], size: float = 52) -> SafeString:
-    """Draw the scale ring around the photo: 60 ticks, every fifth one longer.
-
-    Args:
-        t: Colour tokens.
-        size: Edge length [mm].
-    """
-    c, r = size / 2, size / 2 - 1
-    ticks = []
-    for i in range(60):
-        ang = i / 60 * 2 * math.pi
-        length = 3.2 if i % 5 == 0 else 1.6
-        color = t["accent"] if i % 5 == 0 else t["muted"]
-        ticks.append(
-            f'<line x1="{c + r * math.sin(ang):.2f}" y1="{c - r * math.cos(ang):.2f}" '
-            f'x2="{c + (r - length) * math.sin(ang):.2f}" '
-            f'y2="{c - (r - length) * math.cos(ang):.2f}" stroke="{color}" stroke-width=".35"/>'
-        )
-    return mark_safe(  # nosec B308 B703 # noqa: S308
-        f'<svg class="ring" width="{size}mm" height="{size}mm" '
-        f'viewBox="0 0 {size} {size}">{"".join(ticks)}</svg>'
-    )
-
-
 @dataclass(frozen=True)
 class Station:
     """One entry of the timeline: a job or an education with its span in years."""
@@ -184,7 +162,6 @@ def metro(
     t: dict[str, str],
     width: float,
     today: float,
-    dark: bool = False,
 ) -> SafeString:
     """Draw the time scale as fine lines with numbered (work) and lettered (education) stations.
 
@@ -196,18 +173,16 @@ def metro(
         t: Colour tokens.
         width: Drawing width [mm].
         today: Today as fractional year [years]; the scale ends one year later.
-        dark: True on a dark background.
     """
+    if not work and not edu:
+        return mark_safe("")  # nosec B308 B703
     y0 = float(math.floor(min(s.start for s in work + edu)))
     y1 = float(math.floor(today)) + 1.0
     span = y1 - y0
     pitch, fs, radius = 4.4, 2.5, 1.8
     tw, te = _tracks(work), _tracks(edu)
     ya = (max(tw) + 1) * pitch + 1.0
-    ring_c = t["ink"] if dark else t["surface"]
-    lw = mix(t["work"], "#ffffff", 0.45) if dark else t["work"]
-    ls = mix(t["school"], "#ffffff", 0.45) if dark else t["school"]
-    mut = "#ffffffaa" if dark else t["muted"]
+    ring_c, lw, ls, mut = t["surface"], t["work"], t["school"], t["muted"]
 
     def x(v: float) -> float:
         return (v - y0) / span * width
@@ -270,10 +245,21 @@ class Job:
     title: str
     org: str
     period: str
-    year: str
     points: tuple[str, ...]
     note: str
     techs: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProjectEntry:
+    """A project selected for the full CV (usually a GitHub repository)."""
+
+    name: str
+    summary: str
+    points: tuple[str, ...]
+    techs: tuple[str, ...]
+    repo: str
+    host: str
 
 
 @dataclass(frozen=True)
@@ -318,6 +304,7 @@ class CvDesign:
     certificate: str
     work: tuple[Station, ...]
     edu: tuple[Station, ...]
+    projects: tuple[ProjectEntry, ...] = ()
 
 
 def _text(obj: object, field: str, lang: str) -> str:
@@ -356,6 +343,28 @@ def _points(text: str, *, full: bool = False) -> tuple[str, ...]:
 
 def _frac(d: date, end: bool) -> float:
     return d.year + (d.month - 1) / 12 + (1 / 12 if end else 0)
+
+
+def _projects(person: models.Person, lang: str) -> tuple[ProjectEntry, ...]:
+    """Projects flagged ``show_in_pdf``, in admin order, with the repository shown as a path."""
+    selected = person.projects.filter(is_published=True, show_in_pdf=True).prefetch_related(
+        "technologies"
+    )
+    entries = []
+    for pr in selected.order_by("order", "id"):
+        link = pr.repo_url or pr.url
+        host = "GitHub" if "github.com" in pr.repo_url else ("Web" if link else "")
+        entries.append(
+            ProjectEntry(
+                name=_text(pr, "name", lang),
+                summary=_text(pr, "summary", lang),
+                points=_points(_text(pr, "description", lang), full=True),
+                techs=tuple(t.name for t in pr.technologies.all()),
+                repo=link.split("//", 1)[-1].rstrip("/"),
+                host=host,
+            )
+        )
+    return tuple(entries)
 
 
 def _skill_name(skill: models.Skill, lang: str) -> str:
@@ -406,7 +415,6 @@ def build(
                 _text(e, "role", lang),
                 e.company,
                 period,
-                str(a.year),
                 _points(_text(e, "description", lang), full=full),
                 "",
                 tuple(t.name for t in e.technologies.all()) if full else (),
@@ -432,7 +440,6 @@ def build(
                 _text(ed, "degree", lang),
                 ed.institution,
                 period,
-                str(a.year),
                 points,
                 "" if full else note,
             )
@@ -465,6 +472,7 @@ def build(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),
         "",
     )
+    projects = _projects(person, lang) if full else ()
     certs = [c for c in person.certificates.all() if c.is_published]
     certificate = (
         f"{_text(certs[0], 'name', lang)}, {certs[0].issuer} ({certs[0].issue_date:%Y})"
@@ -497,6 +505,7 @@ def build(
         certificate=certificate,
         work=tuple(work),
         edu=tuple(edu),
+        projects=projects,
     )
 
 
@@ -508,7 +517,8 @@ def _css(design: str, colors: dict[str, str], *, full: bool) -> str:
         (root / "templates" / "exports" / "cv_design" / f"{name}.css").read_text(encoding="utf-8")
         for name in (("full",) if full else ("base", design))
     ]
-    return css_vars(colors) + "".join(sheets).replace("__FONTS__", str(fonts))
+    css = "".join(sheets).replace("__FONTS__", str(fonts)).replace("__PAPER__", colors["surface"])
+    return css_vars(colors) + css
 
 
 def render_html(
@@ -522,28 +532,20 @@ def render_html(
     """Render one design to HTML.
 
     Args:
-        design: One of :data:`DESIGNS`.
+        design: One of :data:`DESIGNS`; the full variant is always design ``a``.
         data: Output of :func:`build`.
         colors: Colour tokens (see :func:`tokens`).
         today: Reference date for the timeline marker.
         variant: ``onepager`` or ``full`` (multi-page, no one-pager page).
     """
     now = today.year + (today.month - 1) / 12 + 1 / 12
-    work, edu = list(data.work), list(data.edu)
-    n_left = len(data.experience) - 2 if len(data.experience) > 3 else len(data.experience)
     full = variant == "full"
     return render_to_string(
         "exports/cv_design/full.html" if full else f"exports/cv_design/{design}.html",
         {
             "d": data,
-            "design": design,
             "css": _css(design, colors, full=full),
-            "dial": metro(work, edu, colors, 168, now, dark=design != "a"),
             "life_soft": colors["life_soft"],
-            "dial_light": metro(work, edu, colors, 176, now),
-            "dial_dark": metro(work, edu, colors, 176, now, dark=True),
-            "ring_svg": ring(colors, 50),
-            "left": data.experience[:n_left],
-            "right": data.experience[n_left:],
+            "dial": metro(list(data.work), list(data.edu), colors, 160 if full else 176, now),
         },
     )

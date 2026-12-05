@@ -298,6 +298,9 @@ class Project(Orderable):
     repo_url = models.URLField(blank=True)
     technologies = models.ManyToManyField(Technology, blank=True, related_name="projects")
     media = models.ManyToManyField(MediaAsset, blank=True, related_name="projects")
+    show_in_pdf = models.BooleanField(
+        default=False, help_text="Include this project in the full CV PDF."
+    )
 
     def __str__(self) -> str:
         return self.name

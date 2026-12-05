@@ -1,6 +1,6 @@
-<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body class="full {{ design }}">
+<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body><div class="panel">
 <section class="hd">
-  <div class="knob">{% if design == "d" %}{{ ring_svg }}{% endif %}{% include "exports/cv_design/_photo.html" %}</div>
+  <div class="knob">{% include "exports/cv_design/_photo.html" %}</div>
   <div class="ht">
     <h1>{{ d.name }}</h1>
     <div class="st">{{ d.title }}</div>
@@ -15,7 +15,10 @@
 <h2>{{ d.labels.education }}</h2>
 {% for e in d.education %}<article class="job"><div class="when"><span class="nb s">{{ e.tag }}</span>{{ e.period }}</div><div class="bd"><b>{{ e.title }}</b><div class="org">{{ e.org }}</div>{% if e.points %}<ul>{% for p in e.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</div></article>{% endfor %}
 <p class="m other">{{ d.other_education }}</p>
+{% if d.projects %}<h2>{{ d.labels.projects }}</h2>
+{% for pr in d.projects %}<article class="job"><div class="when"><span class="pill">{{ pr.host }}</span></div><div class="bd"><b>{{ pr.name }}</b>{% if pr.summary %}<div class="org">{{ pr.summary }}</div>{% endif %}{% if pr.repo %}<div class="repo mono">{{ pr.repo }}</div>{% endif %}{% if pr.points %}<ul>{% for p in pr.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}{% if pr.techs %}<p class="tags">{% for t in pr.techs %}<span class="pill">{{ t }}</span>{% endfor %}</p>{% endif %}</div></article>{% endfor %}{% endif %}
 <h2>{{ d.labels.skills }}</h2>
-<section class="skills">{% for g in d.skills %}<div class="grp"><div class="lab">{{ g.name }}</div>{% for r in g.rows %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}</div>{% endfor %}<div class="grp"><div class="lab">{{ d.labels.languages }}</div>{% for r in d.languages %}<div class="skill"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}<div class="lab" style="margin-top:3mm">{{ d.labels.interests }}</div><p class="tags">{% for i in d.interests %}<span class="pill">{{ i }}</span>{% endfor %}</p></div></section>
-<p class="skill m legend"><span>{{ d.labels.legend }}</span></p>
-</body></html>
+<section class="sk">{% for g in d.skills %}<div class="sk__card"><div class="lab">{{ g.name }}</div>{% for r in g.rows %}<div class="sk__row"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}</div>{% endfor %}</section>
+<section class="sk"><div class="sk__card"><div class="lab">{{ d.labels.languages }}</div>{% for r in d.languages %}<div class="sk__row"><span>{{ r.name }}</span>{{ r.signal }}</div>{% endfor %}</div><div class="sk__card"><div class="lab">{{ d.labels.interests }}</div><p class="sk__text">{{ d.interests|join:" · " }}</p></div></section>
+<p class="legend mono">{{ d.labels.legend }}</p>
+</div></body></html>

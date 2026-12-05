@@ -200,7 +200,7 @@ class TestDesignParams:
     def test_invalid_palette_returns_400(self, admin_client: APIClient, _populated_person) -> None:
         assert admin_client.get("/api/cv/pdf/?palette=nope").status_code == 400
 
-    @pytest.mark.parametrize("design", ["a", "b", "d"])
+    @pytest.mark.parametrize("design", ["a", "b"])
     @pytest.mark.parametrize("lang", ["de", "en"])
     def test_every_design_is_one_page(
         self, admin_client: APIClient, _populated_person, design: str, lang: str
@@ -223,11 +223,15 @@ class TestDesignParams:
     def test_invalid_variant_returns_400(self, admin_client: APIClient, _populated_person) -> None:
         assert admin_client.get("/api/cv/pdf/?variant=x").status_code == 400
 
-    @pytest.mark.parametrize("design", ["a", "b", "d"])
     def test_full_variant_renders_pdf_with_suffix(
-        self, admin_client: APIClient, _populated_person, design: str
+        self, admin_client: APIClient, _populated_person
     ) -> None:
-        resp = admin_client.get(f"/api/cv/pdf/?lang=de&design={design}&variant=full")
+        resp = admin_client.get("/api/cv/pdf/?lang=de&variant=full")
         assert resp.status_code == 200
         assert "_CV_DE_full.pdf" in resp["Content-Disposition"]
         assert len(PdfReader(io.BytesIO(resp.content)).pages) >= 1
+
+    def test_full_variant_rejects_design_b(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        assert admin_client.get("/api/cv/pdf/?design=b&variant=full").status_code == 400

@@ -2,6 +2,7 @@
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Regular.woff2");font-weight:400}
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Medium.woff2");font-weight:500}
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Bold.woff2");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("file://__FONTS__/JetBrainsMono-Regular.woff2");font-weight:400}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{font-family:Inter,sans-serif;font-size:8.2pt;line-height:1.36;color:var(--ink)}

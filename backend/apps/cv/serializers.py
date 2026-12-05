@@ -168,6 +168,7 @@ class ProjectSerializer(serializers.ModelSerializer[models.Project]):
             "media",
             "order",
             "is_published",
+            "show_in_pdf",
         ]
 
 
@@ -531,6 +532,7 @@ class ProjectWriteSerializer(serializers.ModelSerializer[models.Project]):
             "media",
             "order",
             "is_published",
+            "show_in_pdf",
         ]
 
     def validate_media(self, value: list[models.MediaAsset]) -> list[models.MediaAsset]:

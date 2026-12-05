@@ -151,23 +151,40 @@ class CvPdfView(APIView):
         if photo is not None and photo.file.name and photo.file.storage.exists(photo.file.name):
             photo_path = photo.file.path
         today = date.today()
-        data = cv_design.build(
-            person,
-            lang,
-            colors=colors,
-            public_url=public_url,
-            photo_path=photo_path,
-            today=today,
-            full=variant == "full",
-            project_slugs=project_slugs,
-        )
-        html = cv_design.render_html(design, data, colors, today=today, variant=variant)
+
+        def make(max_points: int) -> cv_design.CvDesign:
+            return cv_design.build(
+                person,
+                lang,
+                colors=colors,
+                public_url=public_url,
+                photo_path=photo_path,
+                today=today,
+                full=variant == "full",
+                project_slugs=project_slugs,
+                max_points=max_points,
+            )
+
+        base_url = str(settings.BASE_DIR)
+        font_config = None
+        if variant == "full":
+            html = cv_design.render_html(
+                design, make(cv_design.MAX_POINTS), colors, today=today, variant=variant
+            )
+        else:
+            from weasyprint.text.fonts import FontConfiguration  # lazy, like _render_pdf
+
+            font_config = FontConfiguration()
+            html = cv_design.fit_onepager(
+                make, design, colors, today=today, base_url=base_url, font_config=font_config
+            )
 
         pdf_bytes = _render_pdf(
             html,
             base_url=str(settings.BASE_DIR),
             title=f"{person.full_name} — CV",
             author=person.full_name,
+            font_config=font_config,
         )
 
         suffix = "_full" if variant == "full" else ""

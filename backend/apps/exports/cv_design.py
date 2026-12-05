@@ -7,9 +7,11 @@ ORM into plain frozen dataclasses, the SVG helpers draw signal bars and the time
 
 from __future__ import annotations
 
+import itertools
 import math
 import re
 import tomllib
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -28,6 +30,8 @@ DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
 DEFAULT_PALETTE = "Aqua Rosa"
 MAX_POINTS = 2
+MIN_JOB_GAP_MM = 1.0  # entries closer than this look cramped
+BOTTOM_MM = 287.0  # the columns end here; text below it overflowed
 MAX_POINT_CHARS = 110
 MAX_SUMMARY_CHARS = 230
 _HERE = Path(__file__).parent
@@ -326,11 +330,11 @@ def _clip(text: str, limit: int) -> str:
     return cut.rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
-def _points(text: str, *, full: bool = False) -> tuple[str, ...]:
+def _points(text: str, *, full: bool = False, limit: int = MAX_POINTS) -> tuple[str, ...]:
     """Turn a markdown description into plain bullet lines.
 
     A single paragraph is split into sentences, so a long description still yields bullets.
-    The one-pager keeps at most ``MAX_POINTS`` short lines, the full version keeps everything.
+    The one-pager keeps at most ``limit`` short lines, the full version keeps everything.
     """
     lines = [re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", ln).strip() for ln in text.splitlines()]
     lines = [re.sub(r"[*_`]", "", ln) for ln in lines if ln]
@@ -338,7 +342,7 @@ def _points(text: str, *, full: bool = False) -> tuple[str, ...]:
         lines = re.split(r"(?<=[.!?])\s+", lines[0])
     if full:
         return tuple(lines)
-    return tuple(_clip(ln, MAX_POINT_CHARS) for ln in lines[:MAX_POINTS])
+    return tuple(_clip(ln, MAX_POINT_CHARS) for ln in lines[:limit])
 
 
 def _frac(d: date, end: bool) -> float:
@@ -399,6 +403,7 @@ def build(
     today: date,
     full: bool = False,
     project_slugs: tuple[str, ...] | None = None,
+    max_points: int = MAX_POINTS,
 ) -> CvDesign:
     """Assemble the design data from the ORM.
 
@@ -411,6 +416,7 @@ def build(
         today: Reference date for ongoing stations.
         full: True keeps complete descriptions and technologies (multi-page version).
         project_slugs: Explicit project selection for the full version (see ``_projects``).
+        max_points: Bullet lines per job on the one-pager; ``fit_onepager`` lowers it for long CVs.
     """
     ex = extras()[lang]
     labels = LABELS[lang]
@@ -429,7 +435,7 @@ def build(
                 _text(e, "role", lang),
                 e.company,
                 period,
-                _points(_text(e, "description", lang), full=full),
+                _points(_text(e, "description", lang), full=full, limit=max_points),
                 "",
                 tuple(t.name for t in e.technologies.all()) if full else (),
             )
@@ -445,7 +451,7 @@ def build(
     for n, ed in enumerate(educations):
         a, b = ed.start_date, ed.end_date
         period = f"{a.year} - " + (str(b.year) if b else labels["present"])
-        note = next(iter(_points(_text(ed, "description", lang))), "")
+        note = next(iter(_points(_text(ed, "description", lang), limit=max_points)), "")
         points = _points(_text(ed, "description", lang), full=True) if full else ()
         tag = "abcdefghij"[n]
         edus.append(
@@ -542,6 +548,7 @@ def render_html(
     *,
     today: date,
     variant: str = DEFAULT_VARIANT,
+    tight: bool = False,
 ) -> str:
     """Render one design to HTML.
 
@@ -551,6 +558,7 @@ def render_html(
         colors: Colour tokens (see :func:`tokens`).
         today: Reference date for the timeline marker.
         variant: ``onepager`` or ``full`` (multi-page, no one-pager page).
+        tight: Compact entries (organisation on the title line) for very long CVs; design a only.
     """
     now = today.year + (today.month - 1) / 12 + 1 / 12
     full = variant == "full"
@@ -558,8 +566,106 @@ def render_html(
         "exports/cv_design/full.html" if full else f"exports/cv_design/{design}.html",
         {
             "d": data,
+            "tight": tight,
             "css": _css(design, colors, full=full),
             "life_soft": colors["life_soft"],
             "dial": metro(list(data.work), list(data.edu), colors, 160 if full else 176, now),
         },
     )
+
+
+def _text_boxes(box: Any) -> Iterator[Any]:
+    from weasyprint.formatting_structure import boxes
+
+    if isinstance(box, boxes.TextBox) and box.text.strip():
+        yield box
+    for child in getattr(box, "children", []):
+        yield from _text_boxes(child)
+
+
+def _jobs(box: Any) -> Iterator[Any]:
+    from weasyprint.formatting_structure import boxes
+
+    element = getattr(box, "element", None)
+    classes = (element.get("class") or "").split() if element is not None else []
+    if "job" in classes and not isinstance(box, boxes.TextBox):
+        yield box
+    for child in getattr(box, "children", []):
+        yield from _jobs(child)
+
+
+def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
+    """True if the one-pager renders on one page with its text inside the sheet and not overlapping.
+
+    Measures WeasyPrint's boxes (px, 96 dpi): the fixed-height columns overflow into each other
+    when a CV has many entries, and entries must keep a minimum gap.
+
+    Args:
+        html: Rendered one-pager HTML.
+        base_url: Base for relative URLs (fonts, photo).
+        font_config: Shared WeasyPrint ``FontConfiguration``, so the fonts are decompressed once.
+    """
+    from weasyprint import HTML
+
+    doc = HTML(string=html, base_url=base_url).render(font_config=font_config)
+    if len(doc.pages) != 1:
+        return False
+    px_per_mm = 96 / 25.4
+    limit = BOTTOM_MM * px_per_mm
+    rects = [
+        (b.position_x, b.position_y, b.position_x + b.width, b.position_y + b.height)
+        for b in _text_boxes(doc.pages[0]._page_box)
+    ]
+    if any(y1 > limit for _, _, _, y1 in rects):
+        return False
+    unique = {id(b.element): b for b in _jobs(doc.pages[0]._page_box)}  # one box per entry
+    columns: dict[int, list[Any]] = {}
+    for job in unique.values():
+        columns.setdefault(round(job.border_box_x()), []).append(job)
+    for column in columns.values():
+        column.sort(key=lambda b: b.border_box_y())
+        for above, below in itertools.pairwise(column):
+            gap = below.border_box_y() - (above.border_box_y() + above.border_height())
+            if gap < MIN_JOB_GAP_MM * px_per_mm:
+                return False  # entries touch: the column has no room left
+    for i, (ax0, ay0, ax1, ay1) in enumerate(rects):
+        for bx0, by0, bx1, by1 in rects[i + 1 :]:
+            if min(ax1, bx1) - max(ax0, bx0) > 2.0 and min(ay1, by1) - max(ay0, by0) > 5.0:
+                return False
+    return True
+
+
+def fit_onepager(
+    make: Callable[[int], CvDesign],
+    design: str,
+    colors: dict[str, str],
+    *,
+    today: date,
+    base_url: str,
+    font_config: Any | None = None,
+) -> str:
+    """Render the one-pager with as many bullet lines per job as fit on the page.
+
+    Tries two bullet lines per job, then one, then the same with compact entries (organisation on
+    the title line), then none; a CV that still does not fit is returned at the smallest size.
+
+    Args:
+        make: Builds the design data for a given number of bullet lines per job.
+        design: One of :data:`DESIGNS`.
+        colors: Colour tokens (see :func:`tokens`).
+        today: Reference date for the timeline marker.
+        base_url: Base for relative URLs (fonts, photo).
+        font_config: Shared WeasyPrint ``FontConfiguration`` (see :func:`layout_ok`).
+
+    Returns:
+        The rendered HTML.
+    """
+    html = ""
+    steps = [(2, False), (1, False), (2, True), (1, True), (0, False), (0, True)]
+    for points, tight in steps:
+        html = render_html(
+            design, make(points), colors, today=today, variant="onepager", tight=tight
+        )
+        if layout_ok(html, base_url, font_config):
+            break
+    return html

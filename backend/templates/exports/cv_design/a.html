@@ -7,7 +7,7 @@
     <div class="station">{{ d.title }}</div>
     <div class="rds">{{ d.claims.0 }} · {{ d.claims.1 }}</div><p class="claim">{{ d.summary }}</p>
   </div>
-  <div class="dialwrap">{{ dial_light }}</div>
+  <div class="dialwrap">{{ dial }}</div>
 </section>
 <div class="cols">
   <main><div class="lab">{{ d.labels.experience }}</div>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<div class="lab" style="margin-top:4mm">{{ d.labels.education }}</div>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_education }}</p></main>

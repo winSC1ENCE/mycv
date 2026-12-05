@@ -94,7 +94,7 @@ GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&base
 ```
 
 Exposed only in the admin SPA (Timeline view → `📄 PDF EN` / `📄 PDF DE`); the
-public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display), `b` (template) or `d` (frequency scale), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; no projects, certificates stay their own PDF).
+public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; no projects, certificates stay their own PDF).
 
 ## Theming
 

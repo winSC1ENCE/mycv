@@ -1,13 +1,13 @@
 # PDF-Piloten (Einseiter)
 
-Statische Entwuerfe fuer den neuen PDF-Export, im Design von `design/poc/` (Radio bynico.ch). Nicht Teil der Vue-App. Drei Designs (A Radio-Display, B Vorlage, D Frequenzskala), im Admin waehlbar geplant (U3-6), gerendert mit WeasyPrint wie spaeter im Backend.
+Statische Entwuerfe fuer den neuen PDF-Export, im Design von `design/poc/` (Radio bynico.ch). Nicht Teil der Vue-App. Zwei Designs (A Radio-Display, B Vorlage, nur Einseiter), im Admin waehlbar geplant (U3-6), gerendert mit WeasyPrint wie spaeter im Backend.
 
 ## Ablauf
 ```
 pip install jinja2 weasyprint pymupdf opencv-python-headless==4.10.0.84
 python3 photo_crop.py          # Foto per Gesichtserkennung zuschneiden (goldener Schnitt)
 python3 build.py               # alle Varianten nach out/ (PDF und PNG)
-python3 build.py --pal "Mint" d  # andere Palette, nur Variante D
+python3 build.py --pal "Mint" a  # andere Palette, nur Variante A
 python3 check.py               # Layout pruefen: Seitenzahl, Rand, Textueberlappung
 ```
 

@@ -58,7 +58,7 @@ def _render_pdf(
     )
 
 
-def _read_css(filename: str = "cv.css") -> str:
+def _read_css(filename: str) -> str:
     """Load a PDF stylesheet and substitute the absolute font directory."""
     css_path = Path(settings.BASE_DIR) / "templates" / "exports" / filename
     fonts_dir = (Path(settings.BASE_DIR) / "static" / "fonts").resolve()
@@ -86,7 +86,7 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 
 
 class CvPdfView(APIView):
-    """``GET /api/cv/pdf/?lang=&design=a|b|d&palette=&variant=onepager|full`` - CV (staff only).
+    """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full`` - CV (staff only).
 
     The admin SPA supplies ``base_url`` (the visitor-facing origin) since the
     backend's request Host is the internal proxy.
@@ -118,6 +118,8 @@ class CvPdfView(APIView):
         variant = request.query_params.get("variant", cv_design.DEFAULT_VARIANT)
         if variant not in cv_design.VARIANTS:
             raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
+        if variant == "full" and design != cv_design.DEFAULT_DESIGN:
+            raise ValidationError({"design": "The full variant only exists as design a."})
         palette = request.query_params.get("palette", cv_design.DEFAULT_PALETTE)
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})

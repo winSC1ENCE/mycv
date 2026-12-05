@@ -1,6 +1,6 @@
-<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body class="full {{ design }}">
+<!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body>
 <section class="hd">
-  <div class="knob">{% if design == "d" %}{{ ring_svg }}{% endif %}{% include "exports/cv_design/_photo.html" %}</div>
+  <div class="knob">{% include "exports/cv_design/_photo.html" %}</div>
   <div class="ht">
     <h1>{{ d.name }}</h1>
     <div class="st">{{ d.title }}</div>

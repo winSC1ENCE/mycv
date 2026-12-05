@@ -1,6 +1,6 @@
-"""Rendert die Piloten (A, B, D) aus data.json nach design/pdf/out/ (PDF und PNG).
+"""Rendert die Piloten (A, B) aus data.json nach design/pdf/out/ (PDF und PNG).
 
-Aufruf: python3 build.py [--pal "Aqua Rosa"] [a b c]. Braucht jinja2, weasyprint, pymupdf.
+Aufruf: python3 build.py [--pal "Aqua Rosa"] [a b]. Braucht jinja2, weasyprint, pymupdf.
 Die Paletten stammen aus design/poc/shared/themes.js (eine Quelle). Foto (optional):
 design/pdf/assets/photo.jpg (nicht im Repo).
 """
@@ -138,28 +138,16 @@ def dial(d: dict, t: dict[str, str], width: float = 170, height: float = 16, dar
     return metro(d, t, width, dark)
 
 
-def ring(t: dict[str, str], size: float = 52) -> Markup:
-    """Skalenring um das Foto (Tuning-Knopf): 60 Ticks, jeder fuenfte laenger."""
-    import math
-    c, r = size / 2, size / 2 - 1
-    ticks = []
-    for i in range(60):
-        a = i / 60 * 2 * math.pi
-        l = 3.2 if i % 5 == 0 else 1.6
-        ticks.append(f'<line x1="{c + r * math.sin(a):.2f}" y1="{c - r * math.cos(a):.2f}" x2="{c + (r - l) * math.sin(a):.2f}" y2="{c - (r - l) * math.cos(a):.2f}" stroke="{t["accent"] if i % 5 == 0 else t["muted"]}" stroke-width=".35"/>')
-    return Markup(f'<svg class="ring" width="{size}mm" height="{size}mm" viewBox="0 0 {size} {size}">{"".join(ticks)}</svg>')
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pal", default="Aqua Rosa")
-    ap.add_argument("v", nargs="*", default=["a", "b", "d"])
+    ap.add_argument("v", nargs="*", default=["a", "b"])
     a = ap.parse_args()
     t = tokens(palettes()[a.pal])
     data = json.loads((here / "data.json").read_text(encoding="utf-8"))
     photo = here / "assets" / "photo.jpg"
     env = Environment(loader=FileSystemLoader(here), autoescape=True)
-    env.globals.update(ring=lambda s=52: ring(t, s), signal=signal, dial=lambda w=170, h=16, dark=False: dial(data, t, w, h, dark))
+    env.globals.update(signal=signal, dial=lambda w=170, h=16, dark=False: dial(data, t, w, h, dark))
     css = ":root{" + "".join(f"--{k.replace('_', '-')}:{v};" for k, v in t.items()) + "}"
     for v in a.v:
         html = env.get_template(f"{v}.html.j2").render(d=data, t=t, css=Markup(css), v=v, photo="assets/photo.jpg" if photo.exists() else None)

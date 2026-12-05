@@ -18,9 +18,10 @@ Quelle der Entscheide zu `umbaukonzept.md`. Neue Entscheide werden hier nummerie
 | 10 | Planänderung Umbau | Umbau hat Priorität 1 (Bewerbung). `cv.chlous.top` bleibt unverändert und eingefroren auf dem alten Stack (keine Updates, kein Redirect). `cv.bynico.ch` bekommt einen eigenen neuen Stack mit eigener Datenbank, bis zur Freigabe mit `noindex` | 2026-12-04 |
 | 11 | Reihenfolge neu | U0 (Einfrieren, zweiter Stack), dann U2 PDF bis Sonntag 2026-12-06 (Einseiter, erweiterte Version, Zertifikate, Motivationsschreiben, alles im selben Look, auf dem heutigen Modell), danach U1 Modell, U3 Admin, U4 Radio, U5 Audio. Radio mit Moderation und Podcast kommt später | 2026-12-04 |
 | 12 | Board | Project 3 "mycv Umbau" mit Milestones U0 bis U5 im Repo `mycv` | 2026-12-04 |
-| 13 | PDF-Designs | Drei Designs werden umgesetzt und sind im Admin waehlbar: A Radio-Display, B Vorlage, D Frequenzskala. Ausrichtung ist Pflicht: alles zentriert (auch Zahlen in den Stationspunkten), Boxen mit gleicher Unterkante, gleiche Seitenraender, goldener Schnitt | 2026-12-04 |
+| 13 | PDF-Designs | Drei Designs werden umgesetzt und sind im Admin waehlbar: A Radio-Display, B Vorlage, D Frequenzskala (D entfaellt, siehe Entscheid 16). Ausrichtung ist Pflicht: alles zentriert (auch Zahlen in den Stationspunkten), Boxen mit gleicher Unterkante, gleiche Seitenraender, goldener Schnitt | 2026-12-04 |
 | 14 | Zeitreise | Zeitleiste als feine Linien mit Stationspunkten, Nummer oder Buchstabe verweist auf die Station im Text (Story U4-4) | 2026-12-04 |
 | 15 | Titel | Der Titel des Radios heisst **CV Radio bynico.ch** (ersetzt "Radio bynico.ch"). Der Pilot `design/poc/` wird bei der Umsetzung in Vue angepasst (U4-1) | 2026-12-04 |
+| 16 | PDF-Fokus | Variante D entfaellt komplett, B bleibt nur als Einseiter. Standard ist der Einseiter, daneben die volle Version (nur Design A). Zuerst wird A optimiert. Motivationsschreiben und Zertifikate uebernehmen Konzept, Layout und Farben von A (goldener Schnitt, gleiche symmetrische Abstaende) | 2026-12-05 |
 
 ## Offene Punkte
 

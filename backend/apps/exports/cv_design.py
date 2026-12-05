@@ -1,8 +1,8 @@
 """Design layer of the one-page CV PDF: palettes, SVG parts and the data adapter.
 
-Three designs share one data object: ``a`` (radio display), ``b`` (template, three
-columns) and ``d`` (frequency scale). The adapter turns the ORM into plain frozen
-dataclasses, the SVG helpers draw signal bars, timeline and dial ring.
+Two designs share one data object: ``a`` (radio display, also the full multi-page
+version) and ``b`` (template, three columns, one-pager only). The adapter turns the
+ORM into plain frozen dataclasses, the SVG helpers draw signal bars and the timeline.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from django.utils.safestring import SafeString, mark_safe
 
 from apps.cv import models
 
-DESIGNS = ("a", "b", "d")
+DESIGNS = ("a", "b")
 VARIANTS = ("onepager", "full")
 DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
@@ -128,30 +128,6 @@ def signal(level: int, color: str, off: str) -> SafeString:
     )
 
 
-def ring(t: dict[str, str], size: float = 52) -> SafeString:
-    """Draw the scale ring around the photo: 60 ticks, every fifth one longer.
-
-    Args:
-        t: Colour tokens.
-        size: Edge length [mm].
-    """
-    c, r = size / 2, size / 2 - 1
-    ticks = []
-    for i in range(60):
-        ang = i / 60 * 2 * math.pi
-        length = 3.2 if i % 5 == 0 else 1.6
-        color = t["accent"] if i % 5 == 0 else t["muted"]
-        ticks.append(
-            f'<line x1="{c + r * math.sin(ang):.2f}" y1="{c - r * math.cos(ang):.2f}" '
-            f'x2="{c + (r - length) * math.sin(ang):.2f}" '
-            f'y2="{c - (r - length) * math.cos(ang):.2f}" stroke="{color}" stroke-width=".35"/>'
-        )
-    return mark_safe(  # nosec B308 B703 # noqa: S308
-        f'<svg class="ring" width="{size}mm" height="{size}mm" '
-        f'viewBox="0 0 {size} {size}">{"".join(ticks)}</svg>'
-    )
-
-
 @dataclass(frozen=True)
 class Station:
     """One entry of the timeline: a job or an education with its span in years."""
@@ -184,7 +160,6 @@ def metro(
     t: dict[str, str],
     width: float,
     today: float,
-    dark: bool = False,
 ) -> SafeString:
     """Draw the time scale as fine lines with numbered (work) and lettered (education) stations.
 
@@ -196,7 +171,6 @@ def metro(
         t: Colour tokens.
         width: Drawing width [mm].
         today: Today as fractional year [years]; the scale ends one year later.
-        dark: True on a dark background.
     """
     y0 = float(math.floor(min(s.start for s in work + edu)))
     y1 = float(math.floor(today)) + 1.0
@@ -204,10 +178,7 @@ def metro(
     pitch, fs, radius = 4.4, 2.5, 1.8
     tw, te = _tracks(work), _tracks(edu)
     ya = (max(tw) + 1) * pitch + 1.0
-    ring_c = t["ink"] if dark else t["surface"]
-    lw = mix(t["work"], "#ffffff", 0.45) if dark else t["work"]
-    ls = mix(t["school"], "#ffffff", 0.45) if dark else t["school"]
-    mut = "#ffffffaa" if dark else t["muted"]
+    ring_c, lw, ls, mut = t["surface"], t["work"], t["school"], t["muted"]
 
     def x(v: float) -> float:
         return (v - y0) / span * width
@@ -270,7 +241,6 @@ class Job:
     title: str
     org: str
     period: str
-    year: str
     points: tuple[str, ...]
     note: str
     techs: tuple[str, ...] = ()
@@ -406,7 +376,6 @@ def build(
                 _text(e, "role", lang),
                 e.company,
                 period,
-                str(a.year),
                 _points(_text(e, "description", lang), full=full),
                 "",
                 tuple(t.name for t in e.technologies.all()) if full else (),
@@ -432,7 +401,6 @@ def build(
                 _text(ed, "degree", lang),
                 ed.institution,
                 period,
-                str(a.year),
                 points,
                 "" if full else note,
             )
@@ -522,28 +490,20 @@ def render_html(
     """Render one design to HTML.
 
     Args:
-        design: One of :data:`DESIGNS`.
+        design: One of :data:`DESIGNS`; the full variant is always design ``a``.
         data: Output of :func:`build`.
         colors: Colour tokens (see :func:`tokens`).
         today: Reference date for the timeline marker.
         variant: ``onepager`` or ``full`` (multi-page, no one-pager page).
     """
     now = today.year + (today.month - 1) / 12 + 1 / 12
-    work, edu = list(data.work), list(data.edu)
-    n_left = len(data.experience) - 2 if len(data.experience) > 3 else len(data.experience)
     full = variant == "full"
     return render_to_string(
         "exports/cv_design/full.html" if full else f"exports/cv_design/{design}.html",
         {
             "d": data,
-            "design": design,
             "css": _css(design, colors, full=full),
-            "dial": metro(work, edu, colors, 168, now, dark=design != "a"),
             "life_soft": colors["life_soft"],
-            "dial_light": metro(work, edu, colors, 176, now),
-            "dial_dark": metro(work, edu, colors, 176, now, dark=True),
-            "ring_svg": ring(colors, 50),
-            "left": data.experience[:n_left],
-            "right": data.experience[n_left:],
+            "dial": metro(list(data.work), list(data.edu), colors, 168 if full else 176, now),
         },
     )

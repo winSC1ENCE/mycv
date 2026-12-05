@@ -52,9 +52,6 @@ class TestSvg:
         assert svg.count("#aa0000") == level
         assert svg.count("#cccccc") == 5 - level
 
-    def test_ring_has_sixty_ticks(self) -> None:
-        assert str(cv_design.ring(COLORS, 50)).count("<line") == 60
-
     def test_metro_draws_one_tag_per_station_and_today_marker(self) -> None:
         work = [_station("1", 2020, 2026.9), _station("2", 2015, 2019)]
         edu = [_station("a", 2010, 2014)]
@@ -63,13 +60,6 @@ class TestSvg:
         for tag in ("1", "2", "a"):
             assert f">{tag}</text>" in svg
         assert svg.count("#ff00ff") == 1  # today marker
-
-    def test_metro_dark_lightens_lines(self) -> None:
-        work = [_station("1", 2020, 2024)]
-        light = str(cv_design.metro(work, [_station("a", 2010, 2014)], COLORS, 100, 2025))
-        dark = str(cv_design.metro(work, [_station("a", 2010, 2014)], COLORS, 100, 2025, dark=True))
-        assert COLORS["work"] in light
-        assert COLORS["work"] not in dark
 
     def test_overlapping_stations_get_separate_tracks(self) -> None:
         items = [_station("1", 2020, 2024), _station("2", 2022, 2026), _station("3", 2027, 2028)]
@@ -222,8 +212,7 @@ class TestFullVariant:
         assert full.education[0].points == ("Thema A", "Thema B", "Thema C")
         assert short.education[0].points == ()
 
-    @pytest.mark.parametrize("design", cv_design.DESIGNS)
-    def test_full_html_has_sections_and_footer_string(self, design: str) -> None:
+    def test_full_html_has_sections_and_footer_string(self) -> None:
         person = PersonFactory()
         ExperienceFactory(person=person, role="RoleX")
         EducationFactory(person=person)
@@ -236,7 +225,7 @@ class TestFullVariant:
             today=TODAY,
             full=True,
         )
-        html = cv_design.render_html(design, data, COLORS, today=TODAY, variant="full")
+        html = cv_design.render_html("a", data, COLORS, today=TODAY, variant="full")
         assert "RoleX" in html
         assert "string-set:docname" in html
         assert "break-inside:avoid" in html

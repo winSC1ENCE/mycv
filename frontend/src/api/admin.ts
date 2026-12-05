@@ -81,6 +81,12 @@ export const personApi = {
 
 export const accessKeyApi = crud<AccessKey, AccessKeyWrite>("/access-keys");
 
+/**
+ * Rendering a PDF takes many seconds on the server (fonts, photo, several pages), more than the
+ * 10 s default of `http`. Matches the 120 s gunicorn worker timeout.
+ */
+export const PDF_TIMEOUT_MS = 120_000;
+
 export interface PdfChoice {
   design: "a" | "b";
   variant: "onepager" | "full";
@@ -118,6 +124,7 @@ export const cvApi = {
         ...(projects ? { projects: projects.join(",") } : {}),
       },
       responseType: "blob",
+      timeout: PDF_TIMEOUT_MS,
     });
     return data;
   },
@@ -135,6 +142,7 @@ export const cvApi = {
     const { data } = await http.get<Blob>(`/cv/certificates/pdf/`, {
       params: { lang, base_url: baseUrl },
       responseType: "blob",
+      timeout: PDF_TIMEOUT_MS,
     });
     return data;
   },
@@ -169,7 +177,7 @@ export const readmeApi = {
         include_readme: includeReadme,
         readme_svgs: readmeSvgs,
       },
-      { responseType: "blob" },
+      { responseType: "blob", timeout: PDF_TIMEOUT_MS },
     );
     return data;
   },

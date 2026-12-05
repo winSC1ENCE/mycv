@@ -108,6 +108,7 @@ export interface Project {
   media: MediaAsset[];
   order: number;
   is_published: boolean;
+  show_in_pdf: boolean;
 }
 
 export interface SocialLink {

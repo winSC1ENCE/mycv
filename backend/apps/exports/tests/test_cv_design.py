@@ -11,6 +11,7 @@ from apps.cv.tests.factories import (
     EducationFactory,
     ExperienceFactory,
     PersonFactory,
+    ProjectFactory,
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
@@ -60,6 +61,9 @@ class TestSvg:
         for tag in ("1", "2", "a"):
             assert f">{tag}</text>" in svg
         assert svg.count("#ff00ff") == 1  # today marker
+
+    def test_metro_without_stations_is_empty(self) -> None:
+        assert str(cv_design.metro([], [], COLORS, 100, 2025)) == ""
 
     def test_overlapping_stations_get_separate_tracks(self) -> None:
         items = [_station("1", 2020, 2024), _station("2", 2022, 2026), _station("3", 2027, 2028)]
@@ -229,3 +233,58 @@ class TestFullVariant:
         assert "RoleX" in html
         assert "string-set:docname" in html
         assert "break-inside:avoid" in html
+
+
+@pytest.mark.django_db
+class TestProjects:
+    def _build(self, person, *, full: bool) -> cv_design.CvDesign:
+        return cv_design.build(
+            person,
+            "de",
+            colors=COLORS,
+            public_url="https://cv.example.test/",
+            photo_path=None,
+            today=TODAY,
+            full=full,
+        )
+
+    def test_only_selected_published_projects_in_admin_order(self) -> None:
+        person = PersonFactory()
+        ProjectFactory(person=person, name="Zweites", order=2, show_in_pdf=True)
+        ProjectFactory(person=person, name="Erstes", order=1, show_in_pdf=True)
+        ProjectFactory(person=person, name="Nicht gewaehlt", show_in_pdf=False)
+        ProjectFactory(person=person, name="Versteckt", show_in_pdf=True, is_published=False)
+        names = [p.name for p in self._build(person, full=True).projects]
+        assert names == ["Erstes", "Zweites"]
+
+    def test_github_repo_is_shown_as_path_with_technologies_and_points(self) -> None:
+        person = PersonFactory()
+        project = ProjectFactory(
+            person=person,
+            show_in_pdf=True,
+            repo_url="https://github.com/someone/repo/",
+            description="- Eins\n- Zwei\n- Drei",
+        )
+        project.technologies.add(TechnologyFactory(slug="duckdb", name="DuckDB"))
+        entry = self._build(person, full=True).projects[0]
+        assert (entry.host, entry.repo) == ("GitHub", "github.com/someone/repo")
+        assert entry.techs == ("DuckDB",)
+        assert entry.points == ("Eins", "Zwei", "Drei")
+
+    def test_web_link_and_no_link(self) -> None:
+        person = PersonFactory()
+        ProjectFactory(person=person, show_in_pdf=True, url="https://example.test/x", repo_url="")
+        ProjectFactory(person=person, show_in_pdf=True, url="", repo_url="", name_de="Deutsch")
+        web, plain = self._build(person, full=True).projects
+        assert (web.host, web.repo) == ("Web", "example.test/x")
+        assert (plain.host, plain.repo) == ("", "")
+        assert plain.name == "Deutsch"
+
+    def test_onepager_has_no_projects_and_full_html_lists_them(self) -> None:
+        person = PersonFactory()
+        ProjectFactory(person=person, name="Mein Repo", show_in_pdf=True)
+        assert self._build(person, full=False).projects == ()
+        html = cv_design.render_html(
+            "a", self._build(person, full=True), COLORS, today=TODAY, variant="full"
+        )
+        assert "Mein Repo" in html

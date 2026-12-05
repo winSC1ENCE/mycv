@@ -567,3 +567,19 @@ def test_admin_can_delete_social_link(admin_client: APIClient) -> None:
     resp = admin_client.delete(f"/api/social-links/{link.pk}/")
     assert resp.status_code == status.HTTP_204_NO_CONTENT
     assert not models.SocialLink.objects.filter(pk=link.pk).exists()
+
+
+def test_admin_can_toggle_project_show_in_pdf(admin_client: APIClient) -> None:
+    project = ProjectFactory()
+    assert project.show_in_pdf is False  # model default: projects are opt-in
+    resp = admin_client.patch(f"/api/projects/{project.pk}/", {"show_in_pdf": True}, format="json")
+    assert resp.status_code == status.HTTP_200_OK
+    project.refresh_from_db()
+    assert project.show_in_pdf is True
+
+
+def test_project_read_payload_includes_show_in_pdf(api_client: APIClient) -> None:
+    project = ProjectFactory(show_in_pdf=True)
+    resp = api_client.get(f"/api/projects/{project.slug}/")
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json()["show_in_pdf"] is True

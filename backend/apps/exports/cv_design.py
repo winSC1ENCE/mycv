@@ -38,6 +38,7 @@ LABELS: dict[str, dict[str, str]] = {
         "experience": "Berufserfahrung",
         "education": "Ausbildung",
         "skills": "Fähigkeiten",
+        "projects": "Projekte",
         "languages": "Sprachen",
         "interests": "Interessen",
         "certificate": "Zertifikat",
@@ -49,6 +50,7 @@ LABELS: dict[str, dict[str, str]] = {
         "experience": "Experience",
         "education": "Education",
         "skills": "Skills",
+        "projects": "Projects",
         "languages": "Languages",
         "interests": "Interests",
         "certificate": "Certificate",
@@ -172,6 +174,8 @@ def metro(
         width: Drawing width [mm].
         today: Today as fractional year [years]; the scale ends one year later.
     """
+    if not work and not edu:
+        return mark_safe("")  # nosec B308 B703
     y0 = float(math.floor(min(s.start for s in work + edu)))
     y1 = float(math.floor(today)) + 1.0
     span = y1 - y0
@@ -247,6 +251,18 @@ class Job:
 
 
 @dataclass(frozen=True)
+class ProjectEntry:
+    """A project selected for the full CV (usually a GitHub repository)."""
+
+    name: str
+    summary: str
+    points: tuple[str, ...]
+    techs: tuple[str, ...]
+    repo: str
+    host: str
+
+
+@dataclass(frozen=True)
 class SkillRow:
     """A skill name with its rendered signal bars."""
 
@@ -288,6 +304,7 @@ class CvDesign:
     certificate: str
     work: tuple[Station, ...]
     edu: tuple[Station, ...]
+    projects: tuple[ProjectEntry, ...] = ()
 
 
 def _text(obj: object, field: str, lang: str) -> str:
@@ -326,6 +343,28 @@ def _points(text: str, *, full: bool = False) -> tuple[str, ...]:
 
 def _frac(d: date, end: bool) -> float:
     return d.year + (d.month - 1) / 12 + (1 / 12 if end else 0)
+
+
+def _projects(person: models.Person, lang: str) -> tuple[ProjectEntry, ...]:
+    """Projects flagged ``show_in_pdf``, in admin order, with the repository shown as a path."""
+    selected = person.projects.filter(is_published=True, show_in_pdf=True).prefetch_related(
+        "technologies"
+    )
+    entries = []
+    for pr in selected.order_by("order", "id"):
+        link = pr.repo_url or pr.url
+        host = "GitHub" if "github.com" in pr.repo_url else ("Web" if link else "")
+        entries.append(
+            ProjectEntry(
+                name=_text(pr, "name", lang),
+                summary=_text(pr, "summary", lang),
+                points=_points(_text(pr, "description", lang), full=True),
+                techs=tuple(t.name for t in pr.technologies.all()),
+                repo=link.split("//", 1)[-1].rstrip("/"),
+                host=host,
+            )
+        )
+    return tuple(entries)
 
 
 def _skill_name(skill: models.Skill, lang: str) -> str:
@@ -433,6 +472,7 @@ def build(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),
         "",
     )
+    projects = _projects(person, lang) if full else ()
     certs = [c for c in person.certificates.all() if c.is_published]
     certificate = (
         f"{_text(certs[0], 'name', lang)}, {certs[0].issuer} ({certs[0].issue_date:%Y})"
@@ -465,6 +505,7 @@ def build(
         certificate=certificate,
         work=tuple(work),
         edu=tuple(edu),
+        projects=projects,
     )
 
 
@@ -476,7 +517,8 @@ def _css(design: str, colors: dict[str, str], *, full: bool) -> str:
         (root / "templates" / "exports" / "cv_design" / f"{name}.css").read_text(encoding="utf-8")
         for name in (("full",) if full else ("base", design))
     ]
-    return css_vars(colors) + "".join(sheets).replace("__FONTS__", str(fonts))
+    css = "".join(sheets).replace("__FONTS__", str(fonts)).replace("__PAPER__", colors["surface"])
+    return css_vars(colors) + css
 
 
 def render_html(
@@ -504,6 +546,6 @@ def render_html(
             "d": data,
             "css": _css(design, colors, full=full),
             "life_soft": colors["life_soft"],
-            "dial": metro(list(data.work), list(data.edu), colors, 168 if full else 176, now),
+            "dial": metro(list(data.work), list(data.edu), colors, 160 if full else 176, now),
         },
     )

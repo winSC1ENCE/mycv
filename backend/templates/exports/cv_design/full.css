@@ -1,6 +1,7 @@
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Regular.woff2");font-weight:400}
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Medium.woff2");font-weight:500}
 @font-face{font-family:Inter;src:url("file://__FONTS__/Inter-Bold.woff2");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("file://__FONTS__/JetBrainsMono-Regular.woff2");font-weight:400}
 @page{size:A4;margin:12mm 14mm 17mm;@bottom-left{content:string(docname);font:500 7pt Inter;color:var(--muted)}@bottom-right{content:counter(page) " / " counter(pages);font:500 7pt Inter;color:var(--muted)}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg)}
@@ -34,3 +35,4 @@ h2{font-size:11pt;font-weight:700;color:var(--accent-deep);margin:6mm 0 3mm;padd
 .hd{background:linear-gradient(135deg,var(--surface) 55%,var(--accent-soft));border:.3mm solid var(--line)}
 .photo{border:1.2mm solid var(--accent);background:var(--accent-soft);color:var(--accent)}
 .st{color:var(--accent)}.rds{color:var(--muted)}
+.lab,.when,.pill{font-family:"JetBrains Mono",monospace}.lab{letter-spacing:.08em}.when,.pill{font-weight:400;font-size:6.6pt}

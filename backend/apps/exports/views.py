@@ -16,6 +16,7 @@ from pypdf import PdfReader, PdfWriter
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAdminUser
 from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cv import models
@@ -227,6 +228,28 @@ def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
         )
 
     return entries
+
+
+class CvPdfOptionsView(APIView):
+    """``GET /api/cv/pdf/options/`` - choices for the export form (staff only)."""
+
+    permission_classes = [IsAdminUser]
+
+    def get(self, request: Request) -> Response:
+        person = models.Person.objects.filter(is_published=True).first()
+        projects = (
+            person.projects.filter(is_published=True).order_by("order", "id") if person else []
+        )
+        return Response(
+            {
+                "palettes": list(cv_design.palettes()),
+                "default_palette": cv_design.DEFAULT_PALETTE,
+                "projects": [
+                    {"slug": pr.slug, "name": pr.name, "show_in_pdf": pr.show_in_pdf}
+                    for pr in projects
+                ],
+            }
+        )
 
 
 class CertificatesPdfView(APIView):

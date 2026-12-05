@@ -84,6 +84,14 @@ export const accessKeyApi = crud<AccessKey, AccessKeyWrite>("/access-keys");
 export interface PdfChoice {
   design: "a" | "b";
   variant: "onepager" | "full";
+  /** Palette name from `PdfOptions.palettes`; empty uses the server default. */
+  palette: string;
+}
+
+export interface PdfOptions {
+  palettes: string[];
+  default_palette: string;
+  projects: { slug: string; name: string; show_in_pdf: boolean }[];
 }
 
 export const cvApi = {
@@ -93,11 +101,29 @@ export const cvApi = {
    * visitor-facing origin — the backend's request Host is the internal proxy,
    * so the client supplies the real one (mirrors `readmeApi.pdf`).
    */
-  async pdf(lang: "en" | "de", baseUrl: string, choice: PdfChoice): Promise<Blob> {
+  async pdf(
+    lang: "en" | "de",
+    baseUrl: string,
+    choice: PdfChoice,
+    projects?: string[],
+  ): Promise<Blob> {
     const { data } = await http.get<Blob>(`/cv/pdf/`, {
-      params: { lang, base_url: baseUrl, design: choice.design, variant: choice.variant },
+      params: {
+        lang,
+        base_url: baseUrl,
+        design: choice.design,
+        variant: choice.variant,
+        ...(choice.palette ? { palette: choice.palette } : {}),
+        // `projects` replaces the "show in PDF" flags for this export (full version only)
+        ...(projects ? { projects: projects.join(",") } : {}),
+      },
       responseType: "blob",
     });
+    return data;
+  },
+  /** Palettes and projects offered by the export form (staff-only). */
+  async pdfOptions(): Promise<PdfOptions> {
+    const { data } = await http.get<PdfOptions>(`/cv/pdf/options/`);
     return data;
   },
   /**

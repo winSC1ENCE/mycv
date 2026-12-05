@@ -10,15 +10,17 @@ h1{font-size:27pt;font-weight:700;letter-spacing:-.03em;line-height:1}
 .dial{display:block}
 .claim{margin-top:2.5mm;font-size:7.8pt;line-height:1.38}
 .cols{position:absolute;left:10mm;top:97mm;width:190mm;height:190mm}
-main{position:absolute;left:0;top:0;width:114.34mm;height:190mm;display:flex;flex-direction:column;justify-content:space-between}
+main{position:absolute;left:0;top:0;width:114.34mm;height:190mm;display:flex;flex-direction:column;justify-content:space-between}main>*{flex:none}
 aside{position:absolute;right:0;top:0;width:70.66mm;height:190mm;display:flex;flex-direction:column;gap:5mm}
 aside section{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
 .pad{padding:4.5mm 5mm}.ct{margin-top:1.2mm;font-weight:500;line-height:1.5}
 .job{margin:0}
 .job li{padding-left:2.6mm;position:relative}.job li:before{content:'';position:absolute;left:0;top:1.2mm;width:1mm;height:1mm;border-radius:50%;background:var(--accent)}
-h2.sec{font-size:11pt;font-weight:700;color:var(--accent-deep);padding-bottom:1mm;border-bottom:.5mm solid var(--accent)}
+h2.sec{margin-bottom:1.2mm;font-size:11pt;font-weight:700;color:var(--accent-deep);padding-bottom:1mm;border-bottom:.5mm solid var(--accent)}
 .lab,.job .when,.pill{font-family:"JetBrains Mono",monospace}
 .lab{letter-spacing:.08em}.job .when{font-size:6.8pt;font-weight:400}.pill{font-weight:400;font-size:6.6pt}
 .other{font-size:7pt;padding-left:3.2mm}
 aside section>*{flex:none}
 aside .skill{margin-top:.9mm;font-size:7.2pt}
+.tight .job .row{justify-content:flex-start}.tight .job b{white-space:nowrap}
+.tight .job .org.t{flex:1;font-size:7.2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

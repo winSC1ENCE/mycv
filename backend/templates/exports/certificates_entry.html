@@ -6,11 +6,11 @@
   <style>{{ css|safe }}</style>
 </head>
 <body>
-  <header class="cert-head">
-    <span class="cert-kicker">{{ entry.kicker }}</span>
+  <header class="cert-head card">
+    <span class="cert-kicker pill kicker">{{ entry.kicker }}</span>
     <h1 class="cert-title">{{ entry.title }}</h1>
     {% if entry.subtitle %}<p class="cert-sub">{{ entry.subtitle }}</p>{% endif %}
-    <span class="cert-dates">{{ entry.dates }}</span>
+    <span class="cert-dates mono">{{ entry.dates }}</span>
   </header>
   <div class="cert-body">
     {% if is_image %}

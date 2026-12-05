@@ -182,8 +182,10 @@ def _page_count(pdf: bytes) -> int:
     return len(PdfReader(io.BytesIO(pdf)).pages)
 
 
-def _label_for(doc: str) -> str:
-    return "Motivation Letter" if doc == "letter" else "README"
+def _label_for(doc: str, lang: str) -> str:
+    if doc == "letter":
+        return "Motivationsschreiben" if lang == "de" else "Motivation Letter"
+    return "README"
 
 
 def _prepare_body(
@@ -236,7 +238,7 @@ def _render_document(
     """
     clean = _prepare_body(readme, lang, doc, svgs, public_url)
     css = _read_css("readme.css")
-    label = _label_for(doc)
+    label = _label_for(doc, lang)
 
     def render(extra_css: str = "") -> bytes:
         html = render_to_string(
@@ -286,8 +288,8 @@ def _render_combined_document(
     readme_clean = _prepare_body(readme, lang, "readme", readme_svgs, public_url)
     letter_clean = _prepare_body(readme, lang, letter_doc, svgs, public_url)
     css = _read_css("readme.css")
-    readme_label = _label_for("readme")
-    letter_label = _label_for(letter_doc)
+    readme_label = _label_for("readme", lang)
+    letter_label = _label_for(letter_doc, lang)
 
     # The README section's own pagination is identical whether or not a Letter
     # section follows it (same @page box/margins throughout), so the diagram-fit

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -61,6 +62,26 @@ class TestSvg:
         for tag in ("1", "2", "a"):
             assert f">{tag}</text>" in svg
         assert svg.count("#ff00ff") == 1  # today marker
+
+    def test_station_tags_are_centred_in_their_discs(self) -> None:
+        """Each tag sits on its disc's centre line; letters get the same optical shift.
+
+        Geometry of the generated SVG only (the glyph shape is the font's); the pilot measured
+        the rendered glyphs against the discs.
+        """
+        work = [_station("1", 2020, 2026.9), _station("2", 2015, 2019), _station("3", 2016, 2018)]
+        edu = [_station("a", 2010, 2014), _station("b", 2011, 2013)]
+        svg = str(cv_design.metro(work, edu, COLORS, 176, 2026.9))
+        discs = re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="1.8"', svg)
+        tags = re.findall(
+            r'<text x="([\d.]+)" y="([\d.]+)" font-size="2.5"[^>]*#ffffff[^>]*>(\w)<', svg
+        )
+        assert len(discs) == len(tags) == 5
+        for (cx, cy), (tx, ty, tag) in zip(discs, tags, strict=True):
+            assert float(tx) == pytest.approx(float(cx), abs=0.005)  # text-anchor middle
+            shift = 0.085 if tag.isalpha() else 0.0
+            offset = float(ty) - float(cy)
+            assert offset == pytest.approx(2.5 * (0.36 - shift), abs=0.006)
 
     def test_metro_without_stations_is_empty(self) -> None:
         assert str(cv_design.metro([], [], COLORS, 100, 2025)) == ""

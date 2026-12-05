@@ -232,6 +232,20 @@ class TestDesignParams:
         assert "_CV_DE_full.pdf" in resp["Content-Disposition"]
         assert len(PdfReader(io.BytesIO(resp.content)).pages) >= 1
 
+    def test_options_lists_palettes_and_projects(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        ProjectFactory(person=_populated_person, slug="p-one", name="One", show_in_pdf=True)
+        data = admin_client.get("/api/cv/pdf/options/").json()
+        assert data["default_palette"] in data["palettes"]
+        assert {"slug": "p-one", "name": "One", "show_in_pdf": True} in data["projects"]
+
+    def test_options_without_person_has_no_projects(self, admin_client: APIClient) -> None:
+        assert admin_client.get("/api/cv/pdf/options/").json()["projects"] == []
+
+    def test_options_requires_staff(self, client: APIClient) -> None:
+        assert client.get("/api/cv/pdf/options/").status_code in (401, 403)
+
     def test_projects_param_selects_projects(
         self, admin_client: APIClient, _populated_person
     ) -> None:

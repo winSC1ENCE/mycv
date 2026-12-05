@@ -24,7 +24,23 @@
           <option value="a">{{ $t("admin.exports.designA") }}</option>
           <option value="b">{{ $t("admin.exports.designB") }}</option>
         </select>
+        <label class="dashboard-exports__label" for="pdf-palette">{{
+          $t("admin.exports.palette")
+        }}</label>
+        <select id="pdf-palette" v-model="choice.palette" class="dashboard-exports__select">
+          <option v-for="name in options.palettes" :key="name" :value="name">{{ name }}</option>
+        </select>
       </div>
+      <fieldset
+        v-if="choice.variant === 'full' && options.projects.length"
+        class="dashboard-exports__projects"
+      >
+        <legend class="dashboard-exports__label">{{ $t("admin.exports.projects") }}</legend>
+        <label v-for="pr in options.projects" :key="pr.slug" class="dashboard-exports__project">
+          <input v-model="selectedProjects" type="checkbox" :value="pr.slug" />
+          {{ pr.name }}
+        </label>
+      </fieldset>
       <div class="dashboard-exports__row">
         <span class="dashboard-exports__label">{{ $t("admin.exports.cv") }}</span>
         <button class="btn" :disabled="busy" @click="exportCv('en')">
@@ -65,9 +81,9 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { cvApi, type PdfChoice } from "@/api/admin";
+import { cvApi, type PdfChoice, type PdfOptions } from "@/api/admin";
 import { downloadBlob } from "@/utils/downloadBlob";
 
 const { t } = useI18n();
@@ -76,12 +92,13 @@ const STORAGE_KEY = "cv-export-choice";
 
 /** Last choice of this browser; a convenience only, so every storage failure is ignored. */
 function loadChoice(): PdfChoice {
-  const fallback: PdfChoice = { design: "a", variant: "onepager" };
+  const fallback: PdfChoice = { design: "a", variant: "onepager", palette: "" };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<PdfChoice>;
     const variant = saved?.variant === "full" ? "full" : "onepager";
     const design = variant === "onepager" && saved?.design === "b" ? "b" : "a";
-    return { design, variant };
+    const palette = typeof saved?.palette === "string" ? saved.palette : "";
+    return { design, variant, palette };
   } catch {
     return fallback;
   }
@@ -102,6 +119,20 @@ watch(choice, (value) => {
   } catch {
     // storage blocked: the choice just is not remembered
   }
+});
+
+const options = reactive<PdfOptions>({ palettes: [], default_palette: "", projects: [] });
+const selectedProjects = ref<string[]>([]);
+
+// Palettes and projects come from the server; a saved palette that no longer exists falls back.
+onMounted(async () => {
+  try {
+    Object.assign(options, await cvApi.pdfOptions());
+  } catch {
+    return; // the form still works with the server defaults
+  }
+  if (!options.palettes.includes(choice.palette)) choice.palette = options.default_palette;
+  selectedProjects.value = options.projects.filter((p) => p.show_in_pdf).map((p) => p.slug);
 });
 
 const busy = ref(false);
@@ -125,9 +156,22 @@ async function runExport(
   }
 }
 
+/** Selected slugs in the admin order of the project list. */
+function orderedProjects(): string[] {
+  return options.projects
+    .map((p) => p.slug)
+    .filter((slug) => selectedProjects.value.includes(slug));
+}
+
 function exportCv(lang: "en" | "de"): Promise<void> {
   return runExport(
-    () => cvApi.pdf(lang, `${window.location.origin}/`, { ...choice }),
+    () =>
+      cvApi.pdf(
+        lang,
+        `${window.location.origin}/`,
+        { ...choice },
+        choice.variant === "full" && options.projects.length ? orderedProjects() : undefined,
+      ),
     `Nicolas_Mischler_CV_${lang.toUpperCase()}${choice.variant === "full" ? "_full" : ""}${choice.design === "b" ? "_B" : ""}.pdf`,
     t("admin.exports.emptyCv"),
   );
@@ -188,6 +232,21 @@ const cards = [
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
+}
+
+.dashboard-exports__projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.dashboard-exports__project {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .dashboard-exports__label {

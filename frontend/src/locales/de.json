@@ -158,6 +158,12 @@
     "exports": {
       "title": "Exporte",
       "cv": "Lebenslauf",
+      "variant": "Variante",
+      "variantOnepager": "Einseiter",
+      "variantFull": "Volle Version",
+      "design": "Design",
+      "designA": "A Radio-Display",
+      "designB": "B Vorlage",
       "certificates": "Zertifikate",
       "en": "EN",
       "de": "DE",

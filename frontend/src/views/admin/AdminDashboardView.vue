@@ -5,6 +5,27 @@
     <section class="dashboard-exports">
       <h2 class="dashboard-exports__title">{{ $t("admin.exports.title") }}</h2>
       <div class="dashboard-exports__row">
+        <label class="dashboard-exports__label" for="pdf-variant">{{
+          $t("admin.exports.variant")
+        }}</label>
+        <select id="pdf-variant" v-model="choice.variant" class="dashboard-exports__select">
+          <option value="onepager">{{ $t("admin.exports.variantOnepager") }}</option>
+          <option value="full">{{ $t("admin.exports.variantFull") }}</option>
+        </select>
+        <label class="dashboard-exports__label" for="pdf-design">{{
+          $t("admin.exports.design")
+        }}</label>
+        <select
+          id="pdf-design"
+          v-model="choice.design"
+          class="dashboard-exports__select"
+          :disabled="choice.variant === 'full'"
+        >
+          <option value="a">{{ $t("admin.exports.designA") }}</option>
+          <option value="b">{{ $t("admin.exports.designB") }}</option>
+        </select>
+      </div>
+      <div class="dashboard-exports__row">
         <span class="dashboard-exports__label">{{ $t("admin.exports.cv") }}</span>
         <button class="btn" :disabled="busy" @click="exportCv('en')">
           📄 {{ $t("admin.exports.en") }}
@@ -44,12 +65,44 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { cvApi } from "@/api/admin";
+import { cvApi, type PdfChoice } from "@/api/admin";
 import { downloadBlob } from "@/utils/downloadBlob";
 
 const { t } = useI18n();
+
+const STORAGE_KEY = "cv-export-choice";
+
+/** Last choice of this browser; a convenience only, so every storage failure is ignored. */
+function loadChoice(): PdfChoice {
+  const fallback: PdfChoice = { design: "a", variant: "onepager" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<PdfChoice>;
+    const variant = saved?.variant === "full" ? "full" : "onepager";
+    const design = variant === "onepager" && saved?.design === "b" ? "b" : "a";
+    return { design, variant };
+  } catch {
+    return fallback;
+  }
+}
+
+const choice = reactive<PdfChoice>(loadChoice());
+
+// The full version only exists as design A.
+watch(
+  () => choice.variant,
+  (variant) => {
+    if (variant === "full") choice.design = "a";
+  },
+);
+watch(choice, (value) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    // storage blocked: the choice just is not remembered
+  }
+});
 
 const busy = ref(false);
 const error = ref<string | null>(null);
@@ -74,8 +127,8 @@ async function runExport(
 
 function exportCv(lang: "en" | "de"): Promise<void> {
   return runExport(
-    () => cvApi.pdf(lang, `${window.location.origin}/`),
-    `Nicolas_Mischler_CV_${lang.toUpperCase()}.pdf`,
+    () => cvApi.pdf(lang, `${window.location.origin}/`, { ...choice }),
+    `Nicolas_Mischler_CV_${lang.toUpperCase()}${choice.variant === "full" ? "_full" : ""}${choice.design === "b" ? "_B" : ""}.pdf`,
     t("admin.exports.emptyCv"),
   );
 }
@@ -127,6 +180,14 @@ const cards = [
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+.dashboard-exports__select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
 }
 
 .dashboard-exports__label {

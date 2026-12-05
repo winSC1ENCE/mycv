@@ -153,6 +153,12 @@
     "exports": {
       "title": "Exports",
       "cv": "CV",
+      "variant": "Variant",
+      "variantOnepager": "One-pager",
+      "variantFull": "Full version",
+      "design": "Design",
+      "designA": "A Radio display",
+      "designB": "B Template",
       "certificates": "Certificates",
       "en": "EN",
       "de": "DE",

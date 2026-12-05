@@ -27,6 +27,7 @@ function byText(buttons: ReturnType<ReturnType<typeof mountView>["findAll"]>, te
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   global.URL.createObjectURL = vi.fn(() => "blob:x");
   global.URL.revokeObjectURL = vi.fn();
 });
@@ -35,20 +36,26 @@ describe("AdminDashboardView exports", () => {
   it("exports the CV PDF in EN and DE", async () => {
     const wrapper = mountView();
     const rows = wrapper.findAll(".dashboard-exports__row");
-    await byText(rows[0].findAll("button"), "EN")!.trigger("click");
+    await byText(rows[1].findAll("button"), "EN")!.trigger("click");
     await flushPromises();
-    expect(cvApi.pdf).toHaveBeenCalledWith("en", expect.any(String));
+    expect(cvApi.pdf).toHaveBeenCalledWith("en", expect.any(String), {
+      design: "a",
+      variant: "onepager",
+    });
 
-    await byText(rows[0].findAll("button"), "DE")!.trigger("click");
+    await byText(rows[1].findAll("button"), "DE")!.trigger("click");
     await flushPromises();
-    expect(cvApi.pdf).toHaveBeenCalledWith("de", expect.any(String));
+    expect(cvApi.pdf).toHaveBeenCalledWith("de", expect.any(String), {
+      design: "a",
+      variant: "onepager",
+    });
     expect(global.URL.createObjectURL).toHaveBeenCalled();
   });
 
   it("exports the certificates PDF", async () => {
     const wrapper = mountView();
     const rows = wrapper.findAll(".dashboard-exports__row");
-    await byText(rows[1].findAll("button"), "EN")!.trigger("click");
+    await byText(rows[2].findAll("button"), "EN")!.trigger("click");
     await flushPromises();
     expect(cvApi.certificatesPdf).toHaveBeenCalledWith("en", expect.any(String));
   });
@@ -57,7 +64,7 @@ describe("AdminDashboardView exports", () => {
     vi.mocked(cvApi.certificatesPdf).mockRejectedValueOnce(new Error("boom"));
     const wrapper = mountView();
     const rows = wrapper.findAll(".dashboard-exports__row");
-    await byText(rows[1].findAll("button"), "DE")!.trigger("click");
+    await byText(rows[2].findAll("button"), "DE")!.trigger("click");
     await flushPromises();
     expect(wrapper.find(".admin-page__error").text()).toContain("Export failed.");
   });
@@ -66,8 +73,46 @@ describe("AdminDashboardView exports", () => {
     vi.mocked(cvApi.certificatesPdf).mockRejectedValueOnce({ response: { status: 404 } });
     const wrapper = mountView();
     const rows = wrapper.findAll(".dashboard-exports__row");
-    await byText(rows[1].findAll("button"), "EN")!.trigger("click");
+    await byText(rows[2].findAll("button"), "EN")!.trigger("click");
     await flushPromises();
     expect(wrapper.find(".admin-page__error").text()).toContain("No documents attached");
+  });
+
+  it("passes variant and design to the CV export and remembers them", async () => {
+    const wrapper = mountView();
+    await wrapper.find("#pdf-design").setValue("b");
+    const rows = wrapper.findAll(".dashboard-exports__row");
+    await byText(rows[1].findAll("button"), "DE")!.trigger("click");
+    await flushPromises();
+    expect(cvApi.pdf).toHaveBeenCalledWith("de", expect.any(String), {
+      design: "b",
+      variant: "onepager",
+    });
+    expect(JSON.parse(localStorage.getItem("cv-export-choice")!)).toEqual({
+      design: "b",
+      variant: "onepager",
+    });
+  });
+
+  it("forces design A for the full version", async () => {
+    const wrapper = mountView();
+    await wrapper.find("#pdf-design").setValue("b");
+    await wrapper.find("#pdf-variant").setValue("full");
+    expect((wrapper.find("#pdf-design").element as HTMLSelectElement).value).toBe("a");
+    expect(wrapper.find("#pdf-design").attributes("disabled")).toBeDefined();
+    const rows = wrapper.findAll(".dashboard-exports__row");
+    await byText(rows[1].findAll("button"), "EN")!.trigger("click");
+    await flushPromises();
+    expect(cvApi.pdf).toHaveBeenCalledWith("en", expect.any(String), {
+      design: "a",
+      variant: "full",
+    });
+  });
+
+  it("restores a saved choice and ignores a broken one", async () => {
+    localStorage.setItem("cv-export-choice", JSON.stringify({ design: "b", variant: "onepager" }));
+    expect((mountView().find("#pdf-design").element as HTMLSelectElement).value).toBe("b");
+    localStorage.setItem("cv-export-choice", "{not json");
+    expect((mountView().find("#pdf-variant").element as HTMLSelectElement).value).toBe("onepager");
   });
 });

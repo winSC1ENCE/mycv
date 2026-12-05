@@ -81,15 +81,21 @@ export const personApi = {
 
 export const accessKeyApi = crud<AccessKey, AccessKeyWrite>("/access-keys");
 
+export interface PdfChoice {
+  design: "a" | "b";
+  variant: "onepager" | "full";
+}
+
 export const cvApi = {
   /**
-   * Export the full CV as a PDF (staff-only, normal theme). `baseUrl` is the
+   * Export the CV as a PDF (staff-only). `variant` is the one-pager or the full
+   * multi-page version (design `a` only), `design` the look. `baseUrl` is the
    * visitor-facing origin — the backend's request Host is the internal proxy,
    * so the client supplies the real one (mirrors `readmeApi.pdf`).
    */
-  async pdf(lang: "en" | "de", baseUrl: string): Promise<Blob> {
+  async pdf(lang: "en" | "de", baseUrl: string, choice: PdfChoice): Promise<Blob> {
     const { data } = await http.get<Blob>(`/cv/pdf/`, {
-      params: { lang, base_url: baseUrl },
+      params: { lang, base_url: baseUrl, design: choice.design, variant: choice.variant },
       responseType: "blob",
     });
     return data;

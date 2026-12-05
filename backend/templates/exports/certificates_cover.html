@@ -7,12 +7,23 @@
 </head>
 <body>
   <div class="cover">
-    <p class="cover__kicker">{{ person.full_name }}</p>
-    <h1 class="cover__title">{% if lang == "de" %}Zertifikate &amp; Nachweise{% else %}Certificates &amp; Credentials{% endif %}</h1>
-    <p class="cover__sub">
-      {% if lang == "de" %}{{ count }} Nachweis{{ count|pluralize:"e" }} aus Erfahrung &amp; Ausbildung{% else %}{{ count }} document{{ count|pluralize }} from experience &amp; education{% endif %}
-    </p>
-    <div class="cover__rule"></div>
+    <div class="card">
+      <p class="cover__kicker"><span class="pill kicker">{% if lang == "de" %}Zertifikate{% else %}Certificates{% endif %}</span></p>
+      <h1 class="cover__title">{% if lang == "de" %}Zertifikate &amp; Nachweise{% else %}Certificates &amp; Credentials{% endif %}</h1>
+      <p class="cover__name">{{ person.full_name }}</p>
+      <p class="cover__sub">
+        {% if lang == "de" %}{{ count }} Nachweis{{ count|pluralize:"e" }} aus Erfahrung &amp; Ausbildung{% else %}{{ count }} document{{ count|pluralize }} from experience &amp; education{% endif %}
+      </p>
+    </div>
+    <div class="index">
+      {% for entry in entries %}
+        <div class="index__row{% if entry.is_education %} index__row--edu{% endif %}">
+          <span class="index__nb mono">{{ forloop.counter }}</span>
+          <span class="index__main"><b>{{ entry.title }}</b><br><span class="index__sub">{{ entry.subtitle }}</span></span>
+          <span class="index__dates mono">{{ entry.dates }}</span>
+        </div>
+      {% endfor %}
+    </div>
   </div>
 </body>
 </html>

@@ -160,6 +160,12 @@ class TestPdfRendering:
         assert '<h1 class="doc-head__title">ACME GmbH</h1>' in html
         assert 'class="doc-head__kicker">Motivation Letter<' in html
 
+    def test_letter_kicker_is_german_for_lang_de(self, admin_client: APIClient) -> None:
+        readme = ReadmeFactory(name="ACME GmbH", letter_content="Guten Tag")
+        with patch("apps.exports.readme._render_pdf", return_value=_FAKE_PDF) as render:
+            admin_client.post(_url(readme.pk), {"doc": "letter", "lang": "de"}, format="json")
+        assert 'class="doc-head__kicker">Motivationsschreiben<' in render.call_args.args[0]
+
     def test_base_url_override(self, admin_client: APIClient) -> None:
         person = PersonFactory(is_published=True)
         key = AccessKeyFactory(person=person)

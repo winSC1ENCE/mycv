@@ -1,0 +1,206 @@
+{
+ "name": "Nicolas Mischler",
+ "title": "Senior Data Engineer",
+ "claim": "Chaotische Daten dazu bringen, sich zu benehmen: verlässliche Plattformen, moderne Pipelines, gesunder Governance-Tick. Ein Jahrzehnt Erfahrung im öffentlichen Sektor der Schweiz, MAS in Data Science, Wurzeln in Mikro- und Medizintechnik.",
+ "contact": {
+  "email": "info@bynico.ch",
+  "web": "cv.bynico.ch",
+  "github": "github.com/winSC1ENCE",
+  "location": "Region Biel"
+ },
+ "experience": [
+  {
+   "role": "Senior Dateningenieur",
+   "org": "METAS, Wabern",
+   "period": "03/2025 - heute",
+   "points": [
+    "HWDB Frontend-Modernisierung: Evaluation, Umsetzung, Go-live",
+    "PoC Messdaten-Pipeline (Python, Luigi, DuckDB, S3, OpenLineage)",
+    "Data Catalog: Aufbau von OpenMetadata im Data-Governance-Projekt"
+   ],
+   "short": "METAS"
+  },
+  {
+   "role": "Senior Dataplattform-Ingenieur",
+   "org": "Universitätsspital Zürich",
+   "period": "11/2023 - 02/2025",
+   "points": [
+    "Monitoring- und Alerting-Stack für eine klinische Datenplattform",
+    "Benchmarking von Data-Pipeline-Architekturen"
+   ],
+   "short": "USZ"
+  },
+  {
+   "role": "Senior Dateningenieur",
+   "org": "Bundesamt für Zoll und Grenzsicherheit",
+   "period": "09/2021 - 10/2023",
+   "points": [
+    "Datenpipelines in Python, Big-Data- und Analytics-Plattform",
+    "Technischer Lead in agilen Projekten, Coaching von Juniors"
+   ],
+   "short": "BAZG"
+  },
+  {
+   "role": "Applikationsentwickler",
+   "org": "Spital Thun STS AG",
+   "period": "01/2017 - 08/2021",
+   "points": [
+    "Frontend-Lösungen (PHP, HTML, CSS, JavaScript), Schnittstellen (HL7)",
+    "Data-Warehouse und BI, SQL-Schulungen, 1st/2nd-Level-Support"
+   ],
+   "short": "Spital Thun"
+  },
+  {
+   "role": "Softwareentwickler",
+   "org": "KPT Krankenkasse",
+   "period": "02/2021 - 04/2021",
+   "points": [
+    "Analyse bestehender Anwendungen auf Effizienz und Wartbarkeit",
+    "Umsetzung in .NET Core, Unit- und Integrationstests"
+   ],
+   "short": "KPT"
+  },
+  {
+   "role": "Solution Developer",
+   "org": "CompuGroup Medical",
+   "period": "05/2014 - 12/2016",
+   "points": [
+    "Betrieb und Parametrierung eines Klinikinformationssystems bei Kunden",
+    "Schnittstellen, Einführungsprojekte, 3rd-Level-Support"
+   ],
+   "short": "CGM"
+  },
+  {
+   "role": "Projektleiter",
+   "org": "ABB Schweiz AG",
+   "period": "11/2012 - 04/2014",
+   "points": [
+    "Projektleitung Mittelspannungs-Antriebssysteme, Projekte über 1 Mio. CHF",
+    "VBA-Tools für Dokumentenverwaltung und Projektverfolgung"
+   ],
+   "short": "ABB"
+  }
+ ],
+ "education": [
+  {
+   "title": "MAS Data Science",
+   "org": "Berner Fachhochschule",
+   "period": "2018 - 2021",
+   "note": "Masterthesis: Clinical Decision Support für Sepsis mit ML",
+   "short": "MAS"
+  },
+  {
+   "title": "B.Sc. Mikro- / Medizintechnik",
+   "org": "Berner Fachhochschule",
+   "period": "2009 - 2012",
+   "note": "Bachelorthesis: Tribometer für die Endoprothetik",
+   "short": "B.Sc."
+  },
+  {
+   "title": "Humanmedizin",
+   "org": "Universität Bern",
+   "period": "2001 - 2008",
+   "note": "nicht abgeschlossen, Zweit-Autor einer Studie",
+   "short": "Medizin"
+  }
+ ],
+ "skills": [
+  {
+   "group": "Programmieren",
+   "items": [
+    [
+     "Python, PySpark, T-SQL",
+     5
+    ],
+    [
+     ".NET, C#, PHP, HTML, CSS",
+     4
+    ],
+    [
+     "VB, Jinja",
+     3
+    ],
+    [
+     "Java",
+     2
+    ],
+    [
+     "Delphi, Scala",
+     1
+    ]
+   ]
+  },
+  {
+   "group": "Tools und Konzepte",
+   "items": [
+    [
+     "NiFi, Airflow, Spark, Git, Jira",
+     4
+    ],
+    [
+     "Dremio, Docker, S3, Postgres, CI/CD",
+     3
+    ],
+    [
+     "dbt, Kafka, Kubernetes, Jenkins",
+     3
+    ],
+    [
+     "MLflow, MLOps",
+     2
+    ],
+    [
+     "Snowflake",
+     1
+    ]
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": 5
+  },
+  {
+   "name": "Englisch",
+   "level": 4
+  },
+  {
+   "name": "Französisch",
+   "level": 3
+  }
+ ],
+ "certs": [
+  "PCAP, Python Institute (2023)"
+ ],
+ "claims": [
+  "driven data engineer",
+  "passionate data scientist"
+ ],
+ "hashtags": [
+  "kreativ",
+  "holzwurm",
+  "sportlich",
+  "teamplayer",
+  "witzig",
+  "kaffitante",
+  "logischsdänke",
+  "gwundrig",
+  "exakt",
+  "verlässlich"
+ ],
+ "interests": [
+  "Handwerk",
+  "Gitarre",
+  "Gravel",
+  "Bergsport und Skitouren"
+ ],
+ "cat": {
+  "lanes": {
+   "work": "Beruf",
+   "school": "Ausbildung",
+   "life": "Hobby"
+  }
+ },
+ "other_edu": "Matura 2001 · Berufsmaturität 1998 · Lehre Radio- und TV-Elektriker 1997"
+}

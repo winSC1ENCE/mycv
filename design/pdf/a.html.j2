@@ -1,0 +1,19 @@
+{% import "_macros.j2" as m with context %}<!doctype html><html lang="de"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css }}</style><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="a.css"></head><body>
+<section class="hero card">
+  {{ m.photo_el(photo) }}
+  <div class="hb">
+    <div><span class="pill">CV</span><span class="pill o">DE</span><span class="pill o">cv.bynico.ch</span></div>
+    <h1>{{ d.name }}</h1>
+    <div class="station">{{ d.title }}</div>
+    <div class="rds">{{ d.claims[0] }} · {{ d.claims[1] }}</div><p class="claim">{{ d.claim }}</p>
+  </div>
+  <div class="dialwrap">{{ dial(176) }}
+</section>
+<div class="cols">
+  <main><div class="lab">Erfahrung</div>{% for e in d.experience %}{{ m.job(e, "", loop.index) }}{% endfor %}<div class="lab" style="margin-top:4mm">Ausbildung</div>{% for e in d.education %}{{ m.job(e, "s", "abc"[loop.index0]) }}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_edu }}</p></main>
+  <aside>
+    <section class="card pad"><div class="lab">Kontakt</div><p class="ct">{{ d.contact.email }}<br>{{ d.contact.web }}<br>{{ d.contact.github }}<br>{{ d.contact.location }}</p>{{ m.langs(d, t) }}</section>
+    <section class="card pad">{{ m.skills(d, t) }}<div class="skill m" style="margin-top:2mm;font-size:6.4pt"><span>1 wenig Theorie bis 5 Experte</span></div></section>
+    <section class="card pad"><div class="lab">Interessen</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ t.life_soft }}">{{ i }}</span>{% endfor %}</p><div class="lab" style="margin-top:2.5mm">Zertifikat</div><p style="margin-top:1mm">{{ d.certs[0] }}</p></section>
+  </aside>
+</div></body></html>

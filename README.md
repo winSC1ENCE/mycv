@@ -144,6 +144,7 @@ mycv/
 │   ├── architecture.md
 │   ├── erd.md
 │   └── deployment.md
+├── design/poc/                   # static radio design prototype (not deployed)
 ├── scripts/                      # backup.sh + systemd units
 ├── .github/workflows/{ci,deploy}.yml
 ├── docker-compose.yml            # dev
@@ -162,6 +163,7 @@ mycv/
 | [`docs/erd.md`](docs/erd.md) | Mermaid ERD + schema conventions |
 | [`docs/deployment.md`](docs/deployment.md) | Self-host on any Docker-capable VPS behind a reverse proxy |
 | [`docs/devops.md`](docs/devops.md) | Branching (GitFlow), local dev/test, releasing `develop → main`, and triggering a deploy via tag push |
+| [`docs/concept/umbaukonzept.md`](docs/concept/umbaukonzept.md) | Draft concept for the rebuild (radio frontend, content model, PDF, admin, audio); decisions in [`antworten.md`](docs/concept/antworten.md) |
 
 ---
 

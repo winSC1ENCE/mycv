@@ -245,3 +245,6 @@ docs/deployment.md
 
 # Private security reports — never commit.
 docs/reports/
+
+# Editor settings
+.vscode/

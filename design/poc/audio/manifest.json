@@ -1,0 +1,314 @@
+[
+ {
+  "lang": "de",
+  "file": "audio/de/role.mp3",
+  "text": "Die Rolle: Senior Data-Platform Engineer, Universitätsspital Zürich.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/stack.mp3",
+  "text": "Der Werkzeugkasten: Python, PySpark, T SQL und Airflow.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/exp.mp3",
+  "text": "Die Erfahrung: aktuell Senior Data-Platform Engineer, Universitätsspital Zürich, seit November 2023.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/edu.mp3",
+  "text": "Die Bildung: unter anderem Master of Advanced Studies Data Science, Berner Fachhochschule, von 2018 bis 2021.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/lang.mp3",
+  "text": "Die Sprachen: Deutsch, Englisch und Französisch.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/contact.mp3",
+  "text": "Der Kontakt: Platzhalter, die Links folgen noch.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/gs.mp3",
+  "text": "Grundschule, von 1984 bis 1993.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/kind.mp3",
+  "text": "Kindheit. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/lehre.mp3",
+  "text": "Berufslehre, von 1993 bis 1997.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/sport.mp3",
+  "text": "Sport. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/teil.mp3",
+  "text": "Diverse Teilzeit Jobs, von 1997 bis 2012.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/bm.mp3",
+  "text": "Berufsmaturität, von 1997 bis 1998.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/matura.mp3",
+  "text": "Matura, von 1998 bis 2001.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/med.mp3",
+  "text": "Humanmedizin, Universität Bern, von 2001 bis 2008.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/stud.mp3",
+  "text": "Studentenleben. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/bsc.mp3",
+  "text": "Bachelor of Science Mikrotechnik und Medizintechnik, Berner Fachhochschule, von 2009 bis 2012.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/wood.mp3",
+  "text": "Handwerk, Holz. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/abb.mp3",
+  "text": "Projektleiter bei ABB Schweiz AG, von 2012 bis 2014.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/cgm.mp3",
+  "text": "Solution Developer bei Compugroup Medical, von 2014 bis 2016.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/thun.mp3",
+  "text": "Applikationsentwickler bei Spital Thun STS AG, von 2017 bis 2021.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/guit.mp3",
+  "text": "Gitarre. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/mas.mp3",
+  "text": "Master of Advanced Studies Data Science, Berner Fachhochschule, von 2018 bis 2021.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/kpt.mp3",
+  "text": "Software Entwickler bei KPT Krankenkasse, von Februar bis April 2021.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/grav.mp3",
+  "text": "Gravel Biking. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/bazg.mp3",
+  "text": "Senior Data Engineer bei Bundesamt für Zoll, von 2021 bis 2023.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pcap.mp3",
+  "text": "Python Institute PCAP Associate, von März bis Juni 2023.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/usz.mp3",
+  "text": "Senior Data-Platform Engineer bei Universitätsspital Zürich, seit November 2023.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/mount.mp3",
+  "text": "Bergsport und Skitouren. Platzhalter: hier kommt die Geschichte hin.",
+  "kind": "chapter"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod1.mp3",
+  "text": "Podcast Nummer eins.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod2.mp3",
+  "text": "Podcast Nummer zwei.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod3.mp3",
+  "text": "Podcast Nummer drei.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod4.mp3",
+  "text": "Podcast Nummer vier.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod5.mp3",
+  "text": "Podcast Nummer fünf.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod6.mp3",
+  "text": "Podcast Nummer sechs.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod7.mp3",
+  "text": "Podcast Nummer sieben.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod8.mp3",
+  "text": "Podcast Nummer acht.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod9.mp3",
+  "text": "Podcast Nummer neun.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod10.mp3",
+  "text": "Podcast Nummer zehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod11.mp3",
+  "text": "Podcast Nummer elf.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod12.mp3",
+  "text": "Podcast Nummer zwölf.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod13.mp3",
+  "text": "Podcast Nummer dreizehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod14.mp3",
+  "text": "Podcast Nummer vierzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod15.mp3",
+  "text": "Podcast Nummer fünfzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod16.mp3",
+  "text": "Podcast Nummer sechzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod17.mp3",
+  "text": "Podcast Nummer siebzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod18.mp3",
+  "text": "Podcast Nummer achtzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod19.mp3",
+  "text": "Podcast Nummer neunzehn.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod20.mp3",
+  "text": "Podcast Nummer zwanzig.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod21.mp3",
+  "text": "Podcast Nummer einundzwanzig.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod22.mp3",
+  "text": "Podcast Nummer zweiundzwanzig.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod23.mp3",
+  "text": "Podcast Nummer dreiundzwanzig.",
+  "kind": "intro"
+ },
+ {
+  "lang": "de",
+  "file": "audio/de/pod24.mp3",
+  "text": "Podcast Nummer vierundzwanzig.",
+  "kind": "intro"
+ }
+]

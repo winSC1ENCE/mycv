@@ -92,7 +92,7 @@ jobs:
       contents: read
     uses: winSC1ENCE/ci-workflows/.github/workflows/deploy-ssh.yml@v1
     with:
-      app: mycv
+      app: cvneu
       environment: production
       compose-file: docker-compose.prod.yml
       health-path: /api/health/

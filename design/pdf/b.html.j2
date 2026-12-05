@@ -1,0 +1,14 @@
+{% import "_macros.j2" as m with context %}<!doctype html><html lang="de"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css }}</style><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="b.css"></head><body>
+<div class="band"><span>{{ d.claims[0] }}</span><span>{{ d.claims[1] }}</span></div>
+<section class="mid">
+  {{ m.photo_el(photo) }}
+  <h1>{{ d.name }}</h1><div class="st">{{ d.title }}</div>
+  <p class="tagsw">{% for h in d.hashtags %}<span>#{{ h }}</span> {% endfor %}</p>
+  <div class="blk"><div class="lab">Kontakt</div><p>{{ d.contact.email }}<br>{{ d.contact.web }}<br>{{ d.contact.github }}<br>{{ d.contact.location }}</p></div>
+  <div class="blk"><div class="lab">Sprachen</div>{% for l in d.languages %}<div class="skill"><span>{{ l.name }}</span>{{ signal(l.level, '#ffffff', t.accent_deep) }}</div>{% endfor %}</div>
+  <div class="blk"><div class="lab">Interessen</div><p>{{ d.interests|join(' · ') }}</p></div>
+</section>
+<section class="left"><h2>Berufserfahrung</h2>{% for e in d.experience %}{{ m.job(e) }}{% endfor %}</section>
+<section class="right"><h2>Ausbildung</h2>{% for e in d.education %}{{ m.job(e, 's') }}{% endfor %}<p class="m" style="font-size:7pt;padding-left:3.2mm">{{ d.other_edu }}</p>
+<h2 style="margin-top:4mm">Fähigkeiten</h2>{{ m.skills(d, t) }}<div class="skill m" style="font-size:6.2pt"><span>1 wenig Theorie bis 5 Experte</span></div><h2 style="margin-top:4mm">Zertifikat</h2><p>{{ d.certs[0] }}</p></section>
+</body></html>

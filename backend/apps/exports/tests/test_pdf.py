@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import io
 from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from pypdf import PdfReader
 from rest_framework.test import APIClient
 
+from apps.cv.models import MediaAsset
 from apps.cv.tests.factories import (
     CertificateFactory,
     EducationFactory,
@@ -117,7 +121,7 @@ class TestRenderWrapper:
             resp = admin_client.get(f"/api/cv/pdf/?lang=en&base_url={base_url}")
         assert resp.status_code == 200
         html = mock_render.call_args.args[0]
-        assert base_url in html  # rendered in the sidebar footer / online-version block
+        assert "cv.example.test" in html  # shown as web address
 
 
 class TestShowInPdf:
@@ -160,7 +164,7 @@ class TestSkillTechnologies:
             resp = admin_client.get("/api/cv/pdf/?lang=en")
         assert resp.status_code == 200
         html = mock_render.call_args.args[0]
-        assert "DuckDB · PySpark" in html
+        assert "DuckDB, PySpark" in html
         assert html.count("DuckDB") == 1
         assert "Production use / Expert level" not in html
 
@@ -173,7 +177,8 @@ class TestSkillTechnologies:
             resp = admin_client.get("/api/cv/pdf/?lang=en")
         assert resp.status_code == 200
         html = mock_render.call_args.args[0]
-        assert "German — native (C2)" in html
+        assert "German" in html
+        assert "native" not in html  # the level note after the dash is cut
 
     def test_hidden_tier_hides_its_technologies(
         self, admin_client: APIClient, _populated_person
@@ -186,3 +191,47 @@ class TestSkillTechnologies:
         assert resp.status_code == 200
         html = mock_render.call_args.args[0]
         assert "Flutter" not in html
+
+
+class TestDesignParams:
+    def test_invalid_design_returns_400(self, admin_client: APIClient, _populated_person) -> None:
+        assert admin_client.get("/api/cv/pdf/?design=x").status_code == 400
+
+    def test_invalid_palette_returns_400(self, admin_client: APIClient, _populated_person) -> None:
+        assert admin_client.get("/api/cv/pdf/?palette=nope").status_code == 400
+
+    @pytest.mark.parametrize("design", ["a", "b"])
+    @pytest.mark.parametrize("lang", ["de", "en"])
+    def test_every_design_is_one_page(
+        self, admin_client: APIClient, _populated_person, design: str, lang: str
+    ) -> None:
+        resp = admin_client.get(f"/api/cv/pdf/?lang={lang}&design={design}&palette=Mint")
+        assert resp.status_code == 200
+        assert len(PdfReader(io.BytesIO(resp.content)).pages) == 1
+
+    def test_photo_file_is_embedded(
+        self, admin_client: APIClient, _populated_person, settings, tmp_path
+    ) -> None:
+        settings.MEDIA_ROOT = tmp_path
+        asset = MediaAsset.objects.create(file=ContentFile(b"x", name="p.jpg"), kind="image")
+        _populated_person.photo = asset
+        _populated_person.save()
+        with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
+            admin_client.get("/api/cv/pdf/?lang=en")
+        assert f"file://{asset.file.path}" in mock_render.call_args.args[0]
+
+    def test_invalid_variant_returns_400(self, admin_client: APIClient, _populated_person) -> None:
+        assert admin_client.get("/api/cv/pdf/?variant=x").status_code == 400
+
+    def test_full_variant_renders_pdf_with_suffix(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        resp = admin_client.get("/api/cv/pdf/?lang=de&variant=full")
+        assert resp.status_code == 200
+        assert "_CV_DE_full.pdf" in resp["Content-Disposition"]
+        assert len(PdfReader(io.BytesIO(resp.content)).pages) >= 1
+
+    def test_full_variant_rejects_design_b(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        assert admin_client.get("/api/cv/pdf/?design=b&variant=full").status_code == 400

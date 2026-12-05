@@ -48,6 +48,10 @@
             <input v-model="editing.is_published" type="checkbox" />
             {{ $t("admin.fields.published") }}
           </label>
+          <label class="label--checkbox">
+            <input v-model="editing.show_in_pdf" type="checkbox" />
+            {{ $t("admin.fields.showInPdf") }}
+          </label>
 
           <fieldset class="photos-panel">
             <legend>{{ photos.length }}/6 {{ $t("admin.fields.photos") }}</legend>
@@ -142,7 +146,7 @@ async function load(): Promise<void> {
 }
 
 function openNew(): void {
-  editing.value = { name: "", slug: "", is_published: true };
+  editing.value = { name: "", slug: "", is_published: true, show_in_pdf: false };
   photos.value = [];
 }
 

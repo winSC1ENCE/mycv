@@ -171,6 +171,12 @@ production.** No tag is needed. `pipeline.yml` runs these jobs in order on `main
    secrets passed by `pipeline.yml`; `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_URL` are
    variables of the environment `production`.
 
+**Stacks (since 2026-12-04):** `main` deploys to the app `cvneu` (host `cv.bynico.ch`, own
+database). The old stack `mycv` (host `cv.chlous.top`) is frozen at tag `v1-pre-umbau` and is
+no longer deployed by the pipeline. Project name and ports of a stack come from its `.env`
+on the server (`COMPOSE_PROJECT_NAME`, `BACKEND_PORT`, `FRONTEND_PORT`); the defaults in
+`docker-compose.prod.yml` match the old stack.
+
 Watch the run and verify:
 
 ```bash

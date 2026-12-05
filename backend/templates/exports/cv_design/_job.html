@@ -1,0 +1,1 @@
+<article class="job {{ cls }}"><div class="row"><b>{% if numbered %}<span class="nb {{ cls }}">{{ e.tag }}</span>{% endif %}{{ e.title }}</b><span class="when">{{ e.period }}</span></div><div class="org">{{ e.org }}</div>{% if e.points %}<ul>{% for p in e.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}{% if e.note %}<div class="m">{{ e.note }}</div>{% endif %}</article>

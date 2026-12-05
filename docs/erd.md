@@ -272,7 +272,6 @@ erDiagram
 1. `Experience` und `Education` gehen im Kapitel auf.
 3. Hobby-Zeitraum wird als Jahreszahl oder als Datum erfasst und so angezeigt, keine Anzeige als Alter.
 4. Die Genauigkeit (Jahr, Monat, Tag) ist ein eigenes Feld (`start_precision`, `end_precision`).
+2. Sichtbarkeit pro Kapitel (public, key, private). Die Felder der Person (Telefon, Adresse, Zivilstand, Geburtsdatum) bleiben wie heute einzeln geschwaerzt.
 
-### Zu entscheiden
-
-2. Sichtbarkeit: pro Kapitel (public, key, private) wie oben, oder pro Feld eines Kapitels? Empfehlung: pro Kapitel. Die Felder der Person (Telefon, Adresse, Zivilstand, Geburtsdatum) bleiben wie heute einzeln geschwaerzt.
+Offen ist nur noch die Abnahme des ERD.

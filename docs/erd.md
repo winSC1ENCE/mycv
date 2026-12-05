@@ -160,3 +160,116 @@ This is a single-person CV. The data model is deliberately Person-rooted rather 
 ## Migration churn warning
 
 The `Orderable` mixin + bilingual field pattern means every schema migration touches many rows. Migrations are designed to be additive: prefer adding nullable columns over reshaping existing ones. Look at the existing chain in `backend/apps/cv/migrations/` for the established pattern (initial → AccessKey + sensitive person fields → Technology icon removal → Experience media FK).
+
+## Zielmodell Kapitel (Entwurf, wartet auf Abnahme, Story #34)
+
+Entwurf zu O2 in `docs/concept/antworten.md`. Das Kapitel ist die gemeinsame Quelle fuer Web, PDF und Audio. Heute heissen die Quellen `Experience`, `Education` und `TimelineEntry`, dazu kommen Hobbys (bisher nur Text in `cv_extras.toml`).
+
+```mermaid
+erDiagram
+    Person ||--o{ Chapter            : "hat"
+    Person ||--o{ ApplicationProfile : "hat"
+    Chapter ||--o{ SpokenText        : "wird gesprochen als"
+    Chapter ||--o{ ChapterMedia      : "zeigt"
+    ChapterMedia }o--|| MediaAsset   : "verweist auf"
+    Chapter }o--o{ Technology        : "nutzt (M2M)"
+    Chapter ||--o{ Certificate       : "belegt durch"
+
+    ApplicationProfile ||--o{ ProfileChapter : "waehlt"
+    ProfileChapter }o--|| Chapter            : "verweist auf"
+    ApplicationProfile ||--o{ ProfileSkill   : "waehlt"
+    ProfileSkill }o--|| Skill                : "verweist auf"
+    ApplicationProfile }o--o| AccessKey      : "Link mit Schluessel"
+
+    Chapter {
+        int id PK
+        string person FK
+        string kind "work, education, hobby, milestone"
+        string title
+        string title_de
+        string organisation "Firma oder Institution, leer bei Hobby"
+        string location
+        date start
+        string start_precision "year, month, day"
+        date end "leer = laufend"
+        string end_precision
+        string summary "Kurztext"
+        string summary_de
+        string details "Langtext"
+        string details_de
+        string visibility "public, key, private"
+        bool is_published
+        int order
+    }
+
+    SpokenText {
+        int id PK
+        int chapter FK
+        string lang "de, en"
+        string text
+        string voice
+        string text_hash "Cache-Schluessel Audio"
+        int audio FK "MediaAsset, leer bis erzeugt"
+    }
+
+    ChapterMedia {
+        int id PK
+        int chapter FK
+        int media FK
+        string role "cover, attachment, gallery"
+        int order
+    }
+
+    ApplicationProfile {
+        int id PK
+        string person FK
+        string name "zum Beispiel METAS Data Engineer"
+        string lang
+        string headline
+        string design "a, b"
+        string variant "onepager, full"
+        string palette
+        int access_key FK
+    }
+
+    ProfileChapter {
+        int id PK
+        int profile FK
+        int chapter FK
+        int order
+    }
+
+    ProfileSkill {
+        int id PK
+        int profile FK
+        int skill FK
+        int order
+    }
+```
+
+### Zuordnung alt zu neu
+
+| Heute | Neu | Hinweis |
+|---|---|---|
+| `Experience` | `Chapter` mit `kind=work` | `role` -> `title`, `company` -> `organisation`, `description` -> `details`, `media` -> `ChapterMedia(role=attachment)` |
+| `Education` | `Chapter` mit `kind=education` | `degree` -> `title`, `institution` -> `organisation` |
+| `TimelineEntry` | `Chapter` mit `kind=milestone` | nur Beginn, kein Ende |
+| Hobbys in `cv_extras.toml` | `Chapter` mit `kind=hobby` | Zeitraum optional, Ende leer = bis heute (Vorgabe 2026-12-04) |
+| `Certificate.experience` / `.education` | `Certificate.chapter` | ein Fremdschluessel statt zwei |
+| `Project`, `Skill`, `SkillCategory`, `Technology`, `SocialLink`, `AccessKey` | unveraendert | `Project` hat eigene Felder (Repo, URL), bleibt eigene Tabelle |
+| `Person.photo`, `Person.photo_funny` | unveraendert | |
+| neu | `SpokenText`, `ChapterMedia`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill` | Sprechtext getrennt vom Anzeigetext |
+
+### Vorschlag zur Umsetzung
+
+- Die Datenmigration (U1-2) kopiert die Altdaten und ist umkehrbar. Die alten Tabellen bleiben, bis API und Admin umgestellt sind, danach werden sie entfernt.
+- Die API (U1-3) liefert `experiences`, `educations` und `timeline` weiterhin in der heutigen Form, abgeleitet aus den Kapiteln. Frontend und PDF laufen so unveraendert weiter und werden nur bei Bedarf umgestellt.
+- Schutz bleibt wie heute: Felder der `Person` werden ohne Schluessel geschwaerzt. Neu steuert `Chapter.visibility`, ob ein ganzes Kapitel oeffentlich, nur mit Schluessel oder privat ist. PDF und Audio geben nur `public` aus, ausser das Profil hat einen Schluessel (Schutztest je Ausgabekanal, siehe #33).
+- Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte im Profil (`ProfileProject`) kommen spaeter, bis dahin gilt `projects=` beim Export.
+
+### Zu entscheiden
+
+1. Gehen `Experience` und `Education` im Kapitel auf (Empfehlung) oder bleiben sie als eigene Tabellen mit einem Kapitel als Aufsatz?
+2. Sichtbarkeit pro Kapitel (public, key, private) ausreichend, oder pro Feld?
+3. Hobby-Zeitraum: Eingabe als Jahreszahl, Anzeige optional als Alter (Geburtsjahr aus `Person`). Soll die Anzeige als Alter pro Kapitel waehlbar sein?
+4. Genauigkeit des Datums (Jahr, Monat, Tag) als eigenes Feld, wie oben, oder immer Tag?

@@ -345,13 +345,25 @@ def _frac(d: date, end: bool) -> float:
     return d.year + (d.month - 1) / 12 + (1 / 12 if end else 0)
 
 
-def _projects(person: models.Person, lang: str) -> tuple[ProjectEntry, ...]:
-    """Projects flagged ``show_in_pdf``, in admin order, with the repository shown as a path."""
-    selected = person.projects.filter(is_published=True, show_in_pdf=True).prefetch_related(
-        "technologies"
-    )
+def _projects(
+    person: models.Person, lang: str, slugs: tuple[str, ...] | None = None
+) -> tuple[ProjectEntry, ...]:
+    """Projects for the full CV, with the repository shown as a path.
+
+    Args:
+        person: Owner of the projects.
+        lang: ``de`` or ``en``.
+        slugs: Explicit selection (published projects, in the given order). ``None`` uses the
+            projects flagged ``show_in_pdf`` in admin order.
+    """
+    published = person.projects.filter(is_published=True).prefetch_related("technologies")
+    if slugs is None:
+        ordered = list(published.filter(show_in_pdf=True).order_by("order", "id"))
+    else:
+        by_slug = {pr.slug: pr for pr in published.filter(slug__in=slugs)}
+        ordered = [by_slug[slug] for slug in slugs if slug in by_slug]
     entries = []
-    for pr in selected.order_by("order", "id"):
+    for pr in ordered:
         link = pr.repo_url or pr.url
         host = "GitHub" if "github.com" in pr.repo_url else ("Web" if link else "")
         entries.append(
@@ -386,6 +398,7 @@ def build(
     photo_path: str | None,
     today: date,
     full: bool = False,
+    project_slugs: tuple[str, ...] | None = None,
 ) -> CvDesign:
     """Assemble the design data from the ORM.
 
@@ -397,6 +410,7 @@ def build(
         photo_path: Absolute path of the photo file, or ``None``.
         today: Reference date for ongoing stations.
         full: True keeps complete descriptions and technologies (multi-page version).
+        project_slugs: Explicit project selection for the full version (see ``_projects``).
     """
     ex = extras()[lang]
     labels = LABELS[lang]
@@ -472,7 +486,7 @@ def build(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),
         "",
     )
-    projects = _projects(person, lang) if full else ()
+    projects = _projects(person, lang, project_slugs) if full else ()
     certs = [c for c in person.certificates.all() if c.is_published]
     certificate = (
         f"{_text(certs[0], 'name', lang)}, {certs[0].issuer} ({certs[0].issue_date:%Y})"

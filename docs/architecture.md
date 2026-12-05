@@ -83,7 +83,7 @@ POST /api/experiences/  →  Caddy  →  Django
 ### PDF export
 
 ```
-GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&base_url=…
+GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&projects=slug1,slug2&base_url=…
                                      →  Django (CvPdfView, staff-only / IsAdminUser)
                                         │
                                         ├── Load published Person (prefetched)
@@ -94,7 +94,7 @@ GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&base
 ```
 
 Exposed only in the admin SPA (Timeline view → `📄 PDF EN` / `📄 PDF DE`); the
-public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; no projects, certificates stay their own PDF).
+public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; projects flagged "Im PDF anzeigen", certificates stay their own PDF). Optional `projects=slug1,slug2` (full only) replaces that selection for one export, in the given order; unknown slugs give 400.
 
 ## Theming
 

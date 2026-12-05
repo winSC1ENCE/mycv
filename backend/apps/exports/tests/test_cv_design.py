@@ -257,6 +257,23 @@ class TestProjects:
         names = [p.name for p in self._build(person, full=True).projects]
         assert names == ["Erstes", "Zweites"]
 
+    def test_explicit_slugs_override_flag_and_keep_given_order(self) -> None:
+        person = PersonFactory()
+        ProjectFactory(person=person, name="A", slug="a", show_in_pdf=True)
+        ProjectFactory(person=person, name="B", slug="b", show_in_pdf=False)
+        ProjectFactory(person=person, name="C", slug="c", is_published=False)
+        data = cv_design.build(
+            person,
+            "de",
+            colors=COLORS,
+            public_url="https://cv.example.test/",
+            photo_path=None,
+            today=TODAY,
+            full=True,
+            project_slugs=("b", "a", "c", "missing"),
+        )
+        assert [p.name for p in data.projects] == ["B", "A"]
+
     def test_github_repo_is_shown_as_path_with_technologies_and_points(self) -> None:
         person = PersonFactory()
         project = ProjectFactory(

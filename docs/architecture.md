@@ -83,7 +83,7 @@ POST /api/experiences/  →  Caddy  →  Django
 ### PDF export
 
 ```
-GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&base_url=…
+GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&projects=slug1,slug2&base_url=…
                                      →  Django (CvPdfView, staff-only / IsAdminUser)
                                         │
                                         ├── Load published Person (prefetched)
@@ -94,7 +94,7 @@ GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&base
 ```
 
 Exposed only in the admin SPA (Timeline view → `📄 PDF EN` / `📄 PDF DE`); the
-public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; no projects, certificates stay their own PDF).
+public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; projects flagged "Im PDF anzeigen", certificates stay their own PDF). Optional `projects=slug1,slug2` (full only) replaces that selection for one export, in the given order; unknown slugs give 400.
 
 ## Theming
 
@@ -125,7 +125,7 @@ Session-based, browser-native:
 WeasyPrint renders **separate** stylesheets (`backend/templates/exports/cv_design/`: `base.css` plus one file per design) rather than reusing the web CSS — the print engine has different layout semantics. The CV is a fixed one-pager (A4, absolute positioning, signal bars for ratings, timeline with numbered and lettered stations); long texts are shortened in `cv_design.py`. Colours come from a palette (`:root` tokens). The pilots live in `design/pdf/`. Fonts (Inter + JetBrains Mono) are embedded via `@font-face` with absolute file paths so WeasyPrint can resolve them without a base URL.
 
 Both export endpoints (`/api/cv/pdf/`, `/api/cv/certificates/pdf/`) are staff-only and
-triggered from the admin Dashboard **Exports** card (EN/DE). The **Certificates PDF**
+triggered from the admin Dashboard **Exports** card (EN/DE). The card offers variant, design, palette and (full version) a project selection; `GET /api/cv/pdf/options/` (staff-only) lists the palettes and published projects for it. The **Certificates PDF**
 (`CertificatesPdfView`) bundles the documents attached to published Experience/Education
 entries (`Experience.media` / `Education.media`): a full-bleed cover, then a CI header page
 per entry (role·company / degree·institution). Image attachments embed inline via `file://`

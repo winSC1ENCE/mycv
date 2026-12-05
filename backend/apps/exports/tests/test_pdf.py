@@ -17,6 +17,7 @@ from apps.cv.tests.factories import (
     EducationFactory,
     ExperienceFactory,
     PersonFactory,
+    ProjectFactory,
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
@@ -230,6 +231,42 @@ class TestDesignParams:
         assert resp.status_code == 200
         assert "_CV_DE_full.pdf" in resp["Content-Disposition"]
         assert len(PdfReader(io.BytesIO(resp.content)).pages) >= 1
+
+    def test_options_lists_palettes_and_projects(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        ProjectFactory(person=_populated_person, slug="p-one", name="One", show_in_pdf=True)
+        data = admin_client.get("/api/cv/pdf/options/").json()
+        assert data["default_palette"] in data["palettes"]
+        assert {"slug": "p-one", "name": "One", "show_in_pdf": True} in data["projects"]
+
+    def test_options_without_person_has_no_projects(self, admin_client: APIClient) -> None:
+        assert admin_client.get("/api/cv/pdf/options/").json()["projects"] == []
+
+    def test_options_requires_staff(self, client: APIClient) -> None:
+        assert client.get("/api/cv/pdf/options/").status_code in (401, 403)
+
+    def test_projects_param_selects_projects(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        ProjectFactory(person=_populated_person, slug="p-one", show_in_pdf=False)
+        resp = admin_client.get("/api/cv/pdf/?variant=full&projects=p-one")
+        assert resp.status_code == 200
+        empty = admin_client.get("/api/cv/pdf/?variant=full&projects=")
+        assert empty.status_code == 200
+
+    def test_projects_param_rejects_unknown_slug(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        resp = admin_client.get("/api/cv/pdf/?variant=full&projects=nope")
+        assert resp.status_code == 400
+
+    def test_projects_param_rejected_for_onepager(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        ProjectFactory(person=_populated_person, slug="p-one")
+        resp = admin_client.get("/api/cv/pdf/?projects=p-one")
+        assert resp.status_code == 400
 
     def test_full_variant_rejects_design_b(
         self, admin_client: APIClient, _populated_person

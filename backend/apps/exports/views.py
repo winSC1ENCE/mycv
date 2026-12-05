@@ -16,6 +16,7 @@ from pypdf import PdfReader, PdfWriter
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAdminUser
 from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cv import models
@@ -90,7 +91,10 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 
 
 class CvPdfView(APIView):
-    """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full`` - CV (staff only).
+    """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full&projects=`` (staff only).
+
+    ``projects`` is an optional comma separated list of project slugs (full variant only); it
+    replaces the ``show_in_pdf`` selection for this export, in the given order.
 
     The admin SPA supplies ``base_url`` (the visitor-facing origin) since the
     backend's request Host is the internal proxy.
@@ -128,6 +132,18 @@ class CvPdfView(APIView):
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
 
+        project_slugs: tuple[str, ...] | None = None
+        if "projects" in request.query_params:
+            project_slugs = tuple(
+                slug for slug in request.query_params["projects"].split(",") if slug
+            )
+            known = set(person.projects.filter(is_published=True).values_list("slug", flat=True))
+            unknown = sorted(set(project_slugs) - known)
+            if unknown:
+                raise ValidationError({"projects": f"Unknown projects: {unknown}."})
+            if variant != "full":
+                raise ValidationError({"projects": "Only the full variant lists projects."})
+
         colors = cv_design.tokens(cv_design.palettes()[palette])
         public_url = request.query_params.get("base_url") or request.build_absolute_uri("/")
         photo = person.photo
@@ -143,6 +159,7 @@ class CvPdfView(APIView):
             photo_path=photo_path,
             today=today,
             full=variant == "full",
+            project_slugs=project_slugs,
         )
         html = cv_design.render_html(design, data, colors, today=today, variant=variant)
 
@@ -211,6 +228,28 @@ def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
         )
 
     return entries
+
+
+class CvPdfOptionsView(APIView):
+    """``GET /api/cv/pdf/options/`` - choices for the export form (staff only)."""
+
+    permission_classes = [IsAdminUser]
+
+    def get(self, request: Request) -> Response:
+        person = models.Person.objects.filter(is_published=True).first()
+        projects = (
+            person.projects.filter(is_published=True).order_by("order", "id") if person else []
+        )
+        return Response(
+            {
+                "palettes": list(cv_design.palettes()),
+                "default_palette": cv_design.DEFAULT_PALETTE,
+                "projects": [
+                    {"slug": pr.slug, "name": pr.name, "show_in_pdf": pr.show_in_pdf}
+                    for pr in projects
+                ],
+            }
+        )
 
 
 class CertificatesPdfView(APIView):

@@ -267,9 +267,12 @@ erDiagram
 - Schutz bleibt wie heute: Felder der `Person` werden ohne Schluessel geschwaerzt. Neu steuert `Chapter.visibility`, ob ein ganzes Kapitel oeffentlich, nur mit Schluessel oder privat ist. PDF und Audio geben nur `public` aus, ausser das Profil hat einen Schluessel (Schutztest je Ausgabekanal, siehe #33).
 - Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte im Profil (`ProfileProject`) kommen spaeter, bis dahin gilt `projects=` beim Export.
 
+### Entschieden (Nicolas, 2026-12-05)
+
+1. `Experience` und `Education` gehen im Kapitel auf.
+3. Hobby-Zeitraum wird als Jahreszahl oder als Datum erfasst und so angezeigt, keine Anzeige als Alter.
+4. Die Genauigkeit (Jahr, Monat, Tag) ist ein eigenes Feld (`start_precision`, `end_precision`).
+
 ### Zu entscheiden
 
-1. Gehen `Experience` und `Education` im Kapitel auf (Empfehlung) oder bleiben sie als eigene Tabellen mit einem Kapitel als Aufsatz?
-2. Sichtbarkeit pro Kapitel (public, key, private) ausreichend, oder pro Feld?
-3. Hobby-Zeitraum: Eingabe als Jahreszahl, Anzeige optional als Alter (Geburtsjahr aus `Person`). Soll die Anzeige als Alter pro Kapitel waehlbar sein?
-4. Genauigkeit des Datums (Jahr, Monat, Tag) als eigenes Feld, wie oben, oder immer Tag?
+2. Sichtbarkeit: pro Kapitel (public, key, private) wie oben, oder pro Feld eines Kapitels? Empfehlung: pro Kapitel. Die Felder der Person (Telefon, Adresse, Zivilstand, Geburtsdatum) bleiben wie heute einzeln geschwaerzt.

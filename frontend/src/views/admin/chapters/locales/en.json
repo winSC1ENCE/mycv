@@ -1,0 +1,75 @@
+{
+  "adminChapters": {
+    "title": "Chapters",
+    "add": "Add chapter",
+    "empty": "No chapters.",
+    "filterKind": "Kind",
+    "filterVisibility": "Visibility",
+    "all": "All",
+    "kind": {
+      "work": "Work",
+      "education": "Education",
+      "project": "Project",
+      "milestone": "Milestone",
+      "hobby": "Hobby"
+    },
+    "subtype": "Subtype",
+    "subtypes": {
+      "": "-",
+      "award": "Award",
+      "transition": "Transition",
+      "other": "Other",
+      "code": "Code",
+      "woodwork": "Woodwork"
+    },
+    "visibility": {
+      "public": "Public",
+      "key": "With key",
+      "private": "Private"
+    },
+    "fields": {
+      "title": "Title (EN)",
+      "title_de": "Title (DE)",
+      "short_title": "Short name (EN)",
+      "short_title_de": "Short name (DE)",
+      "organisation": "Organisation",
+      "location": "Location",
+      "summary": "Summary (EN)",
+      "summary_de": "Summary (DE)",
+      "details": "Details (EN)",
+      "details_de": "Details (DE)",
+      "url": "Link",
+      "repo_url": "Repository",
+      "show_in_pdf": "Show in PDF",
+      "order": "Order",
+      "is_published": "Published",
+      "technologies": "Technologies",
+      "kind": "Kind",
+      "visibility": "Visibility"
+    },
+    "start": "Start",
+    "end": "End",
+    "ongoing": "until today",
+    "precision": {
+      "year": "Year only",
+      "month": "Month and year",
+      "day": "Full date"
+    },
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "more": "More fields",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this chapter?",
+    "optionalHobby": "optional for hobby",
+    "errors": {
+      "required": "Required.",
+      "invalid": "Invalid date.",
+      "beforeStart": "End is before start.",
+      "url": "Link must start with http:// or https://."
+    }
+  }
+}

@@ -67,6 +67,10 @@ GET /  →  Caddy  →  Vue (nginx serves dist/)
                                            full nested CV payload in one call
 ```
 
+### Admin chapters (frontend)
+
+`/admin/chapters` (`views/admin/chapters/`) lists chapters grouped by kind with a visibility badge, filters (`?kind=`, `?visibility=`), and one form for create/edit (DE and EN side by side, title autofocus, Enter saves, per-field errors from 400 `{field: [message]}`). Dates follow the precision (year, month+year, full date); an empty end ("until today" checkbox) is sent as `null`, a hobby may have no start. API module `api/adminChapters.ts` (`/api/admin/chapters/`), state in a Pinia store. Texts live in `chapters/locales/{de,en}.json` and are merged at runtime (`registerLocales.ts`, called by the layout and the view), so the shared locale files stay untouched until the visual redesign.
+
 ### Admin write
 
 ```

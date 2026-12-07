@@ -25,6 +25,11 @@ const router = createRouter({
       children: [
         { path: "", redirect: "/admin/dashboard" },
         {
+          path: "chapters",
+          name: "admin-chapters",
+          component: () => import("@/views/admin/chapters/AdminChaptersView.vue"),
+        },
+        {
           path: "dashboard",
           name: "admin-dashboard",
           component: () => import("@/views/admin/AdminDashboardView.vue"),

@@ -1,0 +1,75 @@
+{
+  "adminChapters": {
+    "title": "Kapitel",
+    "add": "Kapitel erfassen",
+    "empty": "Keine Kapitel.",
+    "filterKind": "Art",
+    "filterVisibility": "Sichtbarkeit",
+    "all": "Alle",
+    "kind": {
+      "work": "Arbeit",
+      "education": "Ausbildung",
+      "project": "Projekt",
+      "milestone": "Meilenstein",
+      "hobby": "Hobby"
+    },
+    "subtype": "Untertyp",
+    "subtypes": {
+      "": "-",
+      "award": "Auszeichnung",
+      "transition": "Uebergang",
+      "other": "Sonstiges",
+      "code": "Code",
+      "woodwork": "Holzarbeit"
+    },
+    "visibility": {
+      "public": "Oeffentlich",
+      "key": "Mit Schluessel",
+      "private": "Privat"
+    },
+    "fields": {
+      "title": "Titel (EN)",
+      "title_de": "Titel (DE)",
+      "short_title": "Kurzname (EN)",
+      "short_title_de": "Kurzname (DE)",
+      "organisation": "Organisation",
+      "location": "Ort",
+      "summary": "Kurztext (EN)",
+      "summary_de": "Kurztext (DE)",
+      "details": "Langtext (EN)",
+      "details_de": "Langtext (DE)",
+      "url": "Link",
+      "repo_url": "Repository",
+      "show_in_pdf": "Im PDF zeigen",
+      "order": "Reihenfolge",
+      "is_published": "Veroeffentlicht",
+      "technologies": "Technologien",
+      "kind": "Art",
+      "visibility": "Sichtbarkeit"
+    },
+    "start": "Beginn",
+    "end": "Ende",
+    "ongoing": "bis heute",
+    "precision": {
+      "year": "Nur Jahr",
+      "month": "Monat und Jahr",
+      "day": "Volles Datum"
+    },
+    "year": "Jahr",
+    "month": "Monat",
+    "day": "Tag",
+    "more": "Mehr Felder",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "delete": "Loeschen",
+    "confirmDelete": "Dieses Kapitel loeschen?",
+    "optionalHobby": "optional bei Hobby",
+    "errors": {
+      "required": "Pflichtfeld.",
+      "invalid": "Ungueltiges Datum.",
+      "beforeStart": "Ende liegt vor dem Beginn.",
+      "url": "Link muss mit http:// oder https:// beginnen."
+    }
+  }
+}

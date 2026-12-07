@@ -173,6 +173,10 @@
 .pl .d.off {
   opacity: 0.12;
 }
+.pl .d.lock {
+  background: var(--bg);
+  border: 2px solid var(--kc);
+}
 .pl .band {
   position: absolute;
   left: -112px;

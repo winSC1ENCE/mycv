@@ -22,7 +22,7 @@ export interface Episode {
   ord: number;
   /** Floor of `ord`; the year shown on the flip clock. */
   year: number;
-  /** True for milestones and hobbies without start (drawn as a point). */
+  /** True for milestones and all hobbies (drawn as a point, POC `ph`). */
   point: boolean;
   /** 1-based number in the visible, sorted list. */
   num: number;

@@ -5,7 +5,7 @@ import { DEFAULT_ROW_HEIGHT } from "../core/pick";
 import { TIME_LANES } from "../core/types";
 import { useRadioPlayerStore } from "../stores/player";
 import { TID, laneId } from "../testids";
-import { LANE_TOKEN, axisLabels, markStyle } from "./lanes";
+import { LANE_TOKEN, axisLabels, isRing, markStyle } from "./lanes";
 import { useRadioTimeStore } from "./store";
 
 /**
@@ -152,7 +152,7 @@ function onKeydown(e: KeyboardEvent): void {
         :key="e.id"
         :class="[
           e.point ? 'd' : 'bar',
-          { off: !time.active.has(e.lane), cur: current?.id === e.id },
+          { off: !time.active.has(e.lane), cur: current?.id === e.id, lock: isRing(e) },
         ]"
         :data-id="e.id"
         :style="markStyle(e)"

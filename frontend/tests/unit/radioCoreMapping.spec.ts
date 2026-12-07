@@ -158,7 +158,7 @@ describe("axis", () => {
     expect(axis.ticks).toEqual([1990, 2000, 2010, 2020]);
     const old = buildAxis([mk({ start: "1971-03-01" })], NOW);
     expect(old.ticks).toEqual([1980, 1990, 2000, 2010, 2020]);
-    const m = model([mk({ start: "1982-01-01", kind: "hobby" })]);
+    const m = model([mk({ start: "1982-01-01", kind: "work" })]);
     expect(m.axis.y0).toBe(1982);
     expect(m.episodes[0]?.geo.a).toBe(0);
   });
@@ -232,6 +232,17 @@ describe("lanes: milestone and project table", () => {
     expect(point?.durationText).toBeNull();
     expect(bar?.point).toBe(false);
     expect((bar?.geo.b ?? 0) - (bar?.geo.a ?? 0)).toBeGreaterThanOrEqual(0.012);
+  });
+
+  it("draws every hobby as a point, dated or not (POC ph)", () => {
+    const m = model([
+      mk({ id: 1, kind: "hobby", start: "2010-01-01", end: "2012-12-31" }),
+      mk({ id: 2, kind: "work", start: "2010-01-01", end: "2012-12-31" }),
+    ]);
+    const hobby = m.episodes.find((e) => e.id === 1);
+    expect(hobby?.point).toBe(true);
+    expect((hobby?.geo.b ?? 0) - (hobby?.geo.a ?? 0)).toBeCloseTo(0.02);
+    expect(m.episodes.find((e) => e.id === 2)?.point).toBe(false);
   });
 
   it("places hobbies without start deterministically at the end of the lane", () => {

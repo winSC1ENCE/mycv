@@ -149,7 +149,12 @@ class AdminCvView(APIView):
         )
         if person is None:
             raise NotFound("No Person record exists.")
-        ctx: dict[str, Any] = {"request": request, "view": self, "access_granted": True}
+        ctx: dict[str, Any] = {
+            "request": request,
+            "view": self,
+            "access_granted": True,
+            "include_private": True,
+        }
         data = serializers.PersonDetailSerializer(person, context=ctx).data
         return Response(data, status=status.HTTP_200_OK)
 

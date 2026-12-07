@@ -10,11 +10,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "test:perf": "npm run build && npm run check:bundle && playwright test -c scripts/playwright.perf.config.ts",
     "test:e2e:install": "playwright install chromium",
     "lint": "eslint --max-warnings 0 \"src/**/*.{ts,vue}\" \"tests/**/*.{ts,vue}\"",
     "format": "prettier --write \"src/**/*.{ts,vue,css,html,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,vue,css,json}\"",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "gen:schema": "cd ../backend && DJANGO_SETTINGS_MODULE=config.settings.test uv run --frozen python manage.py spectacular --format openapi-json --file ../frontend/src/api/schema.json && echo >> ../frontend/src/api/schema.json",
+    "gen:api": "openapi-typescript src/api/schema.json -o src/api/generated.d.ts",
+    "check:api": "npm run gen:schema && npm run gen:api && git diff --exit-code -- src/api/schema.json src/api/generated.d.ts"
   },
   "dependencies": {
     "@sentry/vue": "^8.55.2",
@@ -45,6 +50,7 @@
     "eslint": "^9.17.0",
     "eslint-plugin-vue": "^9.32.0",
     "jsdom": "^25.0.1",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.4.2",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.19.1",

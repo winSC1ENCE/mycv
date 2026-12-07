@@ -40,6 +40,7 @@ dev = [
     "types-Markdown>=3.7",
     "bandit>=1.7",
     "safety>=3.2",
+    "pytest-xdist>=3.6",
 ]
 
 [tool.ruff]
@@ -79,7 +80,7 @@ django_settings_module = "config.settings.dev"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py", "tests.py"]
-addopts = "-ra --strict-markers --cov=apps --cov-report=term-missing --cov-fail-under=100"
+addopts = "-ra --strict-markers -n auto --cov=apps --cov-report=term-missing --cov-fail-under=100"
 
 [tool.coverage.run]
 branch = true

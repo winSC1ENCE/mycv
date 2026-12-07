@@ -37,6 +37,7 @@ INLINE_MM = 70.0  # room left for title and organisation beside badge and period
 BOTTOM_MM = 287.0  # the columns end here; text below it overflowed
 MAX_POINT_CHARS = 110
 MAX_SUMMARY_CHARS = 230
+CORE_KINDS = (models.Chapter.Kind.WORK, models.Chapter.Kind.EDUCATION)
 _HERE = Path(__file__).parent
 
 LABELS: dict[str, dict[str, str]] = {
@@ -82,6 +83,30 @@ def extras() -> dict[str, Any]:
     with (_HERE / "cv_extras.toml").open("rb") as fh:
         data: dict[str, Any] = tomllib.load(fh)
     return data
+
+
+def check_choice(design: str, variant: str, palette: str) -> dict[str, str]:
+    """Check one PDF choice (design, variant, palette) and return the errors by field.
+
+    Args:
+        design: Design name, one of :data:`DESIGNS`.
+        variant: Variant name, one of :data:`VARIANTS`.
+        palette: Palette name from ``palettes.toml``; empty means the default palette.
+
+    Returns:
+        Mapping of the field name (``design``, ``variant``, ``palette``) to a message;
+        empty when the choice is valid. The full variant only exists as design ``a``.
+    """
+    errors: dict[str, str] = {}
+    if design not in DESIGNS:
+        errors["design"] = f"Must be one of {list(DESIGNS)}."
+    if variant not in VARIANTS:
+        errors["variant"] = f"Must be one of {list(VARIANTS)}."
+    elif variant == "full" and design != DEFAULT_DESIGN:
+        errors["design"] = "The full variant only exists as design a."
+    if palette and palette not in palettes():
+        errors["palette"] = f"Must be one of {sorted(palettes())}."
+    return errors
 
 
 def mix(a: str, b: str, share: float) -> str:
@@ -398,38 +423,250 @@ def _frac(d: date, end: bool) -> float:
     return d.year + (d.month - 1) / 12 + (1 / 12 if end else 0)
 
 
+YEAR_END_SHARE = 0.95  # a year-precise end is drawn at 95 % of that year (station stays inside it)
+
+
+@dataclass(frozen=True)
+class Entry:
+    """A work or education entry from either source (chapter or legacy table).
+
+    ``end`` is the last day of the period named by ``end_precision`` (as chapters store it);
+    ``None`` means ongoing.
+    """
+
+    title: str
+    org: str
+    start: date
+    start_precision: str
+    end: date | None
+    end_precision: str
+    description: str
+    techs: tuple[str, ...]
+    short_title: str
+
+
+@dataclass(frozen=True)
+class Source:
+    """The CV rows the PDF reads: work, education, projects and hobbies as plain entries."""
+
+    work: tuple[Entry, ...]
+    education: tuple[Entry, ...]
+    chapters: tuple[models.Chapter, ...] = ()
+    migrated: bool = False
+
+
+def exported_chapters(person: models.Person) -> tuple[bool, list[models.Chapter]]:
+    """Return whether the person has chapters and the ones the PDF may show.
+
+    The export is staff-only, so visibility ``key`` is allowed; unpublished and ``private``
+    chapters are never exported. A person counts as migrated once it has a work or education
+    chapter, even an unpublished one (the legacy tables are then no longer read).
+
+    Args:
+        person: Owner of the chapters.
+
+    Returns:
+        Tuple of the migrated flag and the exported chapters: work and education newest first,
+        all other kinds in admin order.
+    """
+    chapters = list(
+        person.chapters.order_by("order", "id").prefetch_related(
+            "technologies", "chapter_media__media"
+        )
+    )
+    # Work and education run newest first like the old tables (the CV numbers them that way),
+    # ties by admin order; the stable sort keeps the admin order for all other kinds.
+    chapters.sort(key=lambda c: -c.start.toordinal() if c.kind in CORE_KINDS and c.start else 0)
+    migrated = any(c.kind in CORE_KINDS for c in chapters)
+    shown = [
+        c for c in chapters if c.is_published and c.visibility != models.Chapter.Visibility.PRIVATE
+    ]
+    return migrated, shown
+
+
+def _fmt_date(d: date, precision: str) -> str:
+    """Format a date for the period line: year ``2019``, otherwise month ``03/2019``."""
+    return f"{d:%Y}" if precision == models.Chapter.Precision.YEAR else f"{d:%m/%Y}"
+
+
+def _start_pos(e: Entry) -> float:
+    """Timeline position of the period start [years]; a year-precise start is 1 January."""
+    if e.start_precision == models.Chapter.Precision.YEAR:
+        return float(e.start.year)
+    return _frac(e.start, False)
+
+
+def _end_pos(e: Entry, now: float) -> float:
+    """Timeline position of the period end [years]; ongoing ends at ``now``."""
+    if e.end is None:
+        return now
+    if e.end_precision == models.Chapter.Precision.YEAR:
+        return e.end.year + YEAR_END_SHARE
+    return _frac(e.end, True)
+
+
+def _chapter_entry(ch: models.Chapter, lang: str, shorts: dict[str, str]) -> Entry:
+    assert ch.start is not None  # only hobbies may lack a start (database constraint)
+    return Entry(
+        title=_text(ch, "title", lang),
+        org=ch.organisation,
+        start=ch.start,
+        start_precision=ch.start_precision,
+        end=ch.end,
+        end_precision=ch.end_precision,
+        description=_text(ch, "details", lang) or _text(ch, "summary", lang),
+        techs=tuple(t.name for t in ch.technologies.all()),
+        short_title=_text(ch, "short_title", lang) or shorts.get(ch.organisation, ""),
+    )
+
+
+def _legacy_work(person: models.Person, lang: str) -> tuple[Entry, ...]:
+    return tuple(
+        Entry(
+            title=_text(e, "role", lang),
+            org=e.company,
+            start=e.start_date,
+            start_precision="month",
+            end=e.end_date,
+            end_precision="month",
+            description=_text(e, "description", lang),
+            techs=tuple(t.name for t in e.technologies.all()),
+            short_title="",
+        )
+        for e in person.experiences.all()
+        if e.is_published
+    )
+
+
+def _legacy_education(person: models.Person, lang: str) -> tuple[Entry, ...]:
+    return tuple(
+        Entry(
+            title=_text(e, "degree", lang),
+            org=e.institution,
+            start=e.start_date,
+            start_precision="year",
+            end=e.end_date,
+            end_precision="year",
+            description=_text(e, "description", lang),
+            techs=(),
+            short_title="",
+        )
+        for e in person.educations.all()
+        if e.is_published
+    )
+
+
+def load_source(person: models.Person, lang: str, shorts: dict[str, str]) -> Source:
+    """Collect work and education entries from chapters, else from the legacy tables.
+
+    Args:
+        person: Owner of the entries.
+        lang: ``de`` or ``en``.
+        shorts: Short labels by organisation (``cv_extras.toml``), the fallback of ``short_title``.
+
+    Returns:
+        The entries in admin order. Chapters win as soon as the person has a work or education
+        chapter; until then the old tables are read (transition until the data is migrated).
+    """
+    migrated, shown = exported_chapters(person)
+    if not migrated:
+        return Source(_legacy_work(person, lang), _legacy_education(person, lang), tuple(shown))
+    return Source(
+        tuple(_chapter_entry(c, lang, shorts) for c in shown if c.kind == models.Chapter.Kind.WORK),
+        tuple(
+            _chapter_entry(c, lang, shorts)
+            for c in shown
+            if c.kind == models.Chapter.Kind.EDUCATION
+        ),
+        tuple(shown),
+        migrated=True,
+    )
+
+
+def _project_entry(
+    name: str, summary: str, description: str, techs: tuple[str, ...], repo_url: str, url: str
+) -> ProjectEntry:
+    link = repo_url or url
+    host = "GitHub" if "github.com" in repo_url else ("Web" if link else "")
+    return ProjectEntry(
+        name=name,
+        summary=summary,
+        points=_points(description, full=True),
+        techs=techs,
+        repo=link.split("//", 1)[-1].rstrip("/"),
+        host=host,
+    )
+
+
 def _projects(
-    person: models.Person, lang: str, slugs: tuple[str, ...] | None = None
+    person: models.Person,
+    lang: str,
+    source: Source,
+    slugs: tuple[str, ...] | None = None,
 ) -> tuple[ProjectEntry, ...]:
     """Projects for the full CV, with the repository shown as a path.
 
     Args:
         person: Owner of the projects.
         lang: ``de`` or ``en``.
+        source: Entries of :func:`load_source`; project chapters are used if the person is migrated,
+            else the legacy ``Project`` rows.
         slugs: Explicit selection (published projects, in the given order). ``None`` uses the
-            projects flagged ``show_in_pdf`` in admin order.
+            projects flagged ``show_in_pdf`` in admin order. Chapters are matched by their own
+            ``Chapter.slug``.
     """
+    if source.migrated:
+        found = [c for c in source.chapters if c.kind == models.Chapter.Kind.PROJECT]
+        if slugs is None:
+            chosen = [c for c in found if c.show_in_pdf]
+        else:
+            chapter_by_slug = {c.slug: c for c in found if c.slug}
+            chosen = [chapter_by_slug[s] for s in slugs if s in chapter_by_slug]
+        return tuple(
+            _project_entry(
+                _text(c, "title", lang),
+                _text(c, "summary", lang),
+                _text(c, "details", lang),
+                tuple(t.name for t in c.technologies.all()),
+                c.repo_url,
+                c.url,
+            )
+            for c in chosen
+        )
     published = person.projects.filter(is_published=True).prefetch_related("technologies")
     if slugs is None:
         ordered = list(published.filter(show_in_pdf=True).order_by("order", "id"))
     else:
         by_slug = {pr.slug: pr for pr in published.filter(slug__in=slugs)}
         ordered = [by_slug[slug] for slug in slugs if slug in by_slug]
-    entries = []
-    for pr in ordered:
-        link = pr.repo_url or pr.url
-        host = "GitHub" if "github.com" in pr.repo_url else ("Web" if link else "")
-        entries.append(
-            ProjectEntry(
-                name=_text(pr, "name", lang),
-                summary=_text(pr, "summary", lang),
-                points=_points(_text(pr, "description", lang), full=True),
-                techs=tuple(t.name for t in pr.technologies.all()),
-                repo=link.split("//", 1)[-1].rstrip("/"),
-                host=host,
-            )
+    return tuple(
+        _project_entry(
+            _text(pr, "name", lang),
+            _text(pr, "summary", lang),
+            _text(pr, "description", lang),
+            tuple(t.name for t in pr.technologies.all()),
+            pr.repo_url,
+            pr.url,
         )
-    return tuple(entries)
+        for pr in ordered
+    )
+
+
+def project_choices(person: models.Person) -> list[tuple[str, str, bool]]:
+    """Projects the PDF can select by slug: ``(slug, name, show_in_pdf)`` in admin order.
+
+    Chapters (kind ``project``, exported ones, with a slug) once the person is migrated, else
+    the published legacy ``Project`` rows (transition fallback).
+    """
+    migrated, shown = exported_chapters(person)
+    if migrated:
+        return [
+            (c.slug, c.title, c.show_in_pdf)
+            for c in shown
+            if c.kind == models.Chapter.Kind.PROJECT and c.slug
+        ]
+    legacy = person.projects.filter(is_published=True).order_by("order", "id")
+    return [(pr.slug, pr.name, pr.show_in_pdf) for pr in legacy]
 
 
 def _skill_name(skill: models.Skill, lang: str) -> str:
@@ -472,49 +709,40 @@ def build(
     shorts: dict[str, str] = extras().get("short", {})
     now = today.year + (today.month - 1) / 12 + 1 / 12
 
+    source = load_source(person, lang, shorts)
     jobs, work = [], []
-    experiences = [e for e in person.experiences.all() if e.is_published]
-    for n, e in enumerate(experiences, 1):
-        a = e.start_date
-        b = e.end_date
-        period = f"{a:%m/%Y} - " + (f"{b:%m/%Y}" if b else labels["present"])
+    for n, e in enumerate(source.work, 1):
+        period = f"{_fmt_date(e.start, e.start_precision)} - " + (
+            _fmt_date(e.end, e.end_precision) if e.end else labels["present"]
+        )
         jobs.append(
             Job(
                 str(n),
-                _text(e, "role", lang),
-                e.company,
+                e.title,
+                e.org,
                 period,
-                _points(_text(e, "description", lang), full=full, limit=max_points),
+                _points(e.description, full=full, limit=max_points),
                 "",
-                tuple(t.name for t in e.technologies.all()) if full else (),
+                e.techs if full else (),
             )
         )
         work.append(
-            Station(
-                str(n), _short(e.company, shorts), _frac(a, False), _frac(b, True) if b else now
-            )
+            Station(str(n), e.short_title or _short(e.org, shorts), _start_pos(e), _end_pos(e, now))
         )
 
     edus, edu = [], []
-    educations = [e for e in person.educations.all() if e.is_published]
-    for n, ed in enumerate(educations):
-        a, b = ed.start_date, ed.end_date
-        period = f"{a.year} - " + (str(b.year) if b else labels["present"])
-        note = next(iter(_points(_text(ed, "description", lang), limit=max_points)), "")
-        points = _points(_text(ed, "description", lang), full=True) if full else ()
-        tag = "abcdefghij"[n]
-        edus.append(
-            Job(
-                tag,
-                _text(ed, "degree", lang),
-                ed.institution,
-                period,
-                points,
-                "" if full else note,
-            )
+    for n, ed in enumerate(source.education):
+        period = f"{_fmt_date(ed.start, ed.start_precision)} - " + (
+            _fmt_date(ed.end, ed.end_precision) if ed.end else labels["present"]
         )
+        note = next(iter(_points(ed.description, limit=max_points)), "")
+        points = _points(ed.description, full=True) if full else ()
+        tag = "abcdefghij"[n]
+        edus.append(Job(tag, ed.title, ed.org, period, points, "" if full else note))
         edu.append(
-            Station(tag, _short(ed.institution, shorts), float(a.year), b.year + 0.95 if b else now)
+            Station(
+                tag, ed.short_title or _short(ed.org, shorts), _start_pos(ed), _end_pos(ed, now)
+            )
         )
 
     groups: list[SkillGroup] = []
@@ -541,13 +769,17 @@ def build(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),
         "",
     )
-    projects = _projects(person, lang, project_slugs) if full else ()
+    projects = _projects(person, lang, source, project_slugs) if full else ()
     certs = [c for c in person.certificates.all() if c.is_published]
     certificate = (
         f"{_text(certs[0], 'name', lang)}, {certs[0].issuer} ({certs[0].issue_date:%Y})"
         if certs
         else ""
     )
+    hobbies = [
+        _text(c, "title", lang) for c in source.chapters if c.kind == models.Chapter.Kind.HOBBY
+    ]
+    interests = tuple(hobbies) if hobbies else tuple(ex["interests"])
     return CvDesign(
         lang=lang,
         labels=labels,
@@ -565,7 +797,7 @@ def build(
         photo=photo_path,
         claims=_claims(person, lang, ex),
         hashtags=tuple(ex["hashtags"]),
-        interests=tuple(ex["interests"]),
+        interests=interests,
         other_education=ex["other_education"],
         experience=tuple(jobs),
         education=tuple(edus),

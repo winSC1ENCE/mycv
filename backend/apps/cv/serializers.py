@@ -13,9 +13,11 @@ from __future__ import annotations
 from typing import Any
 
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from . import models
+from . import media_access, models
+from .chapters_api import ChapterSerializer, serialize_chapters
 
 
 class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
@@ -26,7 +28,12 @@ class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
         fields = ["id", "url", "alt_text", "kind", "order"]
 
     def get_url(self, obj: models.MediaAsset) -> str:
-        return obj.file.url if obj.file else ""
+        """Plain URL for public files, signed URL for key files, else ``""``."""
+        request = self.context.get("request")
+        granted = bool(self.context.get("access_granted", False)) or bool(
+            request is not None and request.user.is_staff
+        )
+        return media_access.media_url(obj, access_granted=granted) or ""
 
 
 class MediaAssetWriteSerializer(serializers.ModelSerializer[models.MediaAsset]):
@@ -217,6 +224,7 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     social_links = SocialLinkSerializer(many=True, read_only=True)
     timeline_entries = TimelineEntrySerializer(many=True, read_only=True)
     skill_categories = serializers.SerializerMethodField()
+    chapters = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Person
@@ -242,6 +250,9 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "photo",
             "photo_funny",
             "active_funny_theme",
+            "pdf_design",
+            "pdf_variant",
+            "pdf_palette",
             "experiences",
             "educations",
             "certificates",
@@ -249,7 +260,14 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "social_links",
             "timeline_entries",
             "skill_categories",
+            "chapters",
         ]
+
+    @extend_schema_field(ChapterSerializer(many=True))
+    def get_chapters(self, obj: models.Person) -> list[Any]:
+        return serialize_chapters(
+            obj, self.context, include_private=bool(self.context.get("include_private", False))
+        )
 
     def get_skill_categories(self, _obj: models.Person) -> list[Any]:
         qs = (
@@ -298,9 +316,32 @@ class PersonWriteSerializer(serializers.ModelSerializer[models.Person]):
             "photo",
             "photo_funny",
             "active_funny_theme",
+            "pdf_design",
+            "pdf_variant",
+            "pdf_palette",
             "order",
             "is_published",
         ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the PDF defaults as a whole (partial updates merge with the stored values)."""
+        from apps.exports import cv_design  # lazy: cv_design imports the models
+
+        current = self.instance
+        values = {
+            name: attrs.get(name, getattr(current, name, default))
+            for name, default in (
+                ("pdf_design", "a"),
+                ("pdf_variant", "onepager"),
+                ("pdf_palette", ""),
+            )
+        }
+        errors = cv_design.check_choice(
+            values["pdf_design"], values["pdf_variant"], values["pdf_palette"]
+        )
+        if errors:
+            raise serializers.ValidationError({f"pdf_{k}": v for k, v in errors.items()})
+        return attrs
 
 
 class AccessKeySerializer(serializers.ModelSerializer[models.AccessKey]):

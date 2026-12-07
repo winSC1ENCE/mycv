@@ -10,6 +10,7 @@ vi.mock("@/api/admin", () => ({
     pdfOptions: vi.fn(async () => ({
       palettes: ["Aqua Rosa", "Salbei"],
       default_palette: "Aqua Rosa",
+      person_default: { design: "a", variant: "onepager", palette: "Aqua Rosa" },
       projects: [
         { slug: "p-one", name: "One", show_in_pdf: true },
         { slug: "p-two", name: "Two", show_in_pdf: false },
@@ -116,11 +117,8 @@ describe("AdminDashboardView exports", () => {
       },
       undefined,
     );
-    expect(JSON.parse(localStorage.getItem("cv-export-choice")!)).toEqual({
-      design: "b",
-      variant: "onepager",
-      palette: "Aqua Rosa",
-    });
+    // only the value that was changed on purpose is remembered
+    expect(JSON.parse(localStorage.getItem("cv-export-choice")!)).toEqual({ design: "b" });
   });
 
   it("forces design A for the full version", async () => {
@@ -185,6 +183,75 @@ describe("AdminDashboardView exports", () => {
       { design: "a", variant: "onepager", palette: "" },
       undefined,
     );
+  });
+
+  it("starts with the person defaults and shows the hint", async () => {
+    vi.mocked(cvApi.pdfOptions).mockResolvedValueOnce({
+      palettes: ["Aqua Rosa", "Salbei"],
+      default_palette: "Aqua Rosa",
+      person_default: { design: "b", variant: "onepager", palette: "Salbei" },
+      projects: [],
+    });
+    const wrapper = await mountView();
+    expect((wrapper.find("#pdf-design").element as HTMLSelectElement).value).toBe("b");
+    expect((wrapper.find("#pdf-palette").element as HTMLSelectElement).value).toBe("Salbei");
+    expect(wrapper.find('[data-test="person-default"]').text()).toContain("Person default");
+    await wrapper.find("#pdf-palette").setValue("Aqua Rosa");
+    expect(wrapper.find('[data-test="person-default"]').text()).not.toContain("Palette");
+    expect(JSON.parse(localStorage.getItem("cv-export-choice")!)).toEqual({
+      palette: "Aqua Rosa",
+    });
+  });
+
+  it("forgets an override that is set back to the person default", async () => {
+    const wrapper = await mountView();
+    await wrapper.find("#pdf-design").setValue("b");
+    await wrapper.find("#pdf-design").setValue("a");
+    expect(JSON.parse(localStorage.getItem("cv-export-choice")!)).toEqual({});
+  });
+
+  it("opens the preview inline in a new tab", async () => {
+    const tab = { location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const wrapper = await mountView();
+    await wrapper.find('[data-test="preview-de"]').trigger("click");
+    await flushPromises();
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(cvApi.pdf).toHaveBeenCalledWith(
+      "de",
+      expect.any(String),
+      { design: "a", variant: "onepager", palette: "Aqua Rosa" },
+      undefined,
+      true,
+    );
+    expect(tab.location.href).toBe("blob:x");
+    open.mockRestore();
+  });
+
+  it("closes the preview tab and reports a failed or empty preview", async () => {
+    const tab = { location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const wrapper = await mountView();
+    vi.mocked(cvApi.pdf).mockRejectedValueOnce(new Error("boom"));
+    await wrapper.find('[data-test="preview-en"]').trigger("click");
+    await flushPromises();
+    expect(tab.close).toHaveBeenCalled();
+    expect(wrapper.find(".admin-page__error").text()).toContain("Export failed.");
+    vi.mocked(cvApi.pdf).mockRejectedValueOnce({ response: { status: 404 } });
+    await wrapper.find('[data-test="preview-en"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".admin-page__error").text()).toContain("No published CV");
+    open.mockRestore();
+  });
+
+  it("tells the user when the browser blocks the preview tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const wrapper = await mountView();
+    await wrapper.find('[data-test="preview-en"]').trigger("click");
+    await flushPromises();
+    expect(cvApi.pdf).not.toHaveBeenCalled();
+    expect(wrapper.find(".admin-page__error").text()).toContain("blocked");
+    open.mockRestore();
   });
 
   it("restores a saved choice and ignores a broken one", async () => {

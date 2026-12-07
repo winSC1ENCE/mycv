@@ -32,8 +32,8 @@ jobs:
       scripts: lint format:check typecheck test build
 
   # Projektspezifisch: der E2E-Test startet das Django-Backend per uv (siehe frontend/playwright.config.ts).
+  # Laeuft parallel zu den Lint-/Test-Jobs; deploy wartet auf alle.
   e2e:
-    needs: [backend, frontend]
     # Playwright 1.60 unterstuetzt Ubuntu 26.04 (ubuntu-latest) noch nicht.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -57,11 +57,18 @@ jobs:
       - name: Frontend-Abhaengigkeiten
         working-directory: frontend
         run: npm ci --no-audit --no-fund
+      - name: API-Typen Drift-Check
+        working-directory: frontend
+        run: npm run check:api
       - name: Playwright
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
+      # --if-present: laeuft nur, wenn das Script test:perf auf dem Branch existiert (PR #96).
+      - name: Playwright Performance
+        working-directory: frontend
+        run: npm run --if-present test:perf
       - name: Playwright-Report bei Fehler
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,7 +78,6 @@ jobs:
           retention-days: 7
 
   build:
-    needs: [backend, frontend]
     permissions:
       contents: read
       packages: write
@@ -87,7 +93,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [e2e, build]
+    needs: [backend, frontend, e2e, build]
     permissions:
       contents: read
     uses: winSC1ENCE/ci-workflows/.github/workflows/deploy-ssh.yml@v1

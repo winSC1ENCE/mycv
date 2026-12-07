@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: false, // shared DB; admin spec mutates state
   workers: 1,
   retries: process.env.CI ? 1 : 0,
+  // Echte Tests brauchen unter 2 s; ein Haenger soll schnell scheitern statt 30 s zu warten.
+  timeout: 15_000,
   globalSetup: "./tests/e2e/helpers/global-setup.ts",
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
@@ -30,6 +32,10 @@ export default defineConfig({
         SECRET_KEY: "e2e-not-secret",
         ALLOWED_HOSTS: "localhost,127.0.0.1",
         CORS_ALLOWED_ORIGINS: `http://localhost:${FRONTEND_PORT}`,
+        // e2e fires many requests from one IP; raise the throttle (honoured in DEBUG only)
+        THROTTLE_ANON_RATE: "100000/hour",
+        THROTTLE_USER_RATE: "100000/hour",
+        THROTTLE_LOGIN_RATE: "1000/min",
       },
     },
     {

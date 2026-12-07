@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("theme toggle switches normal → dog and persists across reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/classic");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "normal");
 
   // Toggle button has a localized aria-label — match either EN or DE

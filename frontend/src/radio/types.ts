@@ -1,0 +1,82 @@
+/**
+ * Types for the Radio start page. `Chapter` mirrors the frozen API contract in
+ * docs/concept/api-chapters.md (field `chapters` of `GET /api/cv/`).
+ */
+
+export type ChapterKind = "work" | "education" | "hobby" | "milestone" | "project";
+export type DatePrecision = "year" | "month" | "day";
+export type ChapterVisibility = "public" | "key";
+
+export interface ChapterTechnology {
+  slug: string;
+  name: string;
+}
+
+export interface ChapterMedia {
+  id: number;
+  role: "cover" | "attachment" | "gallery";
+  kind: "image" | "document" | "video";
+  /** `null` when the media is only available with an access key. */
+  url: string | null;
+  alt_text: string;
+}
+
+export interface Chapter {
+  id: number;
+  kind: ChapterKind;
+  /** `award`, `transition`, `other` (milestone), `code`, `woodwork` (project), else empty. */
+  subtype: string;
+  /** Unique per person for `project` chapters, empty for all other kinds. */
+  slug: string;
+  title: string;
+  title_de: string;
+  short_title: string;
+  short_title_de: string;
+  organisation: string;
+  location: string;
+  /** ISO `YYYY-MM-DD`; `null` only for hobbies without a known start. */
+  start: string | null;
+  start_precision: DatePrecision;
+  /** ISO `YYYY-MM-DD`; `null` means "until today". */
+  end: string | null;
+  end_precision: DatePrecision;
+  summary: string;
+  summary_de: string;
+  details: string;
+  details_de: string;
+  visibility: ChapterVisibility;
+  technologies: ChapterTechnology[];
+  media: ChapterMedia[];
+  url: string;
+  repo_url: string;
+  order: number;
+}
+
+/** A lane (station) of the radio; one per chapter kind. */
+export type Lane = ChapterKind;
+
+/** Person fields shown on the display. */
+export interface RadioPerson {
+  full_name: string;
+  title: string;
+  title_de: string;
+  tagline: string;
+  tagline_de: string;
+  /** Public contact e-mail (rendered as mailto: link). */
+  email?: string;
+  /** Public profile links from the API (no phone, no address). */
+  links?: RadioLink[];
+}
+
+export interface RadioLink {
+  label: string;
+  url: string;
+}
+
+export interface RadioData {
+  person: RadioPerson;
+  chapters: Chapter[];
+  accessGranted: boolean;
+  /** `fixture` when the development fallback was used instead of the API. */
+  source: "api" | "fixture";
+}

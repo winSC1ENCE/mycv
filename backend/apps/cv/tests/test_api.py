@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -583,3 +586,20 @@ def test_project_read_payload_includes_show_in_pdf(api_client: APIClient) -> Non
     resp = api_client.get(f"/api/projects/{project.slug}/")
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json()["show_in_pdf"] is True
+
+
+def test_legacy_media_urls_follow_visibility(api_client: APIClient) -> None:
+    """Project media: no URL without key, signed URL with key, photo plain."""
+    person = PersonFactory(photo=MediaAssetFactory())
+    asset = MediaAssetFactory()
+    ProjectFactory(person=person).media.add(asset)
+    anon = api_client.get("/api/cv/").json()
+    assert all(m["url"] == "" for p in anon["projects"] for m in p["media"])
+    assert anon["photo"]["url"] and "?sig=" not in anon["photo"]["url"]
+    token = models.AccessKey.objects.create(
+        person=person, label="t", expires_at=timezone.now() + dt.timedelta(hours=1)
+    ).token
+    granted = api_client.get("/api/cv/", {"key": token}).json()
+    urls = [m["url"] for p in granted["projects"] for m in p["media"]]
+    assert urls and all("?sig=" in u and "key=" not in u for u in urls)
+    assert "?sig=" not in granted["photo"]["url"]

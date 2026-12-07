@@ -67,6 +67,10 @@ GET /  →  Caddy  →  Vue (nginx serves dist/)
                                            full nested CV payload in one call
 ```
 
+### Admin chapters (frontend)
+
+`/admin/chapters` (`views/admin/chapters/`) lists chapters grouped by kind with a visibility badge, filters (`?kind=`, `?visibility=`), and one form for create/edit (DE and EN side by side, title autofocus, Enter saves, per-field errors from 400 `{field: [message]}`). Dates follow the precision (year, month+year, full date); an empty end ("until today" checkbox) is sent as `null`, a hobby may have no start. API module `api/adminChapters.ts` (`/api/admin/chapters/`), state in a Pinia store. Texts live in `chapters/locales/{de,en}.json` and are merged at runtime (`registerLocales.ts`, called by the layout and the view), so the shared locale files stay untouched until the visual redesign.
+
 ### Admin write
 
 ```
@@ -79,6 +83,16 @@ POST /api/experiences/  →  Caddy  →  Django
                                       ├── PersonOwnedCreateMixin auto-fills the FK
                                       └── perform_create → save → 201
 ```
+
+### Chapter admin API
+
+`/api/admin/chapters/` (list, create) and `/api/admin/chapters/<id>/` (get, patch, put, delete), staff-only (`IsAdminUser`), in `apps/cv/admin_chapters.py`. Reads give all fields of the public chapter contract (`docs/concept/api-chapters.md`) plus `is_published`, `show_in_pdf`, `technology_ids`, read-only `legacy_model`/`legacy_id`, and `visibility` may be `private`. The owner is always the default person (not writable). Validation: `start` required unless `kind=hobby`, `subtype` must fit the kind (milestone: award/transition/other, project: code/woodwork, else empty), `end` not before `start`; `end` is normalised by `end_precision` on save. Filters `?kind=` and `?visibility=`; the list is paginated like the other endpoints. Deleting a chapter that still has media returns 409. Media is managed by the separate chapter media API below.
+
+### Chapter media admin API
+
+`/api/admin/chapters/<chapter_id>/media/` (GET list, POST) and `/api/admin/chapters/<chapter_id>/media/<id>/` (PATCH, DELETE), staff-only, in `apps/cv/admin_chapter_media.py` (own module, registered with two `path()` lines in `apps/cv/urls.py`). Each entry is `{id, role, order, media: {id, kind, url, alt_text}}`; `id` is the `ChapterMedia` link, `media.url` is built by `media_access.media_url` with staff access (plain for public files, signed `?sig=` otherwise). POST takes either `media_id` (link an existing `MediaAsset`; the same asset twice in one chapter gives 400) or a multipart `file` (new `MediaAsset`, `kind` derived from the extension), plus optional `alt_text`, `role` (default `attachment`) and `order` (default: after the last one). Uploads: extensions png, jpg, jpeg, gif, webp (image) and pdf (document), at most 10 MiB, else 400. PATCH changes `role`, `order` and the `alt_text` of the asset. DELETE removes only the link; the asset and its file stay. **Cover rule:** a chapter has at most one `cover`; setting a new cover (POST or PATCH) turns the previous one into `gallery` (never a 400). Frontend: `ChapterMediaSection.vue` in the chapter form (active only for a saved chapter): thumbnail list, role select, alt text, up/down buttons (the orders are rewritten as 0..n-1), remove (link only), file chooser and drag and drop, no extra dependency; API functions `chapterMediaApi` in `api/adminChapters.ts`, texts under `adminChapters.media` in the chapter locales.
+
+Go-live check: `python manage.py check_chapters [--json] [--adopt]` (`apps/cv/management/commands/check_chapters.py`) compares the legacy tables with the chapters per person (counts, `legacy_id` gaps, media links and files, visibility against decision 17), exit 0 if ok, 1 on deviation; read-only unless `--adopt`. Steps for prod: `docs/concept/go-live-datenmigration.md`.
 
 ### PDF export
 
@@ -94,7 +108,7 @@ GET /api/cv/pdf/?lang=de&design=a&palette=Aqua%20Rosa&variant=onepager|full&proj
 ```
 
 Exposed only in the admin SPA (Timeline view → `📄 PDF EN` / `📄 PDF DE`); the
-public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). The header line under the title is editable in the admin (`Person.tagline` / `tagline_de`, at most 70 characters, parts separated by `·`; empty uses the default claims from `cv_extras.toml`). The one-pager adapts to long CVs (`cv_design.fit_onepager`): two bullet lines per job, then one, then compact entries (organisation on the title line), then none, taking the first step for which `layout_ok` passes (one page, text inside the sheet, no overlap, no line under the side column, minimum gap between entries). The numbers and letters in the timeline discs are placed by measured per-glyph offsets (`_tag_shift`, `_TAG_DX`). `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; projects flagged "Im PDF anzeigen", certificates stay their own PDF). Optional `projects=slug1,slug2` (full only) replaces that selection for one export, in the given order; unknown slugs give 400.
+public site has no download button. Renders the one-pager in EN or DE, design `a` (radio display) or `b` (template, one-pager only), palette from `apps/exports/palettes.toml` (default Aqua Rosa). The header line under the title is editable in the admin (`Person.tagline` / `tagline_de`, at most 70 characters, parts separated by `·`; empty uses the default claims from `cv_extras.toml`). The one-pager adapts to long CVs (`cv_design.fit_onepager`): two bullet lines per job, then one, then compact entries (organisation on the title line), then none, taking the first step for which `layout_ok` passes (one page, text inside the sheet, no overlap, no line under the side column, minimum gap between entries). The numbers and letters in the timeline discs are placed by measured per-glyph offsets (`_tag_shift`, `_TAG_DX`). **Data source (plan step 8):** `cv_design.load_source` reads the entries from `Chapter` (`work`, `education`, `hobby`, `project`; unpublished and `private` chapters are never exported, `key` is allowed because the export is staff-only). As soon as a person has a work or education chapter the old `Experience`/`Education`/`Project` tables are no longer read; until then they are the fallback (transition). Work and education run newest first (ties by admin order), projects and hobbies in admin order. The period line and the timeline follow `start_precision`/`end_precision` (year `2019`, month `03/2019`; a year-precise start is 1 January, a year-precise end is drawn at 95 % of that year; `end` empty means present / heute). Station labels use `short_title` (language aware) before the `[short]` table in `cv_extras.toml`; interests come from `hobby` chapters if there are any, else from `cv_extras.toml`. `projects=slug` is matched against `Chapter.slug` (project chapters; unique per person, generated from the title on save if empty, migration 0021 takes over the slug of the adopted `Project` row); `GET /api/cv/pdf/options/` and the validation of unknown slugs read the same chapters (published, not `private`) once the person is migrated, else the legacy `Project` rows (fallback). The admin chapter API reads and writes `slug` (letters, digits, `-`, `_`; unique per person, 400 otherwise); the public chapter API delivers it additively (empty for non-projects). For the seed (`load_cv_seed` plus `adopt_legacy`) the rendered HTML of both paths is identical (design a and b, DE and EN, one-pager and full). The certificates PDF reads `ChapterMedia` with role `attachment` of work (first) and education chapters, with the same fallback to `Experience.media`/`Education.media`. `variant=full` (design `a` only) gives the multi-page version without the one-pager page (full descriptions, technologies, footer with page numbers; projects flagged "Im PDF anzeigen", certificates stay their own PDF). Optional `projects=slug1,slug2` (full only) replaces that selection for one export, in the given order; unknown slugs give 400. **Defaults per person:** `Person.pdf_design` (`a`/`b`), `pdf_variant` (`onepager`/`full`) and `pdf_palette` (name from `palettes.toml`, empty means the default palette) are set in the admin (Person view) and validated in the model and in `PersonWriteSerializer` (only known values, `full` only with design `a`). When `design`, `variant` or `palette` are missing from the query, the export uses these values; explicit parameters win (an explicit `variant=full` ignores a stored design `b`; a stored palette that no longer exists falls back to the default). `inline=1` returns `Content-Disposition: inline` instead of `attachment` (preview); the Dashboard opens it in a new tab from a Blob URL. `GET /api/cv/pdf/options/` also returns `person_default` so the Dashboard starts with the person defaults; the browser (`localStorage`) only remembers values changed on purpose. **Palette check:** `apps/exports/contrast.py` computes relative luminance and contrast ratio per WCAG 2.1 (SC 1.4.3); the tests render every palette in every design (DE and EN) and pin which text pairs miss AA (the accent colour as text and white on the `work`/`school` badge colours).
 
 ## Theming
 
@@ -105,6 +119,35 @@ Two independent stylesheets share a single set of CSS custom properties:
 - `src/styles/dog.css` — comic B&W palette under `[data-theme="dog"]`
 
 The active theme is applied to `<html data-theme="...">` by `useThemeStore`, persisted to `localStorage`. **Contrast ratio is ≥ 4.5:1 in both themes** — enforced by `@axe-core/playwright` in the E2E suite.
+
+## Radio frontend (CV Radio bynico.ch)
+
+New public start page at `/` (route `home`, lazy, `meta.layout = 'radio'`). The old `HomeView` stays reachable at `/classic` (route `classic`) until it is removed (story #75); `/radio` redirects to `/`. Mode Manuell, no audio: the station text is shown instead of a voice. All code lives in `frontend/src/radio/`.
+
+- Data: `GET /api/cv/` field `chapters` (contract `docs/concept/api-chapters.md`) via the existing client (`api/client.ts`, access key from `?key=` / `localStorage`). Outside production a missing field or failing request falls back to `radio/fixtures/chapters.json`; in production this is an error state.
+- `radio/chapters.ts`: pure logic. Lane mapping (`work`, `education`, `hobby`, `project`, `milestone`), stable sort (`order`, `start` descending, hobbies without `start` last, ongoing first, `id`), date format by precision (`1998`, `03/1998`, `04.03.1998`, `end=null` shows "bis heute" / "present"). `key` chapters are filtered again client-side when `access_granted` is false.
+- Stores (Pinia): `radioChapters` (data, visible chapters, lanes), `radioPlayer` (station select, previous/next with wrap-around), `radioTheme` (light/dark, key `mycv:radio-theme`).
+- Palette: `--radio-*` custom properties scoped to `.radio-root` (Aqua Rosa), dark via `data-radio-theme`; the site-wide `data-theme` is neither read nor changed. `App.vue` hides the site header and footer when the route has `meta.layout === 'radio'` (no CSS `:has` trick). `RadioNotice` shows a dismissible `role=status` notice for an invalid or expired `?key=` (`accessKeyStatus` from `useAccessKey`); `RadioFooter` always links to `/datenschutz`, `/classic`, the public mail address (`mailto:`) and published profile links (`http(s)` only). Phone and address are never shown. The page title is `CV Radio bynico.ch` and `lang` follows the radio language.
+- Accessibility: `aria-live` on the display, roving tabindex with arrow keys on the stations, native modal `<dialog>` for the key, `prefers-reduced-motion` respected, no inner scroll containers.
+- Zeitreise Podcast (second hero button, no audio): `RadioTimeline` shows all visible chapters on one axis (CSS line and lane-coloured dots, newest start first, hobbies without `start` in their own group), kind filter chips (`aria-pressed`), a flip clock (`RadioFlipClock`, year of the selection) and the detail in the existing `RadioStationPanel` (props `nav`, `headingId`, `heading`). Logic in `radio/timeline.ts` (pure), state in the `radioTimeline` store (open, hidden kinds, selection; a selection hidden by filter or key is dropped). Accessibility: roving tabindex with arrow keys, Home and End over the whole axis, `aria-live` announcement of the selection and of the filter count, visible focus, flip animation off under `prefers-reduced-motion`, no inner scroll container, 390 px first.
+- Texts of the time travel live in `radio/locales/{de,en}.json` (namespace `radiotimeline`), notice and footer texts in `radio/locales/shell.{de,en}.json` (namespace `radioshell`); both are merged into the global i18n instance by `registerTimelineMessages` and `registerShellMessages` (`radio/i18n.ts`, called from `RadioView`); `src/locales/*.json` stay untouched.
+- Chapter media (`RadioChapterMedia`, inside `RadioStationPanel`, so Zeitreise and station mode both show it): `radio/media.ts` splits `chapter.media` by role. `cover` is a lazy image in a fixed 16:9 box with `alt_text`, `gallery` a row of fixed square thumbnails, `attachment` a link (`target=_blank`, `rel=noopener noreferrer`, text from `alt_text` or "Attachment n"); non-image kinds become links. Media with `url: null` (key without access key) or an unsafe URL (only `http(s)` and root-relative are rendered) render nothing; the chapter shows one text line "More media is only visible with an access key". A failing image (`onerror`) gets a text placeholder in the same box and never breaks the panel. Signed URLs expire: URLs live in memory only (never in `localStorage`), and the first image error calls the store function `reloadForMedia` (silent reload of the chapters, one request for any number of failing images, re-armed by `load()`); an image is shown again only if it got a different URL, else the placeholder stays.
+- End of the show (`RadioEnd`): below the axis, a block "End of the show" with the contact mail (`mailto:` from the public person data, only if set; no phone, no address), privacy, "Restart" (selects and focuses the first station) and a hint on the language switch.
+- Flip clock controls: the digit group is focusable (`role=group`, `tabindex=0`); ArrowUp / ArrowDown step to the newer / older station, PageUp / PageDown skip 5 (`clockKeyDelta`, `stepIndex` in `radio/timeline.ts`; clamped, no wrap, so the end is reachable). Two buttons (newer / older) step on press; holding for 450 ms warps (one step per 90 ms, `radio/warp.ts`) until release or the end of the axis. With `prefers-reduced-motion` there is no warp (one press, one step). Screen readers: the existing `aria-live` region announces the selection; it stays quiet during a warp and announces the final station on release. Keyboard activation of the buttons steps once per click (the OS key repeat covers holding).
+- Texts of media, end screen and clock controls live in `radio/locales/media.{de,en}.json` (namespace `radiomedia`), registered by `registerMediaMessages`.
+- Not yet: audio.
+- Tests: `tests/unit/radio*.spec.ts` (vitest), `tests/e2e/radio.spec.ts` and `tests/e2e/radio-timeline.spec.ts` and `tests/e2e/radio-media.spec.ts` (Playwright, desktop and mobile viewport, axe in light and dark; the media spec mocks `GET /api/cv/` with `page.route`, so the seed needs no media).
+
+## API types
+
+The frontend types for the REST API are generated from the backend OpenAPI schema (drf-spectacular) so both sides cannot drift apart silently.
+
+- `frontend/src/api/schema.json`: checked-in schema, written without a running server by `npm run gen:schema` (`manage.py spectacular --format openapi-json`, test settings).
+- `frontend/src/api/generated.d.ts`: types from `openapi-typescript` (devDependency), written by `npm run gen:api`. Do not edit by hand.
+- Drift check: `npm run check:api` regenerates both files and fails on `git diff`. CI runs it in the `e2e` job (uv and Node are available there). After a backend change to serializers or views run `npm run gen:schema && npm run gen:api` and commit both files. Both files are marked `merge=binary` in `.gitattributes`: when two branches change them, git reports a conflict instead of merging the text, and the fix is to regenerate them.
+- Schema hygiene: every `APIView` carries `@extend_schema` (request/response, PDF answers as `application/pdf` binary, query parameters as `OpenApiParameter`), and `ENUM_NAME_OVERRIDES` in `SPECTACULAR_SETTINGS` names the chapter enums (`ChapterKindEnum`, `TimelineKindEnum`, `MediaKindEnum`, `PrecisionEnum`, `VisibilityEnum`). `backend/config/test_openapi_schema.py` runs `spectacular --fail-on-warn`, so new errors or warnings fail the suite. Schema conflicts between branches are resolved by regenerating, not by hand.
+- The hand-written radio types (`radio/types.ts`) stay as they are. `tests/unit/apiTypes.spec.ts` proves at compile time (`vue-tsc`) that they are compatible with the generated `Chapter`, `ChapterMedia` and `ChapterTechnology`: same keys, hand-written assignable to generated, generated values fit the hand-written ones. Known, accepted widenings in the schema: `visibility` also lists `private`, `ChapterMedia.kind` is a plain `string`.
+- The generated files are excluded from Prettier (`frontend/.prettierignore`).
 
 ## i18n
 
@@ -126,8 +169,8 @@ WeasyPrint renders **separate** stylesheets (`backend/templates/exports/cv_desig
 
 Both export endpoints (`/api/cv/pdf/`, `/api/cv/certificates/pdf/`) are staff-only and
 triggered from the admin Dashboard **Exports** card (EN/DE). The card offers variant, design, palette and (full version) a project selection; `GET /api/cv/pdf/options/` (staff-only) lists the palettes and published projects for it. The **Certificates PDF**
-(`CertificatesPdfView`) bundles the documents attached to published Experience/Education
-entries (`Experience.media` / `Education.media`): a full-bleed cover, then a CI header page
+(`CertificatesPdfView`) bundles the documents attached to published work/education chapters
+(`ChapterMedia` role `attachment`; fallback `Experience.media` / `Education.media`): a full-bleed cover, then a CI header page
 per entry (role·company / degree·institution). Image attachments embed inline via `file://`
 paths (`base_url = BASE_DIR`), i.e. converted to a page; WeasyPrint cannot embed external
 PDF pages, so `document` attachments are rendered per-entry as header pages and then the
@@ -142,9 +185,31 @@ real PDF pages are appended right after, with everything concatenated by **`pypd
 | Frontend unit | `vitest` | Stores, composables, API helpers | No coverage gate |
 | End-to-end | `Playwright` + `@axe-core/playwright` | Smoke (home, theme, timeline, 404) + admin write flow + WCAG 2 A/AA accessibility | Serious/critical violations fail the build |
 
-Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///db.e2e.sqlite3` and a frontend on port 3001. `tests/e2e/helpers/global-setup.ts` resets the DB, seeds it via the existing `load_cv_seed` management command, creates a superuser, and writes credentials to `tests/e2e/.auth.json` for the admin spec to read.
+Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///db.e2e.sqlite3` and a frontend on port 3001. `tests/e2e/helpers/global-setup.ts` resets the DB, seeds it via the existing `load_cv_seed` management command, creates a superuser, and writes credentials to `tests/e2e/.auth.json` for the admin spec to read. `adopt_legacy` runs inside migration `0019`, so the e2e DB needs no separate step. `admin-chapters.spec.ts` drives the chapters admin against this backend (create work/hobby/project, edit, filters, visibility badge, client and server field errors, delete with confirmation, axe); it opens the page through the sidebar because a hard load of `/admin/*` redirects to `/login` before `auth.init()` has finished. **Throttle in e2e:** `playwright.config.ts` sets `THROTTLE_ANON_RATE`, `THROTTLE_USER_RATE` and `THROTTLE_LOGIN_RATE` for the e2e backend. `config.settings.base.throttle_rates(debug)` applies them only when `DEBUG` is true; production (`DEBUG` off) ignores them, defaults unchanged (tests in `apps/accounts/tests/test_throttle_rates.py`).
+
+Admin deep links: `router.beforeEach` awaits `auth.init()` before checking `requiresAuth`. The store caches the init promise, so `main.ts` and the guard share one `/me` request. Anonymous visitors are sent to `/login?next=<path>` and return there after login. Covered by `tests/unit/authGuard.spec.ts` and `tests/e2e/admin-deeplink.spec.ts`.
+
+CI: the `e2e` job runs `npm run --if-present test:perf` as its own step after Playwright. The step is skipped silently while the `test:perf` script is not on the branch (PR #96); once it is merged, the step runs and can be made strict by dropping `--if-present`.
+
+Speed: pytest runs in parallel (`pytest-xdist`, `-n auto` in `addopts`; each worker gets its own test database, coverage is combined). Playwright fails a single test after 15 s instead of 30 s. In CI the jobs `backend`, `frontend`, `e2e` and `build` start at the same time; only `deploy` waits for all four.
+
+## Quality gates
+
+Radio performance and accessibility gates (frontend, `npm run test:perf`; not yet part of the CI pipeline):
+
+| Gate | Where | Threshold |
+|---|---|---|
+| Bundle budget of the `/` entry | `frontend/scripts/check-bundle.mjs` (reads `dist/.vite/manifest.json`, `build.manifest` in `vite.config.ts`) | Initial JS + CSS gzip <= 135.6 kB (measured 117.9 kB on 2026-12-07, plus 15 %). Also fails if HomeView, Admin, mermaid, katex, RichText or marked chunks are part of the entry. |
+| axe (WCAG 2 A/AA) | `tests/e2e/radio-a11y-perf.spec.ts` | 0 serious/critical, light and dark, desktop and mobile 390 px |
+| Keyboard | same spec | one h1, one main landmark, every Tab stop has a visible focus ring and is on screen |
+| `prefers-reduced-motion` | same spec | no running CSS animations |
+| CLS and LCP | same spec (PerformanceObserver) | CLS < 0.1, LCP < 2.5 s |
+
+`npm run test:perf` builds, checks the bundle budget, then runs the spec against `vite preview` (port 4173) via `frontend/scripts/playwright.perf.config.ts`. `GET /api/cv/` is mocked with the Radio fixture, so no backend is needed. Measured (2026-12-07, local): CLS 0.026 desktop and 0.095 mobile, LCP about 0.13 to 0.15 s. The spec also runs under the default `npm run test:e2e` (dev server).
 
 ## Security
+
+- Media: `/media/...` is served by `apps/cv/media_access.py`, not by `django.views.static.serve`. Public files (person photo, cover of a public chapter) go without a key; all other files need a signed URL (`?sig=`, only issued by the API when access is granted) or a staff session; the access key in the URL (`?key=`) is no longer accepted. Unknown or forbidden paths answer 404. `media_access.media_url` is the one place that builds file URLs for the API (chapters, experience, education, certificate, project media, photos; key files without access give null or an empty string). New uploads get a random name (`upload_to_random`, `uploads/YYYY/MM/<uuid4><ext>`, migration `0020_media_upload_names`). See `docs/concept/medienschutz.md` section 6.
 
 | Concern | Mitigation |
 |---|---|
@@ -164,3 +229,7 @@ See [deployment.md](deployment.md) for the self-host deployment guide.
 ## Domain model
 
 See [erd.md](erd.md) for the entity-relationship diagram and conventions.
+
+### Chapter model (stage 1)
+
+`Chapter` (kinds work, education, hobby, milestone, project) and `ChapterMedia` are added next to the old tables. Migration `0019_chapter_data` copies `Experience`, `Education`, `TimelineEntry`, `Project` and the hobbies from `apps/exports/cv_extras.toml` into chapters. It is reversible and idempotent (`update_or_create` on `legacy_model` and `legacy_id`). The logic lives in `apps/cv/chapters.py` (`adopt_legacy`, `revert_legacy`) and uses `apps.get_model` only, so it can also be called outside a migration. `GET /api/cv/` returns the field `chapters` (`apps/cv/chapters_api.py`, contract `docs/concept/api-chapters.md`); the other lists stay unchanged. Visibility is decided in one place, `visible_chapters`: `public` always, `key` only with a valid access key, `private` only on `/api/admin/cv/`, unpublished never. Media: `cover` follows the chapter, `attachment` and `gallery` have `url` null without a key. Technologies and media are prefetched (constant query count). There is no separate chapter list endpoint.

@@ -13,6 +13,9 @@
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-person' }">
           {{ $t("admin.nav.person") }}
         </RouterLink>
+        <RouterLink class="admin-nav__link" :to="{ name: 'admin-chapters' }">
+          {{ $t("adminChapters.title") }}
+        </RouterLink>
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-experiences' }">
           {{ $t("nav.experience") }}
         </RouterLink>
@@ -65,9 +68,11 @@
 <script setup lang="ts">
 import { useAuthStore } from "@/stores/auth";
 import { useRouter } from "vue-router";
+import { registerChapterLocales } from "@/views/admin/chapters/registerLocales";
 
 const auth = useAuthStore();
 const router = useRouter();
+registerChapterLocales();
 
 async function handleLogout(): Promise<void> {
   await auth.logout();

@@ -4,7 +4,14 @@ import { useAuthStore } from "@/stores/auth";
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", name: "home", component: () => import("@/views/HomeView.vue") },
+    {
+      path: "/",
+      name: "home",
+      component: () => import("@/radio/views/RadioView.vue"),
+      meta: { layout: "radio" },
+    },
+    { path: "/classic", name: "classic", component: () => import("@/views/HomeView.vue") },
+    { path: "/radio", redirect: "/" },
     {
       path: "/projects/:slug",
       name: "project",
@@ -16,12 +23,18 @@ const router = createRouter({
       name: "login",
       component: () => import("@/views/LoginView.vue"),
     },
+    { path: "/datenschutz", name: "privacy", component: () => import("@/views/PrivacyView.vue") },
     {
       path: "/admin",
       component: () => import("@/views/admin/AdminLayout.vue"),
       meta: { requiresAuth: true },
       children: [
         { path: "", redirect: "/admin/dashboard" },
+        {
+          path: "chapters",
+          name: "admin-chapters",
+          component: () => import("@/views/admin/chapters/AdminChaptersView.vue"),
+        },
         {
           path: "dashboard",
           name: "admin-dashboard",
@@ -102,9 +115,10 @@ const router = createRouter({
   },
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (to.meta.requiresAuth) {
     const auth = useAuthStore();
+    await auth.init();
     if (!auth.isAuthenticated) {
       return { name: "login", query: { next: to.fullPath } };
     }

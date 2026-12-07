@@ -1,0 +1,3 @@
+# Generierte API-Dateien nie textuell mergen: bei Konflikt neu erzeugen (npm run gen:schema && npm run gen:api).
+frontend/src/api/schema.json merge=binary
+frontend/src/api/generated.d.ts merge=binary

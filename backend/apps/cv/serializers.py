@@ -242,6 +242,9 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "photo",
             "photo_funny",
             "active_funny_theme",
+            "pdf_design",
+            "pdf_variant",
+            "pdf_palette",
             "experiences",
             "educations",
             "certificates",
@@ -298,9 +301,32 @@ class PersonWriteSerializer(serializers.ModelSerializer[models.Person]):
             "photo",
             "photo_funny",
             "active_funny_theme",
+            "pdf_design",
+            "pdf_variant",
+            "pdf_palette",
             "order",
             "is_published",
         ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Check the PDF defaults as a whole (partial updates merge with the stored values)."""
+        from apps.exports import cv_design  # lazy: cv_design imports the models
+
+        current = self.instance
+        values = {
+            name: attrs.get(name, getattr(current, name, default))
+            for name, default in (
+                ("pdf_design", "a"),
+                ("pdf_variant", "onepager"),
+                ("pdf_palette", ""),
+            )
+        }
+        errors = cv_design.check_choice(
+            values["pdf_design"], values["pdf_variant"], values["pdf_palette"]
+        )
+        if errors:
+            raise serializers.ValidationError({f"pdf_{k}": v for k, v in errors.items()})
+        return attrs
 
 
 class AccessKeySerializer(serializers.ModelSerializer[models.AccessKey]):

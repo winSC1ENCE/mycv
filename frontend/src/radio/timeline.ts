@@ -84,3 +84,37 @@ export function rovingIndex(key: string, index: number, count: number): number |
       return null;
   }
 }
+
+/** Stations skipped by PageUp / PageDown on the flip clock. */
+export const PAGE_STEP = 5;
+
+/**
+ * Station step for a key on the flip clock: ArrowDown / PageDown go to older
+ * stations (positive), ArrowUp / PageUp to newer ones (negative). `null` for
+ * every other key.
+ */
+export function clockKeyDelta(key: string): number | null {
+  switch (key) {
+    case "ArrowDown":
+      return 1;
+    case "ArrowUp":
+      return -1;
+    case "PageDown":
+      return PAGE_STEP;
+    case "PageUp":
+      return -PAGE_STEP;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Index after moving `delta` stations, clamped to the axis (no wrap-around, so
+ * the end of the show can be reached). Without a selection (`current` < 0) a
+ * forward step starts at the first station. `null` when there is no station.
+ */
+export function stepIndex(current: number, delta: number, count: number): number | null {
+  if (count === 0) return null;
+  const from = current < 0 ? (delta > 0 ? -1 : 0) : current;
+  return Math.min(count - 1, Math.max(0, from + delta));
+}

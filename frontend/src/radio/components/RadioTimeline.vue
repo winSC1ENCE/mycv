@@ -5,8 +5,11 @@ import { storeToRefs } from "pinia";
 import { useLocaleStore } from "@/stores/locale";
 import { chapterShortTitle, chapterTitle, formatChapterRange } from "../chapters";
 import { rovingIndex, type TimelineItem } from "../timeline";
+import { useRadioChaptersStore } from "../stores/chapters";
+import { useWarp } from "../warp";
 import { useRadioTimelineStore } from "../stores/timeline";
 import type { Lane } from "../types";
+import RadioEnd from "./RadioEnd.vue";
 import RadioFlipClock from "./RadioFlipClock.vue";
 import RadioStationPanel from "./RadioStationPanel.vue";
 
@@ -40,8 +43,16 @@ const allRows = computed(() => [...datedRows.value, ...undatedRows.value]);
 // Roving tabindex over all stations: the selected one, else the first, is the tab stop.
 const tabId = computed(() => selected.value?.chapter.id ?? allRows.value[0]?.item.chapter.id ?? -1);
 
+// Flip clock: keys and buttons step the station, holding a button warps. While
+// warping the live region stays quiet; the final station is announced at the end.
+const { warping, start: startWarp, stop: stopWarp } = useWarp(store.step);
+function onHold(delta: number | null): void {
+  if (delta === null) stopWarp();
+  else startWarp(delta);
+}
+
 const announce = computed(() =>
-  selected.value === null
+  selected.value === null || warping.value
     ? ""
     : t("radiotimeline.announce", {
         title: chapterTitle(selected.value.chapter, locale.value),
@@ -63,6 +74,19 @@ function onKeydown(event: KeyboardEvent): void {
   const id = allRows.value[target]?.item.chapter.id;
   if (id === undefined) return;
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-station-id="${id}"]`)?.focus());
+}
+
+const person = computed(() => useRadioChaptersStore().person);
+
+// "Neustart": back to the first station, focus and scroll to it.
+function onRestart(): void {
+  const id = store.restart();
+  if (id === null) return;
+  void nextTick(() => {
+    const el = root.value?.querySelector<HTMLElement>(`[data-station-id="${id}"]`);
+    el?.focus();
+    el?.scrollIntoView?.({ block: "center" });
+  });
 }
 
 function laneLabel(lane: Lane): string {
@@ -97,7 +121,12 @@ defineExpose({ focusHeading });
     </header>
     <p class="radio-timeline__intro">{{ $t("radiotimeline.intro") }}</p>
 
-    <RadioFlipClock :year="year" :label="$t('radiotimeline.clock.label')" />
+    <RadioFlipClock
+      :year="year"
+      :label="$t('radiotimeline.clock.label')"
+      @step="store.step"
+      @hold="onHold"
+    />
 
     <div class="radio-timeline__filter" role="group" :aria-label="$t('radiotimeline.filter.label')">
       <button
@@ -188,6 +217,8 @@ defineExpose({ focusHeading });
         </ul>
       </div>
     </template>
+
+    <RadioEnd v-if="allRows.length > 0" :email="person.email" @restart="onRestart" />
 
     <RadioStationPanel
       v-if="selected"

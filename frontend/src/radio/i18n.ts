@@ -2,6 +2,8 @@ import de from "./locales/de.json";
 import en from "./locales/en.json";
 import shellDe from "./locales/shell.de.json";
 import shellEn from "./locales/shell.en.json";
+import mediaDe from "./locales/media.de.json";
+import mediaEn from "./locales/media.en.json";
 
 /** Minimal shape of `i18n.global` (and of `useI18n()` in global scope). */
 export interface MessageTarget {
@@ -24,4 +26,13 @@ export function registerTimelineMessages(target: MessageTarget): void {
 export function registerShellMessages(target: MessageTarget): void {
   target.mergeLocaleMessage("en", shellEn);
   target.mergeLocaleMessage("de", shellDe);
+}
+
+/**
+ * Register the `radiomedia` namespace (chapter media, end of the show, flip
+ * clock controls). Safe to call repeatedly.
+ */
+export function registerMediaMessages(target: MessageTarget): void {
+  target.mergeLocaleMessage("en", mediaEn);
+  target.mergeLocaleMessage("de", mediaDe);
 }

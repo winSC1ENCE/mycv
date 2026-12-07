@@ -1,0 +1,27 @@
+{
+  "radiomedia": {
+    "media": {
+      "label": "Media for this station",
+      "gallery": "Gallery",
+      "attachments": "Attachments",
+      "unavailable": "Image not available.",
+      "locked": "More media is only visible with an access key.",
+      "attachment": "Attachment {n}",
+      "video": "Video {n}",
+      "opens": "(opens in a new tab)"
+    },
+    "end": {
+      "title": "End of the show",
+      "text": "That was the last station. Thanks for listening.",
+      "contact": "Contact by e-mail",
+      "privacy": "Privacy",
+      "restart": "Restart",
+      "language": "Tip: use the language switch at the top right to change between German and English."
+    },
+    "clock": {
+      "group": "Flip clock, arrow up and down change the station, page up and down skip 5",
+      "prev": "Newer station",
+      "next": "Older station"
+    }
+  }
+}

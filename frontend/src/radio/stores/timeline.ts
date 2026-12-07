@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { LANES } from "../chapters";
-import { buildTimeline, clockYear, filterByLanes } from "../timeline";
+import { buildTimeline, clockYear, filterByLanes, stepIndex } from "../timeline";
 import type { Lane } from "../types";
 import { useRadioChaptersStore } from "./chapters";
 
@@ -27,6 +27,15 @@ export const useRadioTimelineStore = defineStore("radioTimeline", () => {
         (i) => i.chapter.id === selectedId.value,
       ) ?? null,
   );
+  /** All shown stations in axis order (dated, newest first, then undated). */
+  const ordered = computed(() => [...groups.value.dated, ...groups.value.undated]);
+  const orderedIndex = computed(() =>
+    ordered.value.findIndex((i) => i.chapter.id === selectedId.value),
+  );
+  /** True when the selection is the last (oldest) station. */
+  const atEnd = computed(
+    () => ordered.value.length > 0 && orderedIndex.value === ordered.value.length - 1,
+  );
   const year = computed(() => clockYear(selected.value, groups.value.dated));
 
   function toggle(lane: Lane): void {
@@ -39,6 +48,23 @@ export const useRadioTimelineStore = defineStore("radioTimeline", () => {
   }
   function select(id: number | null): void {
     selectedId.value = id;
+  }
+  /**
+   * Move the selection by `delta` stations (clamped, no wrap-around).
+   * Returns false when nothing changed, so a warp can stop at the ends.
+   */
+  function step(delta: number): boolean {
+    const target = stepIndex(orderedIndex.value, delta, ordered.value.length);
+    const id = target === null ? undefined : ordered.value[target]?.chapter.id;
+    if (id === undefined || id === selectedId.value) return false;
+    selectedId.value = id;
+    return true;
+  }
+  /** "Neustart": back to the first (newest) station. Returns its id. */
+  function restart(): number | null {
+    const id = ordered.value[0]?.chapter.id ?? null;
+    selectedId.value = id;
+    return id;
   }
   function openView(): void {
     open.value = true;
@@ -55,7 +81,11 @@ export const useRadioTimelineStore = defineStore("radioTimeline", () => {
     total,
     shown,
     selected,
+    ordered,
+    atEnd,
     year,
+    step,
+    restart,
     toggle,
     showAll,
     select,

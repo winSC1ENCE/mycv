@@ -1,0 +1,27 @@
+{
+  "radiomedia": {
+    "media": {
+      "label": "Medien zur Station",
+      "gallery": "Galerie",
+      "attachments": "Anhaenge",
+      "unavailable": "Bild nicht verfuegbar.",
+      "locked": "Weitere Medien sind nur mit Zugangsschluessel sichtbar.",
+      "attachment": "Anhang {n}",
+      "video": "Video {n}",
+      "opens": "(oeffnet in neuem Tab)"
+    },
+    "end": {
+      "title": "Ende der Sendung",
+      "text": "Das war die letzte Station. Danke fuers Zuhoeren.",
+      "contact": "Kontakt per E-Mail",
+      "privacy": "Datenschutz",
+      "restart": "Neustart",
+      "language": "Tipp: Mit dem Sprachumschalter oben rechts wechselst du zwischen Deutsch und Englisch."
+    },
+    "clock": {
+      "group": "Flip-Uhr, Pfeil hoch und runter wechseln die Station, Bild hoch und runter springen um 5",
+      "prev": "Neuere Station",
+      "next": "Aeltere Station"
+    }
+  }
+}

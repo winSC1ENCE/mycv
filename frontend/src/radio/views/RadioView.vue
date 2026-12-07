@@ -10,7 +10,7 @@ import { useRadioChaptersStore } from "../stores/chapters";
 import { useRadioPlayerStore } from "../stores/player";
 import { useRadioThemeStore } from "../stores/theme";
 import { useRadioTimelineStore } from "../stores/timeline";
-import { registerShellMessages, registerTimelineMessages } from "../i18n";
+import { registerMediaMessages, registerShellMessages, registerTimelineMessages } from "../i18n";
 import RadioDisplay from "../components/RadioDisplay.vue";
 import RadioFooter from "../components/RadioFooter.vue";
 import RadioKeyDialog from "../components/RadioKeyDialog.vue";
@@ -26,6 +26,7 @@ const { t } = i18n;
 // Time travel texts live in radio/locales (namespace radiotimeline), not in src/locales.
 registerTimelineMessages(i18n);
 registerShellMessages(i18n);
+registerMediaMessages(i18n);
 const timeline = useRadioTimelineStore();
 const timelineRef = ref<InstanceType<typeof RadioTimeline> | null>(null);
 const chapterStore = useRadioChaptersStore();

@@ -28,6 +28,7 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   const locked = computed(() => !accessGranted.value);
 
   async function load(): Promise<void> {
+    mediaReloaded = false;
     loading.value = true;
     error.value = null;
     try {
@@ -43,5 +44,43 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
     }
   }
 
-  return { person, accessGranted, source, loading, error, chapters, byLane, lanes, locked, load };
+  // Signed media URLs expire. They live in memory only (never in localStorage).
+  let mediaReloaded = false;
+  let mediaReload: Promise<void> | null = null;
+
+  /**
+   * Reload the chapters once to get fresh signed media URLs after an image
+   * failed to load. Runs silently (no loading state, errors keep the old data).
+   * Concurrent calls share one request; after one reload this is a no-op until
+   * `load()` is called again.
+   */
+  function reloadForMedia(): Promise<void> {
+    if (mediaReload !== null) return mediaReload;
+    if (mediaReloaded) return Promise.resolve();
+    mediaReloaded = true;
+    mediaReload = loadRadioData()
+      .then((data) => {
+        raw.value = data.chapters;
+        accessGranted.value = data.accessGranted;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        mediaReload = null;
+      });
+    return mediaReload;
+  }
+
+  return {
+    person,
+    accessGranted,
+    source,
+    loading,
+    error,
+    chapters,
+    byLane,
+    lanes,
+    locked,
+    load,
+    reloadForMedia,
+  };
 });

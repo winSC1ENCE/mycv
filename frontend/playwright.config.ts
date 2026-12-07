@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: false, // shared DB; admin spec mutates state
   workers: 1,
   retries: process.env.CI ? 1 : 0,
+  // Echte Tests brauchen unter 2 s; ein Haenger soll schnell scheitern statt 30 s zu warten.
+  timeout: 15_000,
   globalSetup: "./tests/e2e/helpers/global-setup.ts",
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

@@ -32,8 +32,8 @@ jobs:
       scripts: lint format:check typecheck test build
 
   # Projektspezifisch: der E2E-Test startet das Django-Backend per uv (siehe frontend/playwright.config.ts).
+  # Laeuft parallel zu den Lint-/Test-Jobs; deploy wartet auf alle.
   e2e:
-    needs: [backend, frontend]
     # Playwright 1.60 unterstuetzt Ubuntu 26.04 (ubuntu-latest) noch nicht.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -74,7 +74,6 @@ jobs:
           retention-days: 7
 
   build:
-    needs: [backend, frontend]
     permissions:
       contents: read
       packages: write
@@ -90,7 +89,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [e2e, build]
+    needs: [backend, frontend, e2e, build]
     permissions:
       contents: read
     uses: winSC1ENCE/ci-workflows/.github/workflows/deploy-ssh.yml@v1

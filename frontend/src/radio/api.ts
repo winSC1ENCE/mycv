@@ -1,21 +1,27 @@
 import { fetchCv } from "@/api/client";
 import type { Cv } from "@/api/types";
-import fixture from "./fixtures/chapters.json";
 import type { Chapter, RadioData, RadioPerson } from "./types";
 
 type CvWithChapters = Cv & { chapters?: Chapter[] };
 
-const fixtureData = fixture as unknown as {
+interface FixtureFile {
   access_granted: boolean;
   person: RadioPerson;
   chapters: Chapter[];
-};
+}
 
-function fixtureResult(): RadioData {
+/**
+ * Development fixture, loaded on demand. The `import.meta.env.PROD` guard is
+ * replaced by a constant at build time, so the fixture never reaches a
+ * production chunk.
+ */
+async function fixtureResult(): Promise<RadioData> {
+  const module = await import("./fixtures/chapters.json");
+  const data = module.default as unknown as FixtureFile;
   return {
-    person: fixtureData.person,
-    chapters: fixtureData.chapters,
-    accessGranted: fixtureData.access_granted,
+    person: data.person,
+    chapters: data.chapters,
+    accessGranted: data.access_granted,
     source: "fixture",
   };
 }
@@ -51,5 +57,5 @@ export async function loadRadioData(): Promise<RadioData> {
   if (import.meta.env.PROD) {
     throw new Error("API response has no chapters");
   }
-  return fixtureResult();
+  return await fixtureResult();
 }

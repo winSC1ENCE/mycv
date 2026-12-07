@@ -2,7 +2,9 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { loadRadioData } from "../api";
 import { activeLanes, filterVisible, groupByLane, sortChapters } from "../chapters";
+import { buildRadioModel } from "../core/mapping";
 import type { Chapter, RadioPerson } from "../types";
+import { useLocaleStore } from "@/stores/locale";
 
 const EMPTY_PERSON: RadioPerson = {
   full_name: "",
@@ -16,6 +18,9 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   const raw = ref<Chapter[]>([]);
   const person = ref<RadioPerson>(EMPTY_PERSON);
   const accessGranted = ref(false);
+  const locale = useLocaleStore();
+  /** Reference date of the axis and durations; set at every load. */
+  const now = ref(new Date());
   const source = ref<"api" | "fixture" | null>(null);
   const loading = ref(false);
   const error = ref<string | null>(null);
@@ -27,8 +32,22 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   /** True when key-only chapters may exist that the visitor cannot see. */
   const locked = computed(() => !accessGranted.value);
 
+  /**
+   * Display model (stations, episodes, axis) in the current language. Key
+   * chapters are missing everywhere without access key; unlocking only changes
+   * this value, so a view that follows the current chapter keeps it.
+   */
+  const model = computed(() =>
+    buildRadioModel(
+      { person: person.value, chapters: raw.value, accessGranted: accessGranted.value },
+      locale.locale,
+      now.value,
+    ),
+  );
+
   async function load(): Promise<void> {
     mediaReloaded = false;
+    now.value = new Date();
     loading.value = true;
     error.value = null;
     try {
@@ -80,6 +99,7 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
     byLane,
     lanes,
     locked,
+    model,
     load,
     reloadForMedia,
   };

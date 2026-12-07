@@ -9,6 +9,7 @@ import { durOf } from "./duration";
 import { durationText, formatDate, monthsBetween, parseIso } from "./format";
 import { DEFAULT_PROFILE, type StaticProfile } from "./profile";
 import { speakList, speakable, stripParens } from "./speakable";
+import type { SeqItem } from "./machine";
 import { msg, type Lang } from "./text";
 import {
   TIME_LANES,
@@ -424,4 +425,14 @@ export function buildRadioModel(
     axis,
     lanes,
   };
+}
+
+/** Sequence of the six stations for the player (show mode). */
+export function stationSeq(stations: readonly StationEntry[]): SeqItem[] {
+  return stations.map((s) => ({ id: s.id, dur: s.dur, year: 0 }));
+}
+
+/** Sequence of episodes for the player (time travel mode). */
+export function episodeSeq(episodes: readonly Episode[]): SeqItem[] {
+  return episodes.map((e) => ({ id: e.id, dur: e.dur, year: e.year }));
 }

@@ -13,9 +13,11 @@ from __future__ import annotations
 from typing import Any
 
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import models
+from .chapters_api import ChapterSerializer, serialize_chapters
 
 
 class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
@@ -217,6 +219,7 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     social_links = SocialLinkSerializer(many=True, read_only=True)
     timeline_entries = TimelineEntrySerializer(many=True, read_only=True)
     skill_categories = serializers.SerializerMethodField()
+    chapters = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Person
@@ -252,7 +255,14 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "social_links",
             "timeline_entries",
             "skill_categories",
+            "chapters",
         ]
+
+    @extend_schema_field(ChapterSerializer(many=True))
+    def get_chapters(self, obj: models.Person) -> list[Any]:
+        return serialize_chapters(
+            obj, self.context, include_private=bool(self.context.get("include_private", False))
+        )
 
     def get_skill_categories(self, _obj: models.Person) -> list[Any]:
         qs = (

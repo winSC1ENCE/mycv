@@ -190,7 +190,8 @@
 .pl .pbody > .cx {
   max-width: 860px;
   width: 100%;
-  margin: auto;
+  /* Anchored at the top (not centred): the title keeps its y position on every station. */
+  margin: 0 auto auto;
 }
 @media (min-width: 820px) {
   .pl .pbody {

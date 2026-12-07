@@ -17,7 +17,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 - `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt in der Bahn des zeitlich naechsten Kapitels.
 - Hobby ohne `start`: Punkt am Bahnende, deterministisch.
 - Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
-- Offen, vor Welle 2 festzulegen: `theme-color`-Meta (POC-Code `#dfe3e9`/`#0b0c0f`, POC-index.html `#f4f6f1`; inkonsistent).
+- Entschieden (Home-Strang): `theme-color` entspricht dem Seitenhintergrund, hell `#f4f6f1`, dunkel `#131717` (POC-Code `#dfe3e9`/`#0b0c0f` und POC-index.html sind untereinander inkonsistent).
 - Offen (niedrig): reduced motion; Annahme RDS statisch (abgeschnitten, kein Scroll), Signal-Jitter aus, Rausch-Burst weiter. Zu bestaetigen durch Nicolas.
 
 ## Vertraege aus Strang 0
@@ -78,6 +78,9 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Ohne Schluessel fehlen `key`-Kapitel (POC: gesperrt sichtbar): Nummerierung, Dauer, Bahnen und "Folge i/n" weichen ohne Schluessel vom POC-Bild ab. Parity-Tests mit Schluessel.
 - A11y-Ergaenzungen: Dialog-Name, `inert` bei offenem Player, Fokus-Rueckgabe, Fokus-Trap.
 - Burst-Timer wird von `level(0)`/`stop` abgebrochen; Burst ist von der Sprache entkoppelt.
+- Home: Schluessel-Button als 24-px-Icon am Ende der Preset-Zeile (in der Tool-Zeile ist auf dem Handy kein Platz), Datenschutz/Classic/Mail in der Fusszeile, Marke ohne Untertitel, `--accent-text`, dunkleres `.pri` und deckende Hero-Untertitel fuer WCAG AA.
+- Zeitreise: Kachel 2 hat immer das Dokument-Verhaeltnis, Hobby-Platzhalter statt der Sperransicht.
+- Integration: Der Player oeffnet erst nach der Nadelfahrt (520 ms) und nachdem sein Chunk geladen ist (erster Pointer-Kontakt); der Home-Zustand folgt dem Player ueber `radioPlayer.lastStation`.
 - Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
 
 ## Baselines und Testharness
@@ -85,4 +88,4 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - `frontend/scripts/poc-shots.mjs` erzeugt aus `design/poc/index.html` (file://) deterministisch (Datum 2026-06-15 per `page.clock.setFixedTime`, geseedetes `Math.random`, Chromium mit `ignoreDefaultArgs: ['--hide-scrollbars']`): 1280x800 und 390x844, hell/dunkel, Home, Player Station 3, nach Weiter, Zeitreise, Filter Hobby, Weiter, Rausch-Frame (WAAPI bei 35 Prozent angehalten, nur 390 hell), Home EN, Breakpoint 899/900. Ergebnis `frontend/tests/e2e/__poc__/*.png` plus `geometry.json`. Aufruf: `node scripts/poc-shots.mjs [index.html] [Ausgabeordner]` aus `frontend/`. Danach `npx prettier --write tests/e2e/__poc__/geometry.json`.
 - Die PNG werden per Median-Cut auf 256 Farben reduziert (Palette-PNG), damit alle Baselines zusammen unter 2 MB bleiben (Stand: ca. 1.1 MB). Es sind Referenzbilder; harte Pruefung ist die Geometrie. Baselines stammen von einer lokalen WSL-Umgebung und muessen fuer die CI-Schriftkonfiguration neu erzeugt werden; der Rausch-Frame wird nicht pixelweise verglichen.
 - `playwright.config.ts`: Projekt `chromium-scrollbars` (nur die beiden Layout-Specs, mit sichtbaren Scrollbars), Projekt `chromium` unveraendert fuer alle anderen Specs (sichtbare Scrollbars wuerden das CLS-Budget der Alt-Seite reissen). `snapshotPathTemplate` verweist auf `__poc__`.
-- `radio-layout-stability.spec.ts` (6 Viewports, hell/dunkel, Schritte aus `helpers/radio-steps.ts`) und `radio-poc-visual.spec.ts` sind `test.fixme`; S6 schaltet sie scharf. Helfer: `helpers/poc-data.ts` (Mock `/api/cv/`), `helpers/geometry.ts` (`measure`, `pageScrollState`, `makeDeterministic`).
+- `radio-layout-stability.spec.ts` (6 Viewports, hell/dunkel, Schritte aus `helpers/radio-steps.ts`) und `radio-poc-visual.spec.ts` laufen scharf (Strang `radio-poc-integrate`). `radio-layout-stability.spec.ts` misst jeden Schritt (Home, Stationen, Zeitreise, Filter, Warp, Scrub, Ende) mit 0 px; `radio-poc-visual.spec.ts` prueft die stabile POC-Geometrie hart und vergleicht die Bilder mit max 1 Prozent. Maskiert (in Soll- und Ist-Bild ausgeschlossen, Helfer `helpers/poc-compare.ts`, weil Playwright nur das Ist-Bild maskiert): `pcap`, `.rest`, `pbody`, `tlbox`; ihre Inhalte pruefen die Geometrie-Specs `radio-player` und `radio-time`. Helfer: `helpers/poc-data.ts` (Mock `/api/cv/`), `helpers/geometry.ts` (`measure`, `pageScrollState`, `makeDeterministic`).

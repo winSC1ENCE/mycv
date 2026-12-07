@@ -1,0 +1,648 @@
+/*
+ * Player overlay (show of the six stations). Ported from the POC
+ * (design/poc/shared/show.css and base.css) with fixed zones: only `.pbody`
+ * flexes, so nothing moves when the station, mode, language or theme changes.
+ * Colours come from the radio tokens (--ink, --bg, --surface, --line, --muted,
+ * --accent, --accent-ink, --shadow, --c-work, --c-school, --c-life); dark mode is a
+ * token change, not a selector here.
+ */
+.pl,
+.pl *,
+.pl *::before,
+.pl *::after {
+  box-sizing: border-box;
+}
+.pl button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.pl :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.pl .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pl {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  color: var(--ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hc, var(--accent)) 13%, var(--bg)) 0,
+    var(--bg) 42%
+  );
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0s 0.36s;
+}
+.pl.open {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0s;
+}
+.pl.drag {
+  transition: none;
+}
+.plw {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- zones ---------- */
+.pl .segs {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  padding: max(10px, env(safe-area-inset-top)) 14px 0;
+}
+.pl .segs i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+.pl .segs i u {
+  position: absolute;
+  inset: 0;
+  width: 0;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.pl[data-mode="time"] .segs,
+.pl[data-mode="time"] .pmini,
+.pl[data-mode="cv"] .fl,
+.pl[data-mode="cv"] .tlbox {
+  display: none;
+}
+.pl[data-mode="time"] .phead {
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+.pl .phead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.pl .iconb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.pl .iconb svg {
+  width: 20px;
+  height: 20px;
+}
+.pl .pmini {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pl .pmini .mfr {
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.pl .pmini .msn {
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl .hright {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.pl .tlbox {
+  flex: none;
+}
+.pl .pbody {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 8px 18px;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+}
+.pl .pbody.scrolls {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* No scrollbar: a classic one would take 15 px of width and shift the content. */
+  scrollbar-width: none;
+}
+.pl .pbody.scrolls::-webkit-scrollbar {
+  display: none;
+}
+.pl .pbody > * {
+  transition:
+    opacity 0.22s ease,
+    filter 0.22s ease,
+    transform 0.22s ease;
+}
+.pl .pbody.out > * {
+  opacity: 0;
+  filter: blur(7px);
+  transform: scale(0.99);
+}
+.pl .pbody > .cx {
+  max-width: 860px;
+  width: 100%;
+  margin: auto;
+}
+@media (min-width: 820px) {
+  .pl .pbody {
+    padding: 12px 36px;
+  }
+}
+/* Caption: always three lines high, longer text is cut with an ellipsis. */
+.pl .pcap {
+  flex: none;
+  margin: 0 14px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  height: calc(3 * 1.35 * 0.86rem + 22px);
+  display: flex;
+  align-items: center;
+  box-shadow: var(--shadow);
+}
+.pl .pcap span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  min-width: 0;
+}
+.pl .prog {
+  flex: none;
+  min-height: 41px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 18px 0;
+  font:
+    700 0.72rem/1.2 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--muted);
+}
+.pl .prog .tm {
+  font-variant-numeric: tabular-nums;
+}
+.pl .pbar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.pl .pbar u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.pl .rest {
+  grid-column: 1 / -1;
+  text-align: center;
+  font:
+    600 0.68rem/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  margin-top: -4px;
+  min-height: 1.2em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl .pctl {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 14px max(14px, env(safe-area-inset-bottom));
+}
+.pl .pctl .iconb {
+  width: 52px;
+  height: 52px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pl .pctl .iconb.big {
+  width: 66px;
+  height: 66px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+.pl .pctl .iconb.big svg {
+  width: 26px;
+  height: 26px;
+}
+/* Fixed width (the wider German word fits): AUTO and MANUAL do not move the buttons. */
+.pl .pctl .tag2 {
+  font:
+    800 0.62rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  width: 6.2em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------- buttons and end screen ---------- */
+.pl .pri {
+  background: var(--c-work);
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-weight: 700;
+}
+.pl .sec {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  color: inherit;
+}
+.pl .end {
+  text-align: center;
+  padding-top: 6vh;
+}
+.pl .end h1 {
+  margin-bottom: 12px;
+}
+.pl .end .row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* ---------- content of the stations ---------- */
+.pl .cx {
+  color: var(--ink);
+  position: relative;
+}
+.pl .cx h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.8rem, 8vw, 2.8rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.pl .cx h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.3rem, 5.4vw, 1.8rem);
+  line-height: 1.1;
+}
+.pl .cx p {
+  margin: 0 0 10px;
+}
+.pl .cx .kick {
+  font:
+    800 0.72rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.pl .cx .lead {
+  font-size: clamp(1.05rem, 4.6vw, 1.3rem);
+  line-height: 1.45;
+}
+.pl .cx .facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.pl .cx .fact {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 10px 8px;
+  background: var(--surface);
+  text-align: center;
+}
+.pl .cx .fact b {
+  display: block;
+  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-work);
+}
+.pl .cx .fact span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.2;
+}
+.pl .cx .now {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.pl .cx .now small {
+  display: block;
+  font:
+    800 0.66rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pl .cx .now b {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  margin: 3px 0 1px;
+}
+.pl .cx .now span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pl .cx .note {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.pl .cx .lvl {
+  margin: 0 0 18px;
+}
+.pl .cx .lvl-h {
+  font:
+    800 0.72rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pl .cx .sk {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 28px;
+  max-width: 560px;
+}
+.pl .cx .sk-r {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pl .cx .sk-r b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 3.8vw, 1.08rem);
+}
+.pl .cx .sk-l {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  width: min(46%, 150px);
+}
+.pl .cx .sk-l i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.pl .cx .sk-l i.on {
+  background: var(--c-work);
+}
+.pl .cx .lvl.l5 .sk-l i.on {
+  background: var(--accent);
+}
+.pl .cx .xl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pl .cx .xrow {
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 9px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.pl .cx .xrow.now {
+  border-color: var(--accent);
+}
+.pl .cx .xr-y b {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pl .cx .xr-y small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+/* the running position keeps the POC look: small bold caps for "today" */
+.pl .cx .xrow.now .xr-y small {
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.pl .cx .xrow.now b {
+  margin: 3px 0 1px;
+}
+.pl .cx .xr-b b {
+  display: block;
+  line-height: 1.2;
+}
+.pl .cx .xr-b span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.pl .cx .xr-b i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+  margin: 6px 0 0;
+  overflow: hidden;
+}
+.pl .cx .xr-b u {
+  display: block;
+  height: 100%;
+  background: var(--c-work);
+  border-radius: 3px;
+}
+.pl .cx .el {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pl .cx .el li {
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.pl .cx .el li > b {
+  font-variant-numeric: tabular-nums;
+  color: var(--c-school);
+  font-size: 0.95rem;
+}
+.pl .cx .el li span {
+  font-weight: 650;
+  line-height: 1.25;
+}
+.pl .cx .lg {
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.pl .cx .lg .cefr {
+  font:
+    900 1.9rem/1 system-ui,
+    sans-serif;
+  color: var(--accent);
+  min-width: 2.2ch;
+  font-variant-numeric: tabular-nums;
+}
+.pl .cx .lg b {
+  display: block;
+}
+.pl .cx .lg .dots {
+  margin-left: auto;
+  color: var(--accent);
+  letter-spacing: 2px;
+  font-size: 0.8rem;
+}
+.pl .cx .lg .dots s {
+  text-decoration: none;
+  opacity: 0.25;
+}
+.pl .cx .ghost {
+  display: block;
+  border: 1px dashed var(--muted);
+  background: none;
+  border-radius: 12px;
+  padding: 12px 16px;
+  min-height: 48px;
+  color: var(--muted);
+  width: 100%;
+  margin-bottom: 8px;
+  text-align: left;
+  text-decoration: none;
+}
+.pl .cx a.ghost {
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  border-style: solid;
+}
+
+@media (min-width: 820px) {
+  .pl .cx .sk-r {
+    padding: 5px 0;
+  }
+  .pl .cx .lvl {
+    margin-bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl,
+  .pl *,
+  .pl *::before,
+  .pl *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}

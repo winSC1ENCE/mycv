@@ -1,3 +1,17 @@
 {
-  "radiotime": {}
+  "radiotime": {
+    "caption": "Time travel podcast · Episode {n}/{total}",
+    "slider": "Time travel: choose an episode",
+    "sliderText": "Episode {n} of {total}: {title}, {year}",
+    "filter": "Show and hide lanes",
+    "undated": "Undated",
+    "kind": {
+      "work": "Work",
+      "education": "Education",
+      "hobby": "Hobby",
+      "milestone": "Milestone",
+      "project": "Project"
+    },
+    "empty": "No episodes available."
+  }
 }

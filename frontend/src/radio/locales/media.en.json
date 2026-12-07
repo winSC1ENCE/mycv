@@ -22,6 +22,14 @@
       "group": "Flip clock, arrow up and down change the station, page up and down skip 5",
       "prev": "Newer station",
       "next": "Older station"
+    },
+    "tile": {
+      "group": "Photos and documents",
+      "photo": "Photo {n}",
+      "reference": "Reference letter",
+      "certificate": "Certificate",
+      "document": "Document",
+      "pdf": "PDF"
     }
   }
 }

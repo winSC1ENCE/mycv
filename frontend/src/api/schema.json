@@ -845,6 +845,25 @@
                 "tags": [
                     "admin"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadmePdfRequestRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadmePdfRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadmePdfRequestRequest"
+                            }
+                        }
+                    }
+                },
                 "security": [
                     {
                         "cookieAuth": []
@@ -852,7 +871,15 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -863,6 +890,26 @@
                 "tags": [
                     "auth"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "security": [
                     {
                         "cookieAuth": []
@@ -871,7 +918,14 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/User"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -888,7 +942,7 @@
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "204": {
                         "description": "No response body"
                     }
                 }
@@ -907,7 +961,14 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/User"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -1423,6 +1484,73 @@
             "get": {
                 "operationId": "cv_certificates_pdf_retrieve",
                 "description": "``GET /api/cv/certificates/pdf/?lang=en|de`` — bundle Experience/Education scans.\n\nOne PDF, staff-only: a cover page, then a CI-styled header per entry with its\ncertificate image embedded inline; PDF attachments are merged in after their header.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "base_url",
+                        "schema": {
+                            "type": "string",
+                            "format": "uri"
+                        },
+                        "description": "Visitor-facing origin used for links."
+                    },
+                    {
+                        "in": "query",
+                        "name": "design",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Design id (a or b)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "inline",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "1 or true: Content-Disposition inline (preview)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "de",
+                                "en"
+                            ]
+                        },
+                        "description": "Document language (default en)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "palette",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Palette id."
+                    },
+                    {
+                        "in": "query",
+                        "name": "projects",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Comma separated project slugs."
+                    },
+                    {
+                        "in": "query",
+                        "name": "variant",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "full",
+                                "onepager"
+                            ]
+                        },
+                        "description": "Variant."
+                    }
+                ],
                 "tags": [
                     "cv"
                 ],
@@ -1433,7 +1561,15 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -1442,6 +1578,28 @@
             "get": {
                 "operationId": "cv_pdf_retrieve",
                 "description": "``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full&projects=`` (staff only).\n\nMissing ``design``, ``variant`` and ``palette`` fall back to the defaults stored on the\nperson; explicit parameters win. ``inline=1`` sends ``Content-Disposition: inline``\n(preview).\n\n``projects`` is an optional comma separated list of project slugs (full variant only); it\nreplaces the ``show_in_pdf`` selection for this export, in the given order.\n\nThe admin SPA supplies ``base_url`` (the visitor-facing origin) since the\nbackend's request Host is the internal proxy.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "inline",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "1 or true: Content-Disposition inline (preview)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "de",
+                                "en"
+                            ]
+                        },
+                        "description": "Document language (default en)."
+                    }
+                ],
                 "tags": [
                     "cv"
                 ],
@@ -1452,7 +1610,15 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -1471,7 +1637,14 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CvPdfOptions"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -3890,7 +4063,7 @@
                         "readOnly": true
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindB3eEnum"
+                        "$ref": "#/components/schemas/ChapterKindEnum"
                     },
                     "subtype": {
                         "type": "string",
@@ -3928,7 +4101,7 @@
                         "description": "Empty only for hobbies."
                     },
                     "start_precision": {
-                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "end": {
                         "type": "string",
@@ -3937,7 +4110,7 @@
                         "description": "Empty = ongoing."
                     },
                     "end_precision": {
-                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "summary": {
                         "type": "string"
@@ -4021,7 +4194,7 @@
                 "description": "Read and write serializer for the admin chapter endpoint.",
                 "properties": {
                     "kind": {
-                        "$ref": "#/components/schemas/KindB3eEnum"
+                        "$ref": "#/components/schemas/ChapterKindEnum"
                     },
                     "subtype": {
                         "type": "string",
@@ -4060,7 +4233,7 @@
                         "description": "Empty only for hobbies."
                     },
                     "start_precision": {
-                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "end": {
                         "type": "string",
@@ -4069,7 +4242,7 @@
                         "description": "Empty = ongoing."
                     },
                     "end_precision": {
-                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "summary": {
                         "type": "string"
@@ -4333,7 +4506,7 @@
                         "readOnly": true
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindB3eEnum"
+                        "$ref": "#/components/schemas/ChapterKindEnum"
                     },
                     "subtype": {
                         "type": "string",
@@ -4371,7 +4544,7 @@
                         "description": "Empty only for hobbies."
                     },
                     "start_precision": {
-                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "end": {
                         "type": "string",
@@ -4380,7 +4553,7 @@
                         "description": "Empty = ongoing."
                     },
                     "end_precision": {
-                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "summary": {
                         "type": "string"
@@ -4435,6 +4608,17 @@
                     "technologies",
                     "title"
                 ]
+            },
+            "ChapterKindEnum": {
+                "enum": [
+                    "work",
+                    "education",
+                    "hobby",
+                    "milestone",
+                    "project"
+                ],
+                "type": "string",
+                "description": "* `work` - Work\n* `education` - Education\n* `hobby` - Hobby\n* `milestone` - Milestone\n* `project` - Project"
             },
             "ChapterMedia": {
                 "type": "object",
@@ -4514,6 +4698,79 @@
                     "name",
                     "slug"
                 ]
+            },
+            "CvPdfOptions": {
+                "type": "object",
+                "properties": {
+                    "palettes": {
+                        "type": "array",
+                        "items": {}
+                    },
+                    "default_palette": {
+                        "type": "string"
+                    },
+                    "person_default": {
+                        "$ref": "#/components/schemas/CvPdfPersonDefault"
+                    },
+                    "projects": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CvPdfProject"
+                        }
+                    }
+                },
+                "required": [
+                    "default_palette",
+                    "palettes",
+                    "person_default",
+                    "projects"
+                ]
+            },
+            "CvPdfPersonDefault": {
+                "type": "object",
+                "properties": {
+                    "design": {
+                        "type": "string"
+                    },
+                    "variant": {
+                        "type": "string"
+                    },
+                    "palette": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "design",
+                    "palette",
+                    "variant"
+                ]
+            },
+            "CvPdfProject": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "show_in_pdf": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name",
+                    "show_in_pdf",
+                    "slug"
+                ]
+            },
+            "DocEnum": {
+                "enum": [
+                    "readme",
+                    "letter"
+                ],
+                "type": "string",
+                "description": "* `readme` - readme\n* `letter` - letter"
             },
             "Education": {
                 "type": "object",
@@ -4721,15 +4978,6 @@
                     "institution",
                     "start_date"
                 ]
-            },
-            "EndPrecisionEnum": {
-                "enum": [
-                    "year",
-                    "month",
-                    "day"
-                ],
-                "type": "string",
-                "description": "* `year` - Year\n* `month` - Month\n* `day` - Day"
             },
             "Experience": {
                 "type": "object",
@@ -4941,35 +5189,31 @@
                     "start_date"
                 ]
             },
-            "Kind2e8Enum": {
+            "LangEnum": {
                 "enum": [
-                    "image",
-                    "document",
-                    "video"
+                    "en",
+                    "de"
                 ],
                 "type": "string",
-                "description": "* `image` - Image\n* `document` - Document\n* `video` - Video"
+                "description": "* `en` - en\n* `de` - de"
             },
-            "KindB3eEnum": {
-                "enum": [
-                    "work",
-                    "education",
-                    "hobby",
-                    "milestone",
-                    "project"
-                ],
-                "type": "string",
-                "description": "* `work` - Work\n* `education` - Education\n* `hobby` - Hobby\n* `milestone` - Milestone\n* `project` - Project"
-            },
-            "KindFc7Enum": {
-                "enum": [
-                    "milestone",
-                    "award",
-                    "transition",
-                    "other"
-                ],
-                "type": "string",
-                "description": "* `milestone` - Milestone\n* `award` - Award\n* `transition` - Transition\n* `other` - Other"
+            "LoginRequest": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "password",
+                    "username"
+                ]
             },
             "MediaAsset": {
                 "type": "object",
@@ -4988,7 +5232,7 @@
                         "maxLength": 255
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/Kind2e8Enum"
+                        "$ref": "#/components/schemas/MediaKindEnum"
                     },
                     "order": {
                         "type": "integer",
@@ -5018,7 +5262,7 @@
                         "maxLength": 255
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/Kind2e8Enum"
+                        "$ref": "#/components/schemas/MediaKindEnum"
                     },
                     "order": {
                         "type": "integer",
@@ -5047,7 +5291,7 @@
                         "maxLength": 255
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/Kind2e8Enum"
+                        "$ref": "#/components/schemas/MediaKindEnum"
                     },
                     "order": {
                         "type": "integer",
@@ -5062,6 +5306,15 @@
                 "required": [
                     "file"
                 ]
+            },
+            "MediaKindEnum": {
+                "enum": [
+                    "image",
+                    "document",
+                    "video"
+                ],
+                "type": "string",
+                "description": "* `image` - Image\n* `document` - Document\n* `video` - Video"
             },
             "PaginatedAccessKeyList": {
                 "type": "object",
@@ -5521,7 +5774,7 @@
                 "description": "Read and write serializer for the admin chapter endpoint.",
                 "properties": {
                     "kind": {
-                        "$ref": "#/components/schemas/KindB3eEnum"
+                        "$ref": "#/components/schemas/ChapterKindEnum"
                     },
                     "subtype": {
                         "type": "string",
@@ -5560,7 +5813,7 @@
                         "description": "Empty only for hobbies."
                     },
                     "start_precision": {
-                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "end": {
                         "type": "string",
@@ -5569,7 +5822,7 @@
                         "description": "Empty = ongoing."
                     },
                     "end_precision": {
-                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                        "$ref": "#/components/schemas/PrecisionEnum"
                     },
                     "summary": {
                         "type": "string"
@@ -5811,7 +6064,7 @@
                         "maxLength": 255
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/Kind2e8Enum"
+                        "$ref": "#/components/schemas/MediaKindEnum"
                     },
                     "order": {
                         "type": "integer",
@@ -6214,7 +6467,7 @@
                         "format": "date"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindFc7Enum"
+                        "$ref": "#/components/schemas/TimelineKindEnum"
                     },
                     "title": {
                         "type": "string",
@@ -6728,6 +6981,15 @@
                 "type": "string",
                 "description": "* `github` - GitHub\n* `linkedin` - LinkedIn\n* `xing` - Xing\n* `email` - Email\n* `website` - Website\n* `other` - Other"
             },
+            "PrecisionEnum": {
+                "enum": [
+                    "year",
+                    "month",
+                    "day"
+                ],
+                "type": "string",
+                "description": "* `year` - Year\n* `month` - Month\n* `day` - Day"
+            },
             "Project": {
                 "type": "object",
                 "properties": {
@@ -7044,6 +7306,39 @@
                     "updated_at",
                     "updated_display"
                 ]
+            },
+            "ReadmePdfRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "lang": {
+                        "$ref": "#/components/schemas/LangEnum"
+                    },
+                    "doc": {
+                        "$ref": "#/components/schemas/DocEnum"
+                    },
+                    "svgs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "base_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "minLength": 1
+                    },
+                    "include_readme": {
+                        "type": "boolean"
+                    },
+                    "readme_svgs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                }
             },
             "ReadmeWrite": {
                 "type": "object",
@@ -7523,15 +7818,6 @@
                     "url"
                 ]
             },
-            "StartPrecisionEnum": {
-                "enum": [
-                    "year",
-                    "month",
-                    "day"
-                ],
-                "type": "string",
-                "description": "* `year` - Year\n* `month` - Month\n* `day` - Day"
-            },
             "Technology": {
                 "type": "object",
                 "properties": {
@@ -7646,7 +7932,7 @@
                         "format": "date"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindFc7Enum"
+                        "$ref": "#/components/schemas/TimelineKindEnum"
                     },
                     "title": {
                         "type": "string",
@@ -7694,7 +7980,7 @@
                         "format": "date"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindFc7Enum"
+                        "$ref": "#/components/schemas/TimelineKindEnum"
                     },
                     "title": {
                         "type": "string",
@@ -7738,7 +8024,7 @@
                         "format": "date"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindFc7Enum"
+                        "$ref": "#/components/schemas/TimelineKindEnum"
                     },
                     "title": {
                         "type": "string",
@@ -7768,6 +8054,48 @@
                 "required": [
                     "date",
                     "title"
+                ]
+            },
+            "TimelineKindEnum": {
+                "enum": [
+                    "milestone",
+                    "award",
+                    "transition",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `milestone` - Milestone\n* `award` - Award\n* `transition` - Transition\n* `other` - Other"
+            },
+            "User": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "username": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true,
+                        "title": "Email address"
+                    },
+                    "is_staff": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "Staff status",
+                        "description": "Designates whether the user can log into this admin site."
+                    }
+                },
+                "required": [
+                    "email",
+                    "id",
+                    "is_staff",
+                    "username"
                 ]
             },
             "VisibilityEnum": {

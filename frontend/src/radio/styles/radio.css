@@ -388,7 +388,23 @@
 }
 .radio-flip__digits {
   display: inline-flex;
+  border-radius: 8px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.radio-flip__digits:focus-visible,
+.radio-flip .radio-btn:focus-visible {
+  outline: 3px solid var(--radio-accent);
+  outline-offset: 3px;
+}
+.radio-flip__digit-row {
+  display: inline-flex;
   gap: 4px;
+}
+.radio-flip .radio-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .radio-flip__digit {
   position: relative;
@@ -567,6 +583,115 @@
   font-size: 0.9rem;
 }
 .radio-footer a {
+  color: var(--radio-ink);
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Chapter media: fixed aspect ratios so late images do not shift the layout. */
+.radio-media {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.radio-media__cover {
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 560px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--radio-ink) 8%, var(--radio-surface));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.radio-media__cover img,
+.radio-media__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.radio-media__gallery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.radio-media__thumb {
+  width: 88px;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--radio-ink) 8%, var(--radio-surface));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.radio-media__missing,
+.radio-media__link {
+  padding: 6px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--radio-muted);
+}
+.radio-media__link {
+  color: var(--radio-ink);
+  text-decoration: underline;
+}
+.radio-media__attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.radio-media__attachments a {
+  color: var(--radio-ink);
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.radio-media__locked {
+  font-size: 0.85rem;
+}
+
+/* End of the show (time travel). */
+.radio-end {
+  background: var(--radio-surface);
+  color: var(--radio-ink);
+  border: 1px dashed var(--radio-line);
+  border-radius: var(--radio-radius);
+  padding: 16px;
+}
+.radio-end h3 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+.radio-end p {
+  margin: 0 0 8px;
+  color: var(--radio-ink);
+}
+.radio-end p.radio-note {
+  color: var(--radio-muted);
+}
+.radio-end__links {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+.radio-end__links a {
   color: var(--radio-ink);
   text-decoration: underline;
   display: inline-flex;

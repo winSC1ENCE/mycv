@@ -5,6 +5,7 @@ import { storeToRefs } from "pinia";
 import { useLocaleStore } from "@/stores/locale";
 import { chapterSummary, chapterTitle, formatChapterRange } from "../chapters";
 import type { Chapter, Lane } from "../types";
+import RadioChapterMedia from "./RadioChapterMedia.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -83,6 +84,7 @@ const rows = computed(() =>
           <span v-if="row.chapter.location">, {{ row.chapter.location }}</span>
         </p>
         <p v-if="row.summary" class="radio-chapter__summary">{{ row.summary }}</p>
+        <RadioChapterMedia :media="row.chapter.media" />
         <ul v-if="row.chapter.technologies.length" class="radio-chapter__tech">
           <li v-for="tech in row.chapter.technologies" :key="tech.slug">{{ tech.name }}</li>
         </ul>

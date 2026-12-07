@@ -188,7 +188,10 @@ for (const [width, height] of VIEWPORTS) {
           const scroll = await pageScrollState(page);
           expect(scroll.docOverflow, `${name}: document scrolls`).toBe(0);
           expect(scroll.scrollbarWidth, `${name}: scrollbar width`).toBe(0);
-          expect(await frame(page, FIXED), `${name}: boxes moved`).toEqual(before);
+          // As in the POC, "MHz" follows the value: it moves one digit for 100,0 and above.
+          const sel = name === "preset" ? FIXED.filter((x) => !x.endsWith(".freq small")) : FIXED;
+          const want = Object.fromEntries(Object.entries(before).filter(([k]) => sel.includes(k)));
+          expect(await frame(page, sel), `${name}: boxes moved`).toEqual(want);
         }
       });
     });

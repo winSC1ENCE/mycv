@@ -75,7 +75,7 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 ## Abweichungen vom POC (bewusst)
 
 - Player-Inhalt (`.cx`) ist oben verankert statt vertikal zentriert (POC: zentriert, Titel springt um bis zu 160 px je nach Inhaltshoehe). Der Titel/Kicker jeder Station und Zeitreise-Stage steht an derselben y-Position (0 px, geprueft in `radio-layout-stability.spec.ts`); ueberlaufender Inhalt scrollt intern (`.scrolls`).
-- Sprachwechsel-Sprung (+20.72 px im POC) entfaellt, Frequenz rechtsbuendig in fester Fuenf-Zeichen-Breite mit MHz direkt daneben, feste Caption-Hoehe, Play-Taste als Grid `1fr auto 1fr` (kein x-Sprung bei AUTO/MANUELL), `scrollbar-gutter: stable both-edges`.
+- Sprachwechsel-Sprung (+20.72 px im POC) entfaellt, Frequenz linksbuendig wie im POC mit MHz direkt daneben (MHz rueckt ab 100,0 eine Ziffer nach rechts, wie im POC), feste Caption-Hoehe, Play-Taste als Grid `1fr auto 1fr` (kein x-Sprung bei AUTO/MANUELL), `scrollbar-gutter: stable both-edges`.
 - Ohne Schluessel fehlen `key`-Kapitel (POC: gesperrt sichtbar): Nummerierung, Dauer, Bahnen und "Folge i/n" weichen ohne Schluessel vom POC-Bild ab. Parity-Tests mit Schluessel.
 - A11y-Ergaenzungen: Dialog-Name, `inert` bei offenem Player, Fokus-Rueckgabe, Fokus-Trap.
 - Burst-Timer wird von `level(0)`/`stop` abgebrochen; Burst ist von der Sprache entkoppelt.

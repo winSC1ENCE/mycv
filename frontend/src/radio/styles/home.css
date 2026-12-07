@@ -166,19 +166,12 @@
   text-shadow: 0 0 14px rgba(125, 255, 217, 0.55);
   flex: none;
 }
-/* Fixed width of five characters ("100,9"), value right-aligned: MHz sits right next to the
-   value as in the POC and neither moves when the value changes. */
-.radio-root .freq .fv {
-  position: relative;
-  display: inline-block;
-  width: calc(5ch - 0.15em);
-  text-align: right;
-}
-/* Ghost digits of the VFD ("88,8") as pseudo content: decoration, not text. */
-.radio-root .freq .fv::before {
+/* Ghost digits of the VFD ("88,8") as pseudo content: decoration, not text. Value and MHz
+   flow as in the POC (show.css .freq .g): left-aligned, MHz directly after the value. */
+.radio-root .freq::before {
   content: "88,8";
   position: absolute;
-  right: 0;
+  left: 0;
   top: 0;
   opacity: 0.07;
   pointer-events: none;

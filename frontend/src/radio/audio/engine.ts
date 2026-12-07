@@ -18,6 +18,8 @@ export interface NoiseEngineOptions {
 export interface NoiseEngine {
   /** Builds the graph once; no-op while muted or without WebAudio. */
   init(): void;
+  /** Resumes a suspended context (call on every user gesture); no-op when running or absent. */
+  resume(): void;
   /** True once the graph exists. */
   readonly ready: boolean;
   /**
@@ -73,6 +75,15 @@ export function createNoiseEngine(options: NoiseEngineOptions): NoiseEngine {
     osc?.frequency.setTargetAtTime(wf, tc, 0.05);
   }
 
+  function resume(): void {
+    if (ctx === null || ctx.state === "running" || ctx.resume === undefined) return;
+    try {
+      ctx.resume().catch(() => undefined);
+    } catch {
+      /* resume is best effort */
+    }
+  }
+
   function init(): void {
     if (ctx !== null || !on) return;
     try {
@@ -117,7 +128,9 @@ export function createNoiseEngine(options: NoiseEngineOptions): NoiseEngine {
       osc = o;
     } catch {
       ctx = null;
+      return;
     }
+    resume();
   }
 
   function level(v: number, bright = 0.5, whistle = 0, whistleFrequency = 600): void {
@@ -147,11 +160,13 @@ export function createNoiseEngine(options: NoiseEngineOptions): NoiseEngine {
     if (!next) clearBurst();
     on = next;
     if (ctx === null || master === null) return;
+    if (next) resume();
     master.gain.setTargetAtTime(next ? MASTER_GAIN : 0, ctx.currentTime, next ? 0.05 : 0.03);
   }
 
   return {
     init,
+    resume,
     get ready() {
       return ctx !== null;
     },

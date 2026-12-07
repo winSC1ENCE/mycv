@@ -57,6 +57,7 @@ async function setup(withKey = true, lang: "de" | "en" = "de", edit?: (c: Chapte
       burst: () => undefined,
       stop: () => undefined,
       setOn: () => undefined,
+      resume: () => undefined,
     } as unknown as NoiseEngine),
   );
   const player = useRadioPlayerStore();

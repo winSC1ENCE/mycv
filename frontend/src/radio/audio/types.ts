@@ -42,5 +42,7 @@ export interface AudioContextLike {
   createOscillator(): OscillatorLike;
   createBuffer(channels: number, length: number, sampleRate: number): AudioBufferLike;
   createBufferSource(): BufferSourceLike;
+  /** "suspended" until a user gesture activates the context (autoplay policy, Safari). */
+  readonly state?: string;
   resume?(): Promise<void>;
 }

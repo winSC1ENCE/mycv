@@ -58,6 +58,7 @@ async function setup(lang: "de" | "en" = "de", provideFx = false): Promise<Harne
       burst: () => undefined,
       stop: () => undefined,
       setOn: () => undefined,
+      resume: () => undefined,
     } as unknown as NoiseEngine),
   );
   const player = useRadioPlayerStore();

@@ -16,7 +16,8 @@ async function loadEngine(): Promise<NoiseEngine> {
 /**
  * Sound switch and noise engine. The engine chunk is loaded by dynamic import;
  * the AudioContext is created only after the first pointerdown or keydown
- * (autoplay policy). Sound defaults to on and is not persisted.
+ * (autoplay policy). Every gesture and every switch-on resumes a suspended
+ * context (Safari, context created outside a gesture), as in the POC. Sound defaults to on and is not persisted.
  */
 export const useRadioSoundStore = defineStore("radioSound", () => {
   const on = ref(true);
@@ -53,18 +54,16 @@ export const useRadioSoundStore = defineStore("radioSound", () => {
     const onGesture = (): void => {
       gesture.value = true;
       ensureContext();
-      stopListening();
+      engine?.resume();
     };
     const stopListening = (): void => {
       target.removeEventListener("pointerdown", onGesture, true);
       target.removeEventListener("keydown", onGesture, true);
       if (disarm === stopListening) disarm = null;
     };
-    if (!gesture.value) {
-      target.addEventListener("pointerdown", onGesture, true);
-      target.addEventListener("keydown", onGesture, true);
-      disarm = stopListening;
-    }
+    target.addEventListener("pointerdown", onGesture, true);
+    target.addEventListener("keydown", onGesture, true);
+    disarm = stopListening;
     return stopListening;
   }
 

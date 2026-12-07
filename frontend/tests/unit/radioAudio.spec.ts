@@ -41,6 +41,13 @@ class FakeContext {
   sampleRate = 1000;
   currentTime = 1.5;
   destination = { kind: "destination" };
+  state = "running";
+  resumed = 0;
+  resume = (): Promise<void> => {
+    this.resumed += 1;
+    this.state = "running";
+    return Promise.resolve();
+  };
   nodes: FakeNode[] = [];
   data = new Float32Array(3000);
   private make(kind: string): FakeNode {
@@ -266,6 +273,72 @@ describe("sound store", () => {
     await Promise.resolve();
     target.dispatchEvent(new Event("keydown"));
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("context resume", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("engine resumes a suspended context on init, setOn(true) and resume", () => {
+    const { ctx, engine } = setup();
+    ctx.state = "suspended";
+    engine.init();
+    expect(ctx.resumed).toBe(1);
+    engine.resume();
+    expect(ctx.resumed).toBe(1);
+    ctx.state = "suspended";
+    engine.setOn(false);
+    expect(ctx.resumed).toBe(1);
+    engine.setOn(true);
+    expect(ctx.resumed).toBe(2);
+    const idle = createNoiseEngine({ createContext: () => null });
+    idle.resume();
+  });
+
+  it("engine tolerates a rejecting, throwing or missing resume", async () => {
+    const reject = new FakeContext();
+    reject.state = "suspended";
+    reject.resume = () => Promise.reject(new Error("x"));
+    const a = createNoiseEngine({ createContext: () => reject as unknown as AudioContextLike });
+    a.init();
+    const thrower = new FakeContext();
+    thrower.state = "suspended";
+    thrower.resume = () => {
+      throw new Error("x");
+    };
+    const b = createNoiseEngine({ createContext: () => thrower as unknown as AudioContextLike });
+    b.init();
+    const none = new FakeContext() as unknown as Record<string, unknown>;
+    none.state = "suspended";
+    delete none.resume;
+    const c = createNoiseEngine({ createContext: () => none as unknown as AudioContextLike });
+    c.init();
+    await Promise.resolve();
+    expect([a.ready, b.ready, c.ready]).toEqual([true, true, true]);
+  });
+
+  it("store resumes on every gesture, also when created outside a gesture", async () => {
+    const ctx = new FakeContext();
+    ctx.state = "suspended";
+    const store = useRadioSoundStore();
+    store.setLoader(() =>
+      Promise.resolve(
+        createNoiseEngine({ createContext: () => ctx as unknown as AudioContextLike }),
+      ),
+    );
+    const target = new EventTarget() as unknown as Window;
+    store.arm(target);
+    await Promise.resolve();
+    await Promise.resolve();
+    target.dispatchEvent(new Event("pointerdown"));
+    expect(ctx.resumed).toBe(1);
+    ctx.state = "suspended";
+    target.dispatchEvent(new Event("keydown"));
+    expect(ctx.resumed).toBe(2);
+    ctx.state = "suspended";
+    store.setOn(false);
+    store.setOn(true);
+    expect(ctx.resumed).toBe(3);
   });
 });
 

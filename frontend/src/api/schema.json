@@ -4869,7 +4869,7 @@
                         "readOnly": true
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/Kind2e8Enum"
+                        "$ref": "#/components/schemas/MediaKindEnum"
                     },
                     "url": {
                         "type": "string",

@@ -1085,7 +1085,7 @@ export interface components {
         /** @description Asset part of a link; ``url`` is signed because the caller is staff. */
         ChapterMediaAsset: {
             readonly id: number;
-            kind?: components["schemas"]["Kind2e8Enum"];
+            kind?: components["schemas"]["MediaKindEnum"];
             /** @description Plain URL for public files, signed URL otherwise (staff access). */
             readonly url: string | null;
             alt_text?: string;

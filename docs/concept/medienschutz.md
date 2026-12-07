@@ -67,7 +67,7 @@ Fuer `cv.bynico.ch` muss in der `.env` des Stacks cvneu gesetzt sein (Werte hier
 
 | Variable | Wert |
 |---|---|
-| `ALLOWED_HOSTS` | `cv.bynico.ch` (ohne Schema; Healthchecks von Caddy/Docker auf localhost: bei Bedarf `127.0.0.1,localhost` ergaenzen, zu pruefen) |
+| `ALLOWED_HOSTS` | `cv.bynico.ch,localhost,127.0.0.1` (ohne Schema; `localhost,127.0.0.1` sind noetig, sonst lehnt Django den Healthcheck ab, siehe infra `server/deploy/README.md`) |
 | `CORS_ALLOWED_ORIGINS` | `https://cv.bynico.ch` (mit Schema, ohne Pfad). Frontend und API laufen unter derselben Origin, CORS ist dann praktisch nicht noetig, schadet aber nicht |
 | `CSRF_TRUSTED_ORIGINS` | `https://cv.bynico.ch` (mit Schema) |
 

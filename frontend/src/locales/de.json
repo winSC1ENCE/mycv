@@ -299,5 +299,67 @@
         "body": "Die Bearbeitung erfolgt nach dem Schweizer Datenschutzgesetz (DSG), soweit zum Betrieb der Seite und zur Darstellung des Lebenslaufs erforderlich (Treu und Glauben, Verhaeltnismaessigkeit)."
       }
     }
+  },
+  "radio": {
+    "title": "CV Radio bynico.ch",
+    "brand": "CV Radio",
+    "freq": "bynico.ch",
+    "hero": {
+      "start": "Sendung starten",
+      "key": "Zugangsschlüssel eingeben"
+    },
+    "display": {
+      "idle": "Station wählen oder Sendung starten",
+      "station": "Station {n} von {total}: {name}",
+      "chapters": "{count} Kapitel",
+      "chaptersOne": "1 Kapitel"
+    },
+    "stations": {
+      "label": "Stationen",
+      "hint": "Mit den Pfeiltasten die Station wechseln"
+    },
+    "lanes": {
+      "work": "Beruf",
+      "education": "Ausbildung",
+      "hobby": "Hobby",
+      "project": "Projekte",
+      "milestone": "Meilensteine"
+    },
+    "player": {
+      "prev": "Vorherige Station",
+      "next": "Nächste Station",
+      "stop": "Zurück zum Start",
+      "manual": "Manueller Modus, kein Audio"
+    },
+    "chapter": {
+      "present": "bis heute",
+      "until": "bis",
+      "at": "bei",
+      "technologies": "Technologien",
+      "code": "Quellcode",
+      "link": "Link"
+    },
+    "tools": {
+      "toLight": "Zum hellen Design wechseln",
+      "toDark": "Zum dunklen Design wechseln",
+      "language": "Sprache wechseln",
+      "key": "Zugangsschlüssel"
+    },
+    "key": {
+      "title": "Zugangsschlüssel",
+      "prompt": "Zugangsschlüssel eingeben, um weitere Kapitel zu sehen.",
+      "label": "Zugangsschlüssel",
+      "submit": "Entsperren",
+      "cancel": "Abbrechen",
+      "wrong": "Dieser Schlüssel ist nicht gültig.",
+      "error": "Der Schlüssel konnte nicht geprüft werden. Später erneut versuchen."
+    },
+    "status": {
+      "loading": "Kapitel werden geladen",
+      "error": "Die Kapitel konnten nicht geladen werden.",
+      "fixture": "Entwicklungsdaten (Fixture)",
+      "empty": "Keine Kapitel vorhanden.",
+      "locked": "Weitere Kapitel gibt es mit Zugangsschlüssel."
+    }
   }
 }

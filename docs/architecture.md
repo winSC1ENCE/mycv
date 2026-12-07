@@ -106,6 +106,18 @@ Two independent stylesheets share a single set of CSS custom properties:
 
 The active theme is applied to `<html data-theme="...">` by `useThemeStore`, persisted to `localStorage`. **Contrast ratio is ≥ 4.5:1 in both themes** — enforced by `@axe-core/playwright` in the E2E suite.
 
+## Radio frontend (CV Radio bynico.ch)
+
+New public start page, for now under `/radio` (lazy route; the old `HomeView` stays at `/`, switching is U4-5). Mode Manuell, no audio: the station text is shown instead of a voice. All code lives in `frontend/src/radio/`.
+
+- Data: `GET /api/cv/` field `chapters` (contract `docs/concept/api-chapters.md`) via the existing client (`api/client.ts`, access key from `?key=` / `localStorage`). Outside production a missing field or failing request falls back to `radio/fixtures/chapters.json`; in production this is an error state.
+- `radio/chapters.ts`: pure logic. Lane mapping (`work`, `education`, `hobby`, `project`, `milestone`), stable sort (`order`, `start` descending, hobbies without `start` last, ongoing first, `id`), date format by precision (`1998`, `03/1998`, `04.03.1998`, `end=null` shows "bis heute" / "present"). `key` chapters are filtered again client-side when `access_granted` is false.
+- Stores (Pinia): `radioChapters` (data, visible chapters, lanes), `radioPlayer` (station select, previous/next with wrap-around), `radioTheme` (light/dark, key `mycv:radio-theme`).
+- Palette: `--radio-*` custom properties scoped to `.radio-root` (Aqua Rosa), dark via `data-radio-theme`; the site-wide `data-theme` is neither read nor changed. The view hides the site header and footer while it is mounted.
+- Accessibility: `aria-live` on the display, roving tabindex with arrow keys on the stations, native modal `<dialog>` for the key, `prefers-reduced-motion` respected, no inner scroll containers.
+- Not yet: Zeitreise Podcast (flip clock, filter), Timeline lines, audio.
+- Tests: `tests/unit/radio*.spec.ts` (vitest), `tests/e2e/radio.spec.ts` (Playwright, desktop and mobile viewport).
+
 ## i18n
 
 - `vue-i18n` provides translated UI strings via `$t("…")`.

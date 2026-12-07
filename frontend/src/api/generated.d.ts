@@ -42,6 +42,44 @@ export interface paths {
         patch: operations["access_keys_partial_update"];
         trace?: never;
     };
+    "/api/admin/chapters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        get: operations["admin_chapters_list"];
+        put?: never;
+        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        post: operations["admin_chapters_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chapters/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        get: operations["admin_chapters_retrieve"];
+        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        put: operations["admin_chapters_update"];
+        post?: never;
+        /** @description Delete a chapter; 409 while media is still attached. */
+        delete: operations["admin_chapters_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        patch: operations["admin_chapters_partial_update"];
+        trace?: never;
+    };
     "/api/admin/cv/": {
         parameters: {
             query?: never;
@@ -814,6 +852,87 @@ export interface components {
          * @enum {string}
          */
         ActiveFunnyThemeEnum: "none" | "dog" | "virus" | "power";
+        /** @description Read and write serializer for the admin chapter endpoint. */
+        AdminChapter: {
+            readonly id: number;
+            kind: components["schemas"]["KindB3eEnum"];
+            /** @description milestone: award, transition, other; project: code, woodwork. */
+            subtype?: string;
+            title: string;
+            title_de?: string;
+            short_title?: string;
+            short_title_de?: string;
+            organisation?: string;
+            location?: string;
+            /**
+             * Format: date
+             * @description Empty only for hobbies.
+             */
+            start?: string | null;
+            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            /**
+             * Format: date
+             * @description Empty = ongoing.
+             */
+            end?: string | null;
+            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            summary?: string;
+            summary_de?: string;
+            details?: string;
+            details_de?: string;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            readonly technologies: components["schemas"]["ChapterTechnology"][];
+            readonly media: components["schemas"]["ChapterMedia"][];
+            /** Format: uri */
+            url?: string;
+            /** Format: uri */
+            repo_url?: string;
+            /** Format: int64 */
+            order?: number;
+            technology_ids?: number[];
+            show_in_pdf?: boolean;
+            is_published?: boolean;
+            readonly legacy_model: string;
+            readonly legacy_id: number | null;
+        };
+        /** @description Read and write serializer for the admin chapter endpoint. */
+        AdminChapterRequest: {
+            kind: components["schemas"]["KindB3eEnum"];
+            /** @description milestone: award, transition, other; project: code, woodwork. */
+            subtype?: string;
+            title: string;
+            title_de?: string;
+            short_title?: string;
+            short_title_de?: string;
+            organisation?: string;
+            location?: string;
+            /**
+             * Format: date
+             * @description Empty only for hobbies.
+             */
+            start?: string | null;
+            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            /**
+             * Format: date
+             * @description Empty = ongoing.
+             */
+            end?: string | null;
+            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            summary?: string;
+            summary_de?: string;
+            details?: string;
+            details_de?: string;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            /** Format: uri */
+            url?: string;
+            /** Format: uri */
+            repo_url?: string;
+            /** Format: int64 */
+            order?: number;
+            technology_ids?: number[];
+            show_in_pdf?: boolean;
+            is_published?: boolean;
+        };
         Certificate: {
             readonly id: number;
             experience?: number | null;
@@ -869,7 +988,7 @@ export interface components {
         /** @description One chapter exactly as frozen in docs/concept/api-chapters.md. */
         Chapter: {
             readonly id: number;
-            kind: components["schemas"]["ChapterKindEnum"];
+            kind: components["schemas"]["KindB3eEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
             title: string;
@@ -904,15 +1023,6 @@ export interface components {
             /** Format: int64 */
             order?: number;
         };
-        /**
-         * @description * `work` - Work
-         *     * `education` - Education
-         *     * `hobby` - Hobby
-         *     * `milestone` - Milestone
-         *     * `project` - Project
-         * @enum {string}
-         */
-        ChapterKindEnum: "work" | "education" | "hobby" | "milestone" | "project";
         /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
         ChapterMedia: {
             readonly id: number;
@@ -921,7 +1031,15 @@ export interface components {
             readonly url: string | null;
             readonly alt_text: string;
         };
+        /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
+        ChapterMediaRequest: {
+            role?: components["schemas"]["RoleEnum"];
+        };
         ChapterTechnology: {
+            slug: string;
+            name: string;
+        };
+        ChapterTechnologyRequest: {
             slug: string;
             name: string;
         };
@@ -1059,6 +1177,15 @@ export interface components {
          */
         Kind2e8Enum: "image" | "document" | "video";
         /**
+         * @description * `work` - Work
+         *     * `education` - Education
+         *     * `hobby` - Hobby
+         *     * `milestone` - Milestone
+         *     * `project` - Project
+         * @enum {string}
+         */
+        KindB3eEnum: "work" | "education" | "hobby" | "milestone" | "project";
+        /**
          * @description * `milestone` - Milestone
          *     * `award` - Award
          *     * `transition` - Transition
@@ -1068,6 +1195,7 @@ export interface components {
         KindFc7Enum: "milestone" | "award" | "transition" | "other";
         MediaAsset: {
             readonly id: number;
+            /** @description Plain URL for public files, signed URL for key files, else ``""``. */
             readonly url: string;
             alt_text?: string;
             kind?: components["schemas"]["Kind2e8Enum"];
@@ -1107,6 +1235,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["AccessKey"][];
+        };
+        PaginatedAdminChapterList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminChapter"][];
         };
         PaginatedCertificateList: {
             /** @example 123 */
@@ -1294,6 +1437,44 @@ export interface components {
             /** Format: date-time */
             expires_at?: string;
             is_active?: boolean;
+        };
+        /** @description Read and write serializer for the admin chapter endpoint. */
+        PatchedAdminChapterRequest: {
+            kind?: components["schemas"]["KindB3eEnum"];
+            /** @description milestone: award, transition, other; project: code, woodwork. */
+            subtype?: string;
+            title?: string;
+            title_de?: string;
+            short_title?: string;
+            short_title_de?: string;
+            organisation?: string;
+            location?: string;
+            /**
+             * Format: date
+             * @description Empty only for hobbies.
+             */
+            start?: string | null;
+            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            /**
+             * Format: date
+             * @description Empty = ongoing.
+             */
+            end?: string | null;
+            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            summary?: string;
+            summary_de?: string;
+            details?: string;
+            details_de?: string;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            /** Format: uri */
+            url?: string;
+            /** Format: uri */
+            repo_url?: string;
+            /** Format: int64 */
+            order?: number;
+            technology_ids?: number[];
+            show_in_pdf?: boolean;
+            is_published?: boolean;
         };
         PatchedCertificateWriteRequest: {
             person?: number | null;
@@ -2158,6 +2339,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessKeyWrite"];
+                };
+            };
+        };
+    };
+    admin_chapters_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `work` - Work
+                 *     * `education` - Education
+                 *     * `hobby` - Hobby
+                 *     * `milestone` - Milestone
+                 *     * `project` - Project
+                 */
+                kind?: "education" | "hobby" | "milestone" | "project" | "work";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /**
+                 * @description * `public` - Public
+                 *     * `key` - Only with access key
+                 *     * `private` - Private (admin only)
+                 */
+                visibility?: "key" | "private" | "public";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminChapterList"];
+                };
+            };
+        };
+    };
+    admin_chapters_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChapterRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminChapterRequest"];
+                "multipart/form-data": components["schemas"]["AdminChapterRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChapter"];
+                };
+            };
+        };
+    };
+    admin_chapters_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this chapter. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChapter"];
+                };
+            };
+        };
+    };
+    admin_chapters_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this chapter. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChapterRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminChapterRequest"];
+                "multipart/form-data": components["schemas"]["AdminChapterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChapter"];
+                };
+            };
+        };
+    };
+    admin_chapters_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this chapter. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_chapters_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this chapter. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminChapterRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminChapterRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAdminChapterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChapter"];
                 };
             };
         };

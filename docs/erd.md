@@ -275,3 +275,11 @@ erDiagram
 2. Sichtbarkeit pro Kapitel (public, key, private). Die Felder der Person (Telefon, Adresse, Zivilstand, Geburtsdatum) bleiben wie heute einzeln geschwaerzt.
 
 Offen ist nur noch die Abnahme des ERD.
+
+### Ist-Stand Kapitelmodell (Stufe 1, Story #35)
+
+Umgesetzt: `Chapter`, `ChapterMedia` und `Certificate.chapter` (Migration 0017), Datenuebernahme (Migration 0018, `apps/cv/chapters.py`), Admin-Registrierung. Noch nicht umgesetzt: `SpokenText`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill`, API und Serializer.
+
+- `Chapter.person` ist Pflicht-FK; `start` ist per Check-Constraint nur bei `kind=hobby` leer.
+- `end` wird beim Speichern nach `end_precision` normalisiert (year: 31.12., month: letzter Tag).
+- Uebernahme: Experience -> work (month), Education -> education (year), TimelineEntry -> milestone (day), Project -> project (key; `code` nur mit `repo_url`, sonst leerer Untertyp; `start` = Anlagedatum, da Projekte kein Datum haben; `Project.media` -> ChapterMedia gallery), Hobbys aus `cv_extras.toml` (start leer).

@@ -180,6 +180,10 @@ real PDF pages are appended right after, with everything concatenated by **`pypd
 
 Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///db.e2e.sqlite3` and a frontend on port 3001. `tests/e2e/helpers/global-setup.ts` resets the DB, seeds it via the existing `load_cv_seed` management command, creates a superuser, and writes credentials to `tests/e2e/.auth.json` for the admin spec to read. `adopt_legacy` runs inside migration `0019`, so the e2e DB needs no separate step. `admin-chapters.spec.ts` drives the chapters admin against this backend (create work/hobby/project, edit, filters, visibility badge, client and server field errors, delete with confirmation, axe); it opens the page through the sidebar because a hard load of `/admin/*` redirects to `/login` before `auth.init()` has finished. **Throttle in e2e:** `playwright.config.ts` sets `THROTTLE_ANON_RATE`, `THROTTLE_USER_RATE` and `THROTTLE_LOGIN_RATE` for the e2e backend. `config.settings.base.throttle_rates(debug)` applies them only when `DEBUG` is true; production (`DEBUG` off) ignores them, defaults unchanged (tests in `apps/accounts/tests/test_throttle_rates.py`).
 
+Admin deep links: `router.beforeEach` awaits `auth.init()` before checking `requiresAuth`. The store caches the init promise, so `main.ts` and the guard share one `/me` request. Anonymous visitors are sent to `/login?next=<path>` and return there after login. Covered by `tests/unit/authGuard.spec.ts` and `tests/e2e/admin-deeplink.spec.ts`.
+
+CI: the `e2e` job runs `npm run --if-present test:perf` as its own step after Playwright. The step is skipped silently while the `test:perf` script is not on the branch (PR #96); once it is merged, the step runs and can be made strict by dropping `--if-present`.
+
 Speed: pytest runs in parallel (`pytest-xdist`, `-n auto` in `addopts`; each worker gets its own test database, coverage is combined). Playwright fails a single test after 15 s instead of 30 s. In CI the jobs `backend`, `frontend`, `e2e` and `build` start at the same time; only `deploy` waits for all four.
 
 ## Quality gates

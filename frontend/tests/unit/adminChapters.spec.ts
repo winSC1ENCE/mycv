@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/api/adminChapters", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   adminChapterApi: api,
+  chapterMediaApi: { list: vi.fn(async () => []) },
 }));
 vi.mock("@/api/admin", () => ({
   technologyApi: { list: vi.fn(async () => ({ results: [{ id: 3, name: "Python" }] })) },

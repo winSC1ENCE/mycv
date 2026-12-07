@@ -70,6 +70,27 @@
       "invalid": "Ungueltiges Datum.",
       "beforeStart": "Ende liegt vor dem Beginn.",
       "url": "Link muss mit http:// oder https:// beginnen."
+    },
+    "media": {
+      "title": "Medien",
+      "saveFirst": "Kapitel zuerst speichern, dann Medien hinzufuegen.",
+      "empty": "Noch keine Medien.",
+      "drop": "Dateien hier ablegen oder auswaehlen",
+      "choose": "Dateien waehlen",
+      "uploading": "Wird hochgeladen...",
+      "role": "Rolle",
+      "roles": {
+        "cover": "Titelbild",
+        "attachment": "Anhang",
+        "gallery": "Galerie"
+      },
+      "altText": "Alternativtext",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "remove": "Entfernen",
+      "confirmRemove": "Dieses Medium vom Kapitel entfernen? Die Datei bleibt erhalten.",
+      "document": "Dokument",
+      "error": "Medienaktion fehlgeschlagen."
     }
   }
 }

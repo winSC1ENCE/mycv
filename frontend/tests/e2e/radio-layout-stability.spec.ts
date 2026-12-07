@@ -55,6 +55,16 @@ async function column(page: Page): Promise<number[] | null> {
   });
 }
 
+/** Top edge of the first content element (kicker or title) relative to the body, null when absent. */
+async function firstTop(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const body = document.querySelector<HTMLElement>(".pl .pbody");
+    const el = document.querySelector(".pl .pbody .cx > :first-child, .pl .pbody > :first-child");
+    if (!body || !el) return null;
+    return el.getBoundingClientRect().y - body.getBoundingClientRect().y + body.scrollTop;
+  });
+}
+
 interface Run {
   scenario: Scenario;
 }
@@ -112,6 +122,7 @@ for (const { scenario } of runs()) {
       for (const [sel, box] of Object.entries(home)) expect(box, `${sel} exists`).not.toBeNull();
       const baseline: Record<string, Boxes> = {};
       let column0: number[] | null = null;
+      const top0: Record<string, number> = {};
 
       /** Check page scroll, then the boxes of the visible layer against their baseline. */
       async function check(name: string): Promise<void> {
@@ -141,6 +152,12 @@ for (const { scenario } of runs()) {
         if (mode === "cv" && col !== null) {
           column0 ??= col;
           expect(col, `${name}: column moved`).toEqual(column0);
+        }
+        // Content is anchored at the top: the first element (kicker/title) never changes its y.
+        const top = await firstTop(page);
+        if (top !== null) {
+          top0[mode] ??= top;
+          expect(top, `${name}: first content element moved (y)`).toBe(top0[mode]);
         }
       }
 

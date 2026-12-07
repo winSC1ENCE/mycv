@@ -74,7 +74,7 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 
 ## Abweichungen vom POC (bewusst)
 
-- Sprachwechsel-Sprung (+20.72 px im POC) entfaellt, Frequenz mit fester ch-Breite, feste Caption-Hoehe, Play-Taste als Grid `1fr auto 1fr` (kein x-Sprung bei AUTO/MANUELL), `scrollbar-gutter: stable both-edges`.
+- Sprachwechsel-Sprung (+20.72 px im POC) entfaellt, Frequenz rechtsbuendig in fester Fuenf-Zeichen-Breite mit MHz direkt daneben, feste Caption-Hoehe, Play-Taste als Grid `1fr auto 1fr` (kein x-Sprung bei AUTO/MANUELL), `scrollbar-gutter: stable both-edges`.
 - Ohne Schluessel fehlen `key`-Kapitel (POC: gesperrt sichtbar): Nummerierung, Dauer, Bahnen und "Folge i/n" weichen ohne Schluessel vom POC-Bild ab. Parity-Tests mit Schluessel.
 - A11y-Ergaenzungen: Dialog-Name, `inert` bei offenem Player, Fokus-Rueckgabe, Fokus-Trap.
 - Burst-Timer wird von `level(0)`/`stop` abgebrochen; Burst ist von der Sprache entkoppelt.

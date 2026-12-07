@@ -129,6 +129,7 @@ html.radio-lock body {
 }
 .radio-root .seg .hb[aria-pressed="true"] {
   background: var(--accent-soft);
+  color: var(--accent-lang);
 }
 
 /* ---------- buttons, dialog, form ---------- */

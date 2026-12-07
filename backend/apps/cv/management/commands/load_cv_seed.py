@@ -1,6 +1,6 @@
 """Idempotently load the curated CV seed JSON into the database.
 
-Usage::
+Usage (also copies the loaded rows into chapters, see apps.cv.chapters)::
 
     python manage.py load_cv_seed
     python manage.py load_cv_seed --path /custom/path/seed.json
@@ -13,10 +13,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+from django.apps import apps as django_apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.cv import models
+from apps.cv import chapters, models
 
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "fixtures" / "seed.json"
 
@@ -42,6 +43,8 @@ class Command(BaseCommand):
         if options["flush"]:
             self._flush()
 
+        # The legacy rows below are recreated with new ids, so drop adopted chapters first.
+        chapters.revert_legacy(django_apps)
         person = self._upsert_person(payload["person"])
         self._upsert_social_links(person, payload.get("social_links", []))
         tech_by_slug = self._upsert_technologies(payload.get("technologies", []))
@@ -51,12 +54,15 @@ class Command(BaseCommand):
         self._upsert_certificates(person, payload.get("certificates", []), exp_by_key, edu_by_key)
         self._upsert_projects(person, payload.get("projects", []), tech_by_slug)
         self._upsert_timeline(person, payload.get("timeline_entries", []))
+        # Seed data only exists after the schema migrations ran, so copy it into chapters here.
+        chapters.adopt_legacy(django_apps)
 
         self.stdout.write(self.style.SUCCESS(f"Seeded CV for {person.full_name}."))
 
     @staticmethod
     def _flush() -> None:
         for model in (
+            models.Chapter,
             models.TimelineEntry,
             models.SocialLink,
             models.Project,

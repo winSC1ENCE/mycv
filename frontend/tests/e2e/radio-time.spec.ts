@@ -32,6 +32,19 @@ const FIXED = [
   ".pl .media .md:nth-child(2)",
 ];
 
+/** Wait for the hand-over (blur out and in) and every finite animation and transition. */
+async function settled(page: Page): Promise<void> {
+  await expect(page.locator(".pl .pbody.out")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /**
  * Boxes of the fixed zones. The media tiles sit below the text on narrow screens, so
  * their y follows the text of the chapter (as in the POC); x, width and height are fixed.
@@ -160,7 +173,8 @@ for (const [prefix, width, height] of [
       ];
       for (const [name, run] of steps) {
         await run();
-        await page.waitForTimeout(520);
+        await page.waitForTimeout(300);
+        await settled(page);
         expect(await snapshot(page), `after ${name}`).toEqual(before);
         await noPageScroll(page);
       }

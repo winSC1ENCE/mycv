@@ -5,6 +5,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", name: "home", component: () => import("@/views/HomeView.vue") },
+    { path: "/radio", name: "radio", component: () => import("@/radio/views/RadioView.vue") },
     {
       path: "/projects/:slug",
       name: "project",

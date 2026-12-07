@@ -254,5 +254,67 @@
         "pastExpiry": "Expiry date must be in the future."
       }
     }
+  },
+  "radio": {
+    "title": "CV Radio bynico.ch",
+    "brand": "CV Radio",
+    "freq": "bynico.ch",
+    "hero": {
+      "start": "Start broadcast",
+      "key": "Enter access key"
+    },
+    "display": {
+      "idle": "Pick a station or start the broadcast",
+      "station": "Station {n} of {total}: {name}",
+      "chapters": "{count} chapters",
+      "chaptersOne": "1 chapter"
+    },
+    "stations": {
+      "label": "Stations",
+      "hint": "Use the arrow keys to change station"
+    },
+    "lanes": {
+      "work": "Work",
+      "education": "Education",
+      "hobby": "Hobby",
+      "project": "Projects",
+      "milestone": "Milestones"
+    },
+    "player": {
+      "prev": "Previous station",
+      "next": "Next station",
+      "stop": "Back to start",
+      "manual": "Manual mode, no audio"
+    },
+    "chapter": {
+      "present": "present",
+      "until": "until",
+      "at": "at",
+      "technologies": "Technologies",
+      "code": "Source code",
+      "link": "Link"
+    },
+    "tools": {
+      "toLight": "Switch to light mode",
+      "toDark": "Switch to dark mode",
+      "language": "Switch language",
+      "key": "Access key"
+    },
+    "key": {
+      "title": "Access key",
+      "prompt": "Enter your access key to see more chapters.",
+      "label": "Access key",
+      "submit": "Unlock",
+      "cancel": "Cancel",
+      "wrong": "This key is not valid.",
+      "error": "The key could not be checked. Try again later."
+    },
+    "status": {
+      "loading": "Loading chapters",
+      "error": "The chapters could not be loaded.",
+      "fixture": "Development data (fixture)",
+      "empty": "No chapters available.",
+      "locked": "More chapters are available with an access key."
+    }
   }
 }

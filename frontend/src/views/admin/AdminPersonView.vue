@@ -23,6 +23,21 @@
         >{{ $t("admin.fields.date_of_birth") }}<input v-model="form.date_of_birth" type="date"
       /></label>
       <label class="entity-form__wide">
+        {{ $t("admin.fields.tagline") }}
+        <input v-model="form.tagline" :maxlength="TAGLINE_MAX_CHARS" />
+        <small class="field-hint"
+          >{{ (form.tagline ?? "").length }} / {{ TAGLINE_MAX_CHARS }} -
+          {{ $t("admin.fields.taglineHint") }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
+        {{ $t("admin.fields.tagline_de") }}
+        <input v-model="form.tagline_de" :maxlength="TAGLINE_MAX_CHARS" />
+        <small class="field-hint"
+          >{{ (form.tagline_de ?? "").length }} / {{ TAGLINE_MAX_CHARS }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
         {{ $t("admin.fields.summary") }}
         <MarkdownField v-model="form.summary" :rows="4" />
       </label>
@@ -98,6 +113,9 @@ import { FUNNY_OPTIONS, packFor } from "@/themes/registry";
 import MarkdownField from "@/components/base/MarkdownField.vue";
 import FileUpload from "@/components/admin/FileUpload.vue";
 
+/** One line of the PDF header; keep in sync with `TAGLINE_MAX_CHARS` in the backend model. */
+const TAGLINE_MAX_CHARS = 70;
+
 const form = ref<Partial<PersonWrite> | null>(null);
 const photoUrls = ref<{ photo: string | null; photo_funny: string | null }>({
   photo: null,
@@ -139,6 +157,8 @@ async function load(): Promise<void> {
       date_of_birth: cv.date_of_birth ?? undefined,
       summary: cv.summary,
       summary_de: cv.summary_de,
+      tagline: cv.tagline ?? "",
+      tagline_de: cv.tagline_de ?? "",
       photo: cv.photo?.id ?? null,
       photo_funny: cv.photo_funny?.id ?? null,
       active_funny_theme: cv.active_funny_theme,

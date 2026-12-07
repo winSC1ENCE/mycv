@@ -49,14 +49,36 @@ LONG = (
 )
 
 
+# Long titles and organisations as they occur in a real CV (anonymised, same lengths).
+REAL_JOBS = [
+    (
+        "Senior Data Engineer - Data-Platform Engineer",
+        "Eidgenoessisches Institut fuer Metrologie METAS",
+    ),
+    ("Senior Data Platform Engineer", "Universitaetsspital Zuerich USZ"),
+    ("Senior Data Engineer", "Bundesamt fuer Zoll und Grenzsicherheit BAZG"),
+    ("Application Developer", "Spital Thun STS AG"),
+    ("Software Engineer", "KPT Krankenkasse"),
+    ("Application Developer", "Spital Thun STS AG"),
+    ("Solution Developer", "CompuGroup Medical CGM"),
+    ("Project Manager - Within a mandate", "ABB Schweiz AG"),
+    ("Development Engineer", "Helveting"),
+    ("Mountain sports advisor - Part-time", "Baechli Bergsport"),
+]
+
+
 def _render(design: str, lang: str, *, jobs: int = 3, schools: int = 1, fit: bool = False) -> Any:
     person = PersonFactory()
     cat = SkillCategoryFactory(slug="backend", name="Backend")
     for level in (1, 3, 5):
         SkillFactory(category=cat, level=level)
     for n in range(jobs):
+        role, company = REAL_JOBS[n % len(REAL_JOBS)]
         ExperienceFactory(
             person=person,
+            role=role,
+            role_de=role,
+            company=company,
             start_date=date(2020 - n, 1, 1),
             end_date=date(2020 - n, 12, 31),
             description=LONG if jobs > 3 else "Kurz.",
@@ -147,6 +169,15 @@ class TestLayoutOk:
         html = '<p style="position:absolute;top:293mm;left:20mm">Unten</p>'
         assert not cv_design.layout_ok(html, self.BASE)
 
+    def test_rejects_a_line_running_under_the_side_column(self) -> None:
+        html = (
+            '<aside style="position:absolute;left:100mm;top:40mm;width:60mm"><p>Seite</p></aside>'
+            '<p style="position:absolute;left:20mm;top:80mm;white-space:nowrap">'
+            + "Sehr lange Zeile der Hauptspalte " * 6
+            + "</p>"
+        )
+        assert not cv_design.layout_ok(html, self.BASE)
+
     def test_rejects_overlapping_text(self) -> None:
         html = (
             '<p style="position:absolute;top:50mm;left:20mm">Eins zwei drei</p>'
@@ -176,3 +207,15 @@ class TestLayoutOk:
         monkeypatch.setattr(cv_design, "layout_ok", lambda html, base_url, font_config=None: False)
         cv_design.fit_onepager(make, "a", colors, today=date(2026, 12, 4), base_url=self.BASE)
         assert sizes == [2, 1, 2, 1, 0, 0]
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_long_entries_stay_left_of_the_side_column(lang: str) -> None:
+    """Title, organisation and period of an entry must not run under the contact card."""
+    doc = _render("a", lang, jobs=10, schools=6, fit=True)
+    aside = next(cv_design._asides(doc.pages[0]._page_box))
+    edge = aside.border_box_x()
+    for box in _text_boxes(doc.pages[0]._page_box):
+        x0, y0, x1, _ = _rect(box)
+        if y0 >= aside.border_box_y() and x0 < edge - 1:
+            assert x1 <= edge, box.text

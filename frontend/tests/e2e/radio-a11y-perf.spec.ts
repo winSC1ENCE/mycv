@@ -1,0 +1,143 @@
+import { test, expect, type Page } from "@playwright/test";
+import { expectA11yClean } from "./helpers/a11y";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// A11y and performance gates for the Radio start page "/".
+// Thresholds (documented in docs/architecture.md, Quality gates):
+//   CLS < 0.1 (Google "good"), LCP < 2.5 s (Google "good").
+// Meaningful against the production build (npm run test:perf, vite preview, port 4173);
+// under the default e2e config (Vite dev server) the same limits apply but are more fragile.
+const CLS_MAX = 0.1;
+const LCP_MAX_MS = 2500;
+const THEME_KEY = "mycv:radio-theme";
+
+const viewports = [
+  { name: "desktop", width: 1280, height: 800 },
+  { name: "mobile", width: 390, height: 844 },
+];
+
+const fixture = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../src/radio/fixtures/chapters.json", import.meta.url)),
+    "utf8",
+  ),
+) as { person: Record<string, unknown>; chapters: unknown[] };
+
+// The production build has no fixture fallback, so GET /api/cv/ is answered with the
+// Radio fixture. Keeps the gate deterministic and independent of a backend.
+async function mockCv(page: Page): Promise<void> {
+  await page.route("**/api/cv/**", (route) =>
+    route.fulfill({
+      json: {
+        ...fixture.person,
+        social_links: [],
+        access_granted: false,
+        chapters: fixture.chapters,
+      },
+    }),
+  );
+}
+
+async function openRadio(page: Page, theme?: "light" | "dark"): Promise<void> {
+  await mockCv(page);
+  if (theme) {
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [THEME_KEY, theme],
+    );
+  }
+  await page.goto("/");
+  await expect(page.getByTestId("radio-root")).toBeVisible();
+}
+
+for (const viewport of viewports) {
+  test.describe(`radio a11y and perf (${viewport.name})`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    for (const theme of ["light", "dark"] as const) {
+      test(`axe is clean in ${theme} theme`, async ({ page }) => {
+        await openRadio(page, theme);
+        await expect(page.getByTestId("radio-root")).toHaveAttribute("data-radio-theme", theme);
+        await expectA11yClean(page);
+      });
+    }
+
+    test("keyboard: landmarks, tab order and visible focus", async ({ page }) => {
+      await openRadio(page);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator("main, [role=main]")).toHaveCount(1);
+
+      const seen: string[] = [];
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press("Tab");
+        const info = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return null;
+          const style = getComputedStyle(el);
+          const outlined = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+          const shadowed = style.boxShadow !== "none";
+          const rect = el.getBoundingClientRect();
+          return {
+            id: el.getAttribute("data-testid") ?? el.className ?? el.tagName,
+            visibleFocus: outlined || shadowed,
+            inViewport: rect.bottom > 0 && rect.right > 0,
+          };
+        });
+        // Focus left the document (wrapped to browser UI): one full pass is done.
+        if (info === null) break;
+        expect(info?.visibleFocus, `focus ring missing on ${info?.id}`).toBe(true);
+        expect(info?.inViewport, `focused element off screen: ${info?.id}`).toBe(true);
+        seen.push(String(info?.id));
+      }
+      // The page offers several distinct, keyboard-reachable controls.
+      expect(new Set(seen).size, `tab stops: ${seen.join(", ")}`).toBeGreaterThan(3);
+    });
+
+    test("prefers-reduced-motion: no running CSS animations", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openRadio(page);
+      await page.getByTestId("radio-start").click();
+      const running = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => a instanceof CSSAnimation && a.playState === "running")
+          .map((a) => (a as CSSAnimation).animationName),
+      );
+      expect(running, `running animations: ${running.join(", ")}`).toEqual([]);
+    });
+
+    test("layout shift and LCP within budget", async ({ page }) => {
+      await mockCv(page);
+      await page.addInitScript(() => {
+        const w = window as unknown as { __cls: number; __lcp: number };
+        w.__cls = 0;
+        w.__lcp = 0;
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as unknown as {
+            value: number;
+            hadRecentInput: boolean;
+          }[]) {
+            if (!e.hadRecentInput) w.__cls += e.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+        new PerformanceObserver((list) => {
+          const last = list.getEntries().at(-1);
+          if (last) w.__lcp = last.startTime;
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+      });
+      await page.goto("/");
+      await expect(page.getByTestId("radio-root")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(500);
+      const { cls, lcp } = await page.evaluate(() => {
+        const w = window as unknown as { __cls: number; __lcp: number };
+        return { cls: w.__cls, lcp: w.__lcp };
+      });
+      console.log(`[perf ${viewport.name}] CLS=${cls.toFixed(4)} LCP=${lcp.toFixed(0)} ms`);
+      expect(cls).toBeLessThan(CLS_MAX);
+      expect(lcp).toBeGreaterThan(0);
+      expect(lcp).toBeLessThan(LCP_MAX_MS);
+    });
+  });
+}

@@ -176,6 +176,20 @@ real PDF pages are appended right after, with everything concatenated by **`pypd
 
 Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///db.e2e.sqlite3` and a frontend on port 3001. `tests/e2e/helpers/global-setup.ts` resets the DB, seeds it via the existing `load_cv_seed` management command, creates a superuser, and writes credentials to `tests/e2e/.auth.json` for the admin spec to read.
 
+## Quality gates
+
+Radio performance and accessibility gates (frontend, `npm run test:perf`; not yet part of the CI pipeline):
+
+| Gate | Where | Threshold |
+|---|---|---|
+| Bundle budget of the `/` entry | `frontend/scripts/check-bundle.mjs` (reads `dist/.vite/manifest.json`, `build.manifest` in `vite.config.ts`) | Initial JS + CSS gzip <= 135.6 kB (measured 117.9 kB on 2026-12-07, plus 15 %). Also fails if HomeView, Admin, mermaid, katex, RichText or marked chunks are part of the entry. |
+| axe (WCAG 2 A/AA) | `tests/e2e/radio-a11y-perf.spec.ts` | 0 serious/critical, light and dark, desktop and mobile 390 px |
+| Keyboard | same spec | one h1, one main landmark, every Tab stop has a visible focus ring and is on screen |
+| `prefers-reduced-motion` | same spec | no running CSS animations |
+| CLS and LCP | same spec (PerformanceObserver) | CLS < 0.1, LCP < 2.5 s |
+
+`npm run test:perf` builds, checks the bundle budget, then runs the spec against `vite preview` (port 4173) via `frontend/scripts/playwright.perf.config.ts`. `GET /api/cv/` is mocked with the Radio fixture, so no backend is needed. Measured (2026-12-07, local): CLS 0.026 desktop and 0.095 mobile, LCP about 0.13 to 0.15 s. The spec also runs under the default `npm run test:e2e` (dev server).
+
 ## Security
 
 - Media: `/media/...` is served by `apps/cv/media_access.py`, not by `django.views.static.serve`. Public files (person photo, cover of a public chapter) go without a key; all other files need a signed URL (`?sig=`, only issued by the API when access is granted) or a staff session; the access key in the URL (`?key=`) is no longer accepted. Unknown or forbidden paths answer 404. `media_access.media_url` is the one place that builds file URLs for the API (chapters, experience, education, certificate, project media, photos; key files without access give null or an empty string). New uploads get a random name (`upload_to_random`, `uploads/YYYY/MM/<uuid4><ext>`, migration `0020_media_upload_names`). See `docs/concept/medienschutz.md` section 6.

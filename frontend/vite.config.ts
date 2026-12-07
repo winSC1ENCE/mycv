@@ -7,6 +7,10 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  build: {
+    // dist/.vite/manifest.json lets scripts/check-bundle.mjs resolve the initial chunks of a route.
+    manifest: true,
+  },
   server: {
     port: 3000,
     host: "0.0.0.0",

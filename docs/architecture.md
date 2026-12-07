@@ -115,8 +115,10 @@ New public start page, for now under `/radio` (lazy route; the old `HomeView` st
 - Stores (Pinia): `radioChapters` (data, visible chapters, lanes), `radioPlayer` (station select, previous/next with wrap-around), `radioTheme` (light/dark, key `mycv:radio-theme`).
 - Palette: `--radio-*` custom properties scoped to `.radio-root` (Aqua Rosa), dark via `data-radio-theme`; the site-wide `data-theme` is neither read nor changed. The view hides the site header and footer while it is mounted.
 - Accessibility: `aria-live` on the display, roving tabindex with arrow keys on the stations, native modal `<dialog>` for the key, `prefers-reduced-motion` respected, no inner scroll containers.
-- Not yet: Zeitreise Podcast (flip clock, filter), Timeline lines, audio.
-- Tests: `tests/unit/radio*.spec.ts` (vitest), `tests/e2e/radio.spec.ts` (Playwright, desktop and mobile viewport).
+- Zeitreise Podcast (second hero button, no audio): `RadioTimeline` shows all visible chapters on one axis (CSS line and lane-coloured dots, newest start first, hobbies without `start` in their own group), kind filter chips (`aria-pressed`), a flip clock (`RadioFlipClock`, year of the selection) and the detail in the existing `RadioStationPanel` (props `nav`, `headingId`, `heading`). Logic in `radio/timeline.ts` (pure), state in the `radioTimeline` store (open, hidden kinds, selection; a selection hidden by filter or key is dropped). Accessibility: roving tabindex with arrow keys, Home and End over the whole axis, `aria-live` announcement of the selection and of the filter count, visible focus, flip animation off under `prefers-reduced-motion`, no inner scroll container, 390 px first.
+- Texts of the time travel live in `radio/locales/{de,en}.json` (namespace `radiotimeline`) and are merged into the global i18n instance by `registerTimelineMessages` (`radio/i18n.ts`, called from `RadioView`); `src/locales/*.json` stay untouched.
+- Not yet: audio, warp/long-press for the flip clock, media placeholders from `ChapterMedia`.
+- Tests: `tests/unit/radio*.spec.ts` (vitest), `tests/e2e/radio.spec.ts` and `tests/e2e/radio-timeline.spec.ts` (Playwright, desktop and mobile viewport, axe in light and dark).
 
 ## i18n
 

@@ -10,12 +10,18 @@ export const useAuthStore = defineStore("auth", () => {
   const isAuthenticated = computed(() => user.value !== null);
   const isAdmin = computed(() => user.value?.is_staff === true);
 
-  async function init(): Promise<void> {
-    try {
-      user.value = await fetchMe();
-    } catch {
-      user.value = null;
-    }
+  let initPromise: Promise<void> | null = null;
+
+  /** Load the session once; concurrent and later callers share the same promise. */
+  function init(): Promise<void> {
+    initPromise ??= (async () => {
+      try {
+        user.value = await fetchMe();
+      } catch {
+        user.value = null;
+      }
+    })();
+    return initPromise;
   }
 
   async function login(username: string, password: string): Promise<void> {

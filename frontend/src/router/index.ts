@@ -115,9 +115,10 @@ const router = createRouter({
   },
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (to.meta.requiresAuth) {
     const auth = useAuthStore();
+    await auth.init();
     if (!auth.isAuthenticated) {
       return { name: "login", query: { next: to.fullPath } };
     }

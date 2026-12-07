@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "test:perf": "npm run build && npm run check:bundle && playwright test -c scripts/playwright.perf.config.ts",
     "test:e2e:install": "playwright install chromium",
     "lint": "eslint --max-warnings 0 \"src/**/*.{ts,vue}\" \"tests/**/*.{ts,vue}\"",
     "format": "prettier --write \"src/**/*.{ts,vue,css,html,json}\"",

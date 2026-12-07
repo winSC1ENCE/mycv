@@ -22,5 +22,5 @@ h2.sec{margin-bottom:1.2mm;font-size:11pt;font-weight:700;color:var(--accent-dee
 .other{font-size:7pt;padding-left:3.2mm}
 aside section>*{flex:none}
 aside .skill{margin-top:.9mm;font-size:7.2pt}
-.tight .job .row{justify-content:flex-start}.tight .job b{white-space:nowrap}
-.tight .job .org.t{flex:1;font-size:7.2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job.t .row{justify-content:flex-start}.job.t b{white-space:nowrap}
+.job.t .org.t{flex:1;font-size:7.2pt;white-space:nowrap}

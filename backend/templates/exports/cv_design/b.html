@@ -1,5 +1,5 @@
 <!doctype html><html lang="{{ d.lang }}"><head><meta charset="utf-8"><title>{{ d.name }}</title><style>{{ css|safe }}</style></head><body>
-<div class="band"><span>{{ d.claims.0 }}</span><span>{{ d.claims.1 }}</span></div>
+<div class="band">{% for c in d.claims %}<span>{{ c }}</span>{% endfor %}</div>
 <section class="mid">
   {% include "exports/cv_design/_photo.html" %}
   <h1>{{ d.name }}</h1><div class="st">{{ d.title }}</div>

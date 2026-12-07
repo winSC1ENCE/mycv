@@ -60,6 +60,15 @@ export interface RadioPerson {
   title_de: string;
   tagline: string;
   tagline_de: string;
+  /** Public contact e-mail (rendered as mailto: link). */
+  email?: string;
+  /** Public profile links from the API (no phone, no address). */
+  links?: RadioLink[];
+}
+
+export interface RadioLink {
+  label: string;
+  url: string;
 }
 
 export interface RadioData {

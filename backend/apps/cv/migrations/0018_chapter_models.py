@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("cv", "0016_person_tagline"),
+        ("cv", "0017_person_pdf_defaults"),
     ]
 
     operations = [

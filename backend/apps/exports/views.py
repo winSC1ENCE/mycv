@@ -60,6 +60,11 @@ def _render_pdf(
     )
 
 
+def _inline(request: Request) -> bool:
+    """Return whether ``inline=1`` asks for the PDF to open in the browser (preview)."""
+    return request.query_params.get("inline") in {"1", "true"}
+
+
 def _read_css(filename: str) -> str:
     """Load a PDF stylesheet: palette tokens first, font directory filled in."""
     css_path = Path(settings.BASE_DIR) / "templates" / "exports" / filename
@@ -93,6 +98,10 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 class CvPdfView(APIView):
     """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full&projects=`` (staff only).
 
+    Missing ``design``, ``variant`` and ``palette`` fall back to the defaults stored on the
+    person; explicit parameters win. ``inline=1`` sends ``Content-Disposition: inline``
+    (preview).
+
     ``projects`` is an optional comma separated list of project slugs (full variant only); it
     replaces the ``show_in_pdf`` selection for this export, in the given order.
 
@@ -120,15 +129,18 @@ class CvPdfView(APIView):
         if person is None:
             raise NotFound("No published CV.")
 
-        design = request.query_params.get("design", cv_design.DEFAULT_DESIGN)
+        variant = request.query_params.get("variant", person.pdf_variant)
+        # The stored design may be b, but the full variant only exists as design a.
+        stored_design = cv_design.DEFAULT_DESIGN if variant == "full" else person.pdf_design
+        design = request.query_params.get("design", stored_design)
         if design not in cv_design.DESIGNS:
             raise ValidationError({"design": f"Must be one of {list(cv_design.DESIGNS)}."})
-        variant = request.query_params.get("variant", cv_design.DEFAULT_VARIANT)
         if variant not in cv_design.VARIANTS:
             raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
         if variant == "full" and design != cv_design.DEFAULT_DESIGN:
             raise ValidationError({"design": "The full variant only exists as design a."})
-        palette = request.query_params.get("palette", cv_design.DEFAULT_PALETTE)
+        stored_palette = person.pdf_palette if person.pdf_palette in cv_design.palettes() else ""
+        palette = request.query_params.get("palette") or stored_palette or cv_design.DEFAULT_PALETTE
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
 
@@ -190,7 +202,8 @@ class CvPdfView(APIView):
         suffix = "_full" if variant == "full" else ""
         filename = f"{person.first_name}_{person.last_name}_CV_{lang.upper()}{suffix}.pdf"
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
-        resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+        disposition = "inline" if _inline(request) else "attachment"
+        resp["Content-Disposition"] = f'{disposition}; filename="{filename}"'
         return resp
 
 
@@ -261,6 +274,11 @@ class CvPdfOptionsView(APIView):
             {
                 "palettes": list(cv_design.palettes()),
                 "default_palette": cv_design.DEFAULT_PALETTE,
+                "person_default": {
+                    "design": person.pdf_design if person else cv_design.DEFAULT_DESIGN,
+                    "variant": person.pdf_variant if person else cv_design.DEFAULT_VARIANT,
+                    "palette": (person.pdf_palette if person else "") or cv_design.DEFAULT_PALETTE,
+                },
                 "projects": [
                     {"slug": pr.slug, "name": pr.name, "show_in_pdf": pr.show_in_pdf}
                     for pr in projects

@@ -1,4 +1,4 @@
-"""Tests for Chapter, ChapterMedia and the legacy takeover (adopt/revert, migration 0018)."""
+"""Tests for Chapter, ChapterMedia and the legacy takeover (adopt/revert, migration 0019)."""
 
 from __future__ import annotations
 
@@ -260,8 +260,8 @@ def at_latest() -> Iterator[None]:
 
 @pytest.mark.django_db(transaction=True)
 def test_migration_forward_backward_forward(at_latest: None) -> None:
-    before = [("cv", "0017_chapter_models")]
-    after = [("cv", "0018_chapter_data")]
+    before = [("cv", "0018_chapter_models")]
+    after = [("cv", "0019_chapter_data")]
     executor = MigrationExecutor(connection)
     executor.migrate(before)
     old = executor.loader.project_state(before).apps

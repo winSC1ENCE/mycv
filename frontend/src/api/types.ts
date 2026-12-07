@@ -196,9 +196,15 @@ export interface PersonWrite {
   photo: number | null;
   photo_funny: number | null;
   active_funny_theme?: string;
+  pdf_design?: PdfDesign;
+  pdf_variant?: PdfVariant;
+  pdf_palette?: string;
   order: number;
   is_published: boolean;
 }
+
+export type PdfDesign = "a" | "b";
+export type PdfVariant = "onepager" | "full";
 
 export interface Cv {
   id: number;
@@ -223,6 +229,10 @@ export interface Cv {
   photo: MediaAsset | null;
   photo_funny: MediaAsset | null;
   active_funny_theme: string;
+  pdf_design: PdfDesign;
+  pdf_variant: PdfVariant;
+  /** Palette name; empty uses the server default. */
+  pdf_palette: string;
   experiences: Experience[];
   educations: Education[];
   certificates: Certificate[];

@@ -14,6 +14,7 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -109,9 +110,34 @@ class Person(Orderable):
         default=FunnyTheme.DOG,
         help_text="Which funny theme (besides Normal) is selectable on the public site.",
     )
+    pdf_design = models.CharField(
+        max_length=1,
+        choices=[("a", "A Radio display"), ("b", "B Template")],
+        default="a",
+        help_text="Default PDF design; an explicit export parameter wins.",
+    )
+    pdf_variant = models.CharField(
+        max_length=10,
+        choices=[("onepager", "One-pager"), ("full", "Full version")],
+        default="onepager",
+        help_text="Default PDF variant; the full version only exists as design a.",
+    )
+    pdf_palette = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Default PDF palette (name from palettes.toml); empty uses the default.",
+    )
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}"
+
+    def clean(self) -> None:
+        """Validate the PDF defaults (design, variant, palette and their combination)."""
+        from apps.exports import cv_design  # lazy: cv_design imports this module
+
+        errors = cv_design.check_choice(self.pdf_design, self.pdf_variant, self.pdf_palette)
+        if errors:
+            raise ValidationError({f"pdf_{k}": v for k, v in errors.items()})
 
     @property
     def full_name(self) -> str:

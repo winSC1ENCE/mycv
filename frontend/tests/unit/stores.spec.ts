@@ -101,6 +101,9 @@ describe("stores", () => {
       photo: null,
       photo_funny: null,
       active_funny_theme: "dog",
+      pdf_design: "a",
+      pdf_variant: "onepager",
+      pdf_palette: "",
       experiences: [
         {
           id: 10,
@@ -233,6 +236,9 @@ describe("stores", () => {
       photo: null,
       photo_funny: null,
       active_funny_theme: "dog",
+      pdf_design: "a",
+      pdf_variant: "onepager",
+      pdf_palette: "",
       experiences: [
         {
           id: 1,

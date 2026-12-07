@@ -18,7 +18,7 @@ def backwards(apps: Any, schema_editor: Any) -> None:
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("cv", "0017_chapter_models"),
+        ("cv", "0018_chapter_models"),
     ]
 
     operations = [

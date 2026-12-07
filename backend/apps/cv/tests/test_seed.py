@@ -146,3 +146,11 @@ def test_load_cv_seed_custom_path(tmp_path: Path) -> None:
     cert = person.certificates.get()
     assert cert.experience is None
     assert cert.education is None
+
+
+@pytest.mark.django_db
+def test_load_cv_seed_adopts_chapters() -> None:
+    call_command("load_cv_seed")
+    call_command("load_cv_seed")
+    assert models.Chapter.objects.filter(kind="work").count() == 6
+    assert models.Chapter.objects.filter(kind="education").count() == 3

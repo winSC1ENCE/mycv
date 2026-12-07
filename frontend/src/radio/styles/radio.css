@@ -677,6 +677,10 @@
 }
 .radio-end p {
   margin: 0 0 8px;
+  color: var(--radio-ink);
+}
+.radio-end p.radio-note {
+  color: var(--radio-muted);
 }
 .radio-end__links {
   list-style: none;

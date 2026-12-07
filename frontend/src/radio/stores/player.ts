@@ -9,7 +9,6 @@ import { initialState, type Mode, type PlayerEvent, type PlayerState } from "../
 import { clamp } from "../core/math";
 import { useReducedMotion } from "../motion";
 import { noopSpeech, type FxPort, type SpeechPort } from "../player/ports";
-import type { Lane } from "../types";
 import { useRadioChaptersStore } from "./chapters";
 import { useRadioSoundStore } from "./sound";
 
@@ -29,10 +28,6 @@ const noop = (): void => undefined;
  * time travel) and exposes its state as refs. All timers live in the controller
  * and are cancelled on `leave` and on dispose. Noise goes through `FxPort`,
  * speech through `SpeechPort` (no-op today).
- *
- * The members `select`, `start`, `next`, `prev`, `stop`, `current`, `index` and
- * `stations` belong to the old manual player and are removed with the old
- * radio components in the integration step.
  */
 export const useRadioPlayerStore = defineStore("radioPlayer", () => {
   const chapters = useRadioChaptersStore();
@@ -207,44 +202,7 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
   );
   onScopeDispose(() => controller?.dispose());
 
-  // ---------------------------------------------- old manual player (legacy)
-  const selected = ref<Lane | null>(null);
-  const stations = computed<Lane[]>(() => chapters.lanes);
-  /** Current lane of the old manual player; null when idle. */
-  const current = computed<Lane | null>(() =>
-    selected.value !== null && stations.value.includes(selected.value) ? selected.value : null,
-  );
-  /** Zero-based index of the current lane of the old manual player, -1 when idle. */
-  const index = computed(() =>
-    current.value === null ? -1 : stations.value.indexOf(current.value),
-  );
-
-  function select(lane: Lane): void {
-    if (stations.value.includes(lane)) selected.value = lane;
-  }
-
-  function start(): void {
-    const first = stations.value[0];
-    if (first !== undefined) selected.value = first;
-  }
-
-  function step(delta: number): void {
-    const n = stations.value.length;
-    if (n === 0) return;
-    const from = index.value === -1 ? (delta > 0 ? -1 : 0) : index.value;
-    const target = stations.value[(((from + delta) % n) + n) % n];
-    if (target !== undefined) selected.value = target;
-  }
-
-  const next = (): void => step(1);
-  const prev = (): void => step(-1);
-
-  function stop(): void {
-    selected.value = null;
-  }
-
   return {
-    // new player
     state,
     shownIndex,
     flipYear,
@@ -275,14 +233,5 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
     showPrev,
     togglePlay,
     restart,
-    // old manual player
-    stations,
-    current,
-    index,
-    select,
-    start,
-    next,
-    prev,
-    stop,
   };
 });

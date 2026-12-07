@@ -8,7 +8,6 @@ vi.mock("@/api/client", () => ({ fetchCv: () => fetchCvMock() }));
 
 import { loadRadioData } from "@/radio/api";
 import { useRadioChaptersStore } from "@/radio/stores/chapters";
-import { useRadioPlayerStore } from "@/radio/stores/player";
 import { RADIO_THEME_KEY, useRadioThemeStore } from "@/radio/stores/theme";
 
 const chapters = fixture.chapters as unknown as Chapter[];
@@ -103,55 +102,6 @@ describe("chapters store", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-  });
-});
-
-describe("player store", () => {
-  async function ready(access = false) {
-    fetchCvMock.mockResolvedValue(cvResponse({ access_granted: access }));
-    await useRadioChaptersStore().load();
-    return useRadioPlayerStore();
-  }
-
-  it("starts idle, starts at the first station and ignores unknown stations", async () => {
-    const player = await ready();
-    expect(player.current).toBeNull();
-    expect(player.index).toBe(-1);
-    player.select("project");
-    expect(player.current).toBeNull();
-    player.start();
-    expect(player.current).toBe("work");
-    expect(player.index).toBe(0);
-  });
-
-  it("steps forward and back with wrap-around", async () => {
-    const player = await ready();
-    expect(player.stations).toEqual(["work", "education", "hobby", "milestone"]);
-    player.prev();
-    expect(player.current).toBe("milestone");
-    player.next();
-    expect(player.current).toBe("work");
-    player.next();
-    expect(player.current).toBe("education");
-    player.stop();
-    expect(player.current).toBeNull();
-    player.next();
-    expect(player.current).toBe("work");
-  });
-
-  it("drops a station that disappears", async () => {
-    const player = await ready(true);
-    player.select("project");
-    expect(player.current).toBe("project");
-    await ready(false);
-    expect(player.current).toBeNull();
-  });
-
-  it("does nothing without stations", () => {
-    const player = useRadioPlayerStore();
-    player.start();
-    player.next();
-    expect(player.current).toBeNull();
   });
 });
 

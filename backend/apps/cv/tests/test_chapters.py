@@ -293,3 +293,106 @@ def test_migration_forward_backward_forward(at_latest: None) -> None:
     executor.migrate(after)
     again = executor.loader.project_state(after).apps
     assert again.get_model("cv", "Chapter").objects.count() == 5
+
+
+@pytest.mark.parametrize(
+    ("title", "taken", "expected"),
+    [
+        ("My Tool", set(), "my-tool"),
+        ("My Tool", {"my-tool"}, "my-tool-2"),
+        ("My Tool", {"my-tool", "my-tool-2"}, "my-tool-3"),
+        ("!!!", set(), "project"),
+        ("x" * 200, set(), "x" * 160),
+        ("x" * 200, {"x" * 160}, "x" * 158 + "-2"),
+    ],
+)
+def test_unique_slug(title: str, taken: set[str], expected: str) -> None:
+    assert chapters.unique_slug(title, taken) == expected
+
+
+def test_save_generates_unique_project_slug_only() -> None:
+    person = factories.PersonFactory()
+    kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1)}
+    a = models.Chapter.objects.create(kind="project", title="Tool", **kw)
+    b = models.Chapter.objects.create(kind="project", title="Tool", **kw)
+    work = models.Chapter.objects.create(kind="work", title="Tool", **kw)
+    assert (a.slug, b.slug, work.slug) == ("tool", "tool-2", "")
+    a.save()
+    assert a.slug == "tool"
+    other = factories.PersonFactory()
+    c = models.Chapter.objects.create(
+        kind="project", title="Tool", person=other, start=dt.date(2024, 1, 1)
+    )
+    assert c.slug == "tool"
+
+
+def test_slug_unique_per_person_when_set() -> None:
+    person = factories.PersonFactory()
+    kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1), "title": "T"}
+    models.Chapter.objects.create(kind="work", **kw)
+    models.Chapter.objects.create(kind="work", **kw)
+    models.Chapter.objects.create(kind="work", slug="s", **kw)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        models.Chapter.objects.create(kind="work", slug="s", **kw)
+
+
+def test_adopt_takes_over_project_slug() -> None:
+    person = factories.PersonFactory()
+    factories.ProjectFactory(person=person, name="Other Name", slug="legacy-slug")
+    chapters.adopt_legacy(global_apps, EXTRAS)
+    assert models.Chapter.objects.get(kind="project").slug == "legacy-slug"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_migration_0021_fills_slugs_and_reverses(at_latest: None) -> None:
+    before = [("cv", "0020_media_upload_names")]
+    after = [("cv", "0021_chapter_slug")]
+    executor = MigrationExecutor(connection)
+    executor.migrate(before)
+    old = executor.loader.project_state(before).apps
+    person = old.get_model("cv", "Person").objects.create(
+        slug="m", first_name="M", last_name="M", title="T", email="m@example.com"
+    )
+    project = old.get_model("cv", "Project").objects.create(
+        person=person, name="Legacy", slug="kept-slug", summary="s", description="d"
+    )
+    chapter_model = old.get_model("cv", "Chapter")
+    base: dict[str, Any] = {"person": person, "kind": "project", "start": dt.date(2024, 1, 1)}
+    chapter_model.objects.create(
+        title="Anything", legacy_model="project", legacy_id=project.pk, **base
+    )
+    chapter_model.objects.create(title="Own Tool", **base)
+    chapter_model.objects.create(title="Own Tool", **base)
+    # Legacy row is gone: falls back to the title.
+    chapter_model.objects.create(title="Orphan", legacy_model="project", legacy_id=9999, **base)
+    # The legacy slug is taken by an earlier chapter: generated from the title.
+    chapter_model.objects.create(
+        title="Same", legacy_model="project", legacy_id=project.pk, order=9, **base
+    )
+    chapter_model.objects.create(title="Job", **{**base, "kind": "work"})
+
+    executor = MigrationExecutor(connection)
+    executor.migrate(after)
+    new = executor.loader.project_state(after).apps.get_model("cv", "Chapter")
+    slugs = dict(new.objects.values_list("title", "slug"))
+    assert slugs["Anything"] == "kept-slug"
+    assert slugs["Orphan"] == "orphan" and slugs["Same"] == "same" and slugs["Job"] == ""
+    own = sorted(new.objects.filter(title="Own Tool").values_list("slug", flat=True))
+    assert own == ["own-tool", "own-tool-2"]
+
+    executor = MigrationExecutor(connection)
+    executor.migrate(before)
+    back = executor.loader.project_state(before).apps.get_model("cv", "Chapter")
+    assert back.objects.count() == 6
+    assert not any(f.name == "slug" for f in back._meta.get_fields())
+
+
+def test_fill_project_slugs_respects_existing_slugs() -> None:
+    person = factories.PersonFactory()
+    kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1), "kind": "project"}
+    models.Chapter.objects.create(title="Tool", **kw)
+    models.Chapter.objects.filter(title="Tool").update(slug="")
+    models.Chapter.objects.create(title="Other", slug="tool", **kw)
+    assert chapters.fill_project_slugs(global_apps) == 1
+    assert models.Chapter.objects.get(title="Tool").slug == "tool-2"
+    assert chapters.fill_project_slugs(global_apps) == 0

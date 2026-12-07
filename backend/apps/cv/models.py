@@ -20,7 +20,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from .chapters import end_for_precision
+from .chapters import end_for_precision, unique_slug
 
 
 def _generate_access_token() -> str:
@@ -454,6 +454,11 @@ class Chapter(Orderable):
         blank=True,
         help_text="milestone: award, transition, other; project: code, woodwork.",
     )
+    slug = models.SlugField(
+        max_length=160,
+        blank=True,
+        help_text="Unique per person. Projects: generated from the title if empty.",
+    )
     title = models.CharField(max_length=160)
     title_de = models.CharField(max_length=160, blank=True)
     short_title = models.CharField(max_length=80, blank=True)
@@ -489,6 +494,11 @@ class Chapter(Orderable):
                 condition=models.Q(start__isnull=False) | models.Q(kind="hobby"),
                 name="chapter_start_required_unless_hobby",
             ),
+            models.UniqueConstraint(
+                fields=["person", "slug"],
+                condition=~models.Q(slug=""),
+                name="chapter_slug_unique_per_person",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -496,6 +506,9 @@ class Chapter(Orderable):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.end = end_for_precision(self.end, self.end_precision)
+        if self.kind == self.Kind.PROJECT and not self.slug:
+            taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)
+            self.slug = unique_slug(self.title, set(taken.values_list("slug", flat=True)))
         super().save(*args, **kwargs)
 
 

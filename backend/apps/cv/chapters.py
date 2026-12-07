@@ -14,6 +14,8 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from django.utils.text import slugify
+
 EXTRAS_PATH = Path(__file__).resolve().parents[1] / "exports" / "cv_extras.toml"
 
 # Visibility by kind, decision 17 in docs/concept/antworten.md.
@@ -44,6 +46,60 @@ def end_for_precision(value: dt.date | None, precision: str) -> dt.date | None:
     if precision == "month":
         return value.replace(day=calendar.monthrange(value.year, value.month)[1])
     return value
+
+
+SLUG_MAX_LENGTH = 160
+
+
+def unique_slug(title: str, taken: set[str]) -> str:
+    """Slug from ``title`` that is not in ``taken`` (``-2``, ``-3`` ... appended).
+
+    Args:
+        title: Text to slugify; an empty result becomes ``project``.
+        taken: Slugs already used by the same person (compared as is).
+
+    Returns:
+        A slug of at most 160 characters that is not in ``taken``.
+    """
+    base = slugify(title)[:SLUG_MAX_LENGTH].strip("-") or "project"
+    candidate = base
+    number = 2
+    while candidate in taken:
+        suffix = f"-{number}"
+        candidate = f"{base[: SLUG_MAX_LENGTH - len(suffix)]}{suffix}"
+        number += 1
+    return candidate
+
+
+def fill_project_slugs(apps: Any) -> int:
+    """Give every project chapter without slug one (data migration 0021, idempotent).
+
+    The slug of the adopted legacy ``Project`` row (``legacy_model="project"``,
+    ``legacy_id``) is taken over; if that row is gone or the slug is taken by
+    another chapter of the person, it is generated from the title.
+
+    Args:
+        apps: Model registry offering ``get_model``.
+
+    Returns:
+        Number of chapters that received a slug.
+    """
+    chapter_model = apps.get_model("cv", "Chapter")
+    legacy = dict(apps.get_model("cv", "Project").objects.values_list("pk", "slug"))
+    taken: dict[int, set[str]] = {}
+    for person_id, slug in chapter_model.objects.exclude(slug="").values_list("person_id", "slug"):
+        taken.setdefault(person_id, set()).add(slug)
+    filled = 0
+    pending = chapter_model.objects.filter(kind="project", slug="").order_by("order", "id")
+    for chapter in pending:
+        used = taken.setdefault(chapter.person_id, set())
+        wanted = legacy.get(chapter.legacy_id) if chapter.legacy_model == "project" else None
+        slug = wanted if wanted and wanted not in used else unique_slug(chapter.title, used)
+        chapter.slug = slug
+        chapter.save(update_fields=["slug"])
+        used.add(slug)
+        filled += 1
+    return filled
 
 
 def load_extras(path: Path | None = None) -> dict[str, Any]:
@@ -184,14 +240,17 @@ def adopt_legacy(apps: Any, extras: dict[str, Any] | None = None) -> dict[str, i
         )
         counts["timeline"] += 1
 
+    has_slug = any(f.name == "slug" for f in apps.get_model("cv", "Chapter")._meta.get_fields())
     for project in apps.get_model("cv", "Project").objects.all():
         # Projects carry no dates; the creation date anchors them on the timeline.
+        slug_fields = {"slug": project.slug} if has_slug else {}
         chapter = _upsert(
             apps,
             "project",
             project.pk,
             person_id=project.person_id,
             kind="project",
+            **slug_fields,
             subtype="code" if project.repo_url else "",
             title=project.name,
             title_de=project.name_de,

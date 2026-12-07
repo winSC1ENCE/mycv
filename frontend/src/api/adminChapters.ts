@@ -49,6 +49,16 @@ export interface ChapterFilter {
 /** 400 field errors: {field: [message]}. */
 export type FieldErrors = Record<string, string[]>;
 
+export type ChapterMediaRole = "cover" | "attachment" | "gallery";
+
+/** One media link of a chapter (admin: ``media.url`` is signed). */
+export interface ChapterMediaLink {
+  id: number;
+  role: ChapterMediaRole;
+  order: number;
+  media: { id: number; kind: "image" | "document" | "video"; url: string | null; alt_text: string };
+}
+
 const BASE = "/admin/chapters";
 
 export const adminChapterApi = {
@@ -73,6 +83,40 @@ export const adminChapterApi = {
   },
   async destroy(id: number): Promise<void> {
     await http.delete(`${BASE}/${id}/`);
+  },
+};
+
+export const chapterMediaApi = {
+  async list(chapterId: number): Promise<ChapterMediaLink[]> {
+    const { data } = await http.get<ChapterMediaLink[]>(`${BASE}/${chapterId}/media/`);
+    return data;
+  },
+  /** Upload a new file and link it; ``http`` sets the multipart boundary itself. */
+  async upload(
+    chapterId: number,
+    file: File,
+    opts: { role?: ChapterMediaRole; altText?: string } = {},
+  ): Promise<ChapterMediaLink> {
+    const form = new FormData();
+    form.append("file", file);
+    if (opts.role) form.append("role", opts.role);
+    if (opts.altText) form.append("alt_text", opts.altText);
+    const { data } = await http.post<ChapterMediaLink>(`${BASE}/${chapterId}/media/`, form, {
+      timeout: 60_000,
+    });
+    return data;
+  },
+  async update(
+    chapterId: number,
+    id: number,
+    patch: { role?: ChapterMediaRole; order?: number; alt_text?: string },
+  ): Promise<ChapterMediaLink> {
+    const { data } = await http.patch<ChapterMediaLink>(`${BASE}/${chapterId}/media/${id}/`, patch);
+    return data;
+  },
+  /** Removes only the link; the asset stays. */
+  async remove(chapterId: number, id: number): Promise<void> {
+    await http.delete(`${BASE}/${chapterId}/media/${id}/`);
   },
 };
 

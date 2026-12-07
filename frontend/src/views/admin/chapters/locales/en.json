@@ -70,6 +70,27 @@
       "invalid": "Invalid date.",
       "beforeStart": "End is before start.",
       "url": "Link must start with http:// or https://."
+    },
+    "media": {
+      "title": "Media",
+      "saveFirst": "Save the chapter first, then add media.",
+      "empty": "No media yet.",
+      "drop": "Drop files here or choose files",
+      "choose": "Choose files",
+      "uploading": "Uploading...",
+      "role": "Role",
+      "roles": {
+        "cover": "Cover",
+        "attachment": "Attachment",
+        "gallery": "Gallery"
+      },
+      "altText": "Alt text",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove",
+      "confirmRemove": "Remove this media from the chapter? The file itself is kept.",
+      "document": "Document",
+      "error": "Media action failed."
     }
   }
 }

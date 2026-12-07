@@ -145,6 +145,8 @@
       </div>
     </details>
 
+    <ChapterMediaSection :chapter-id="draft.id" />
+
     <p
       v-if="serverMsg('_') || serverMsg('non_field_errors') || serverMsg('detail')"
       class="form-error"
@@ -166,6 +168,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { FieldErrors } from "@/api/adminChapters";
 import ChapterDateField from "./ChapterDateField.vue";
+import ChapterMediaSection from "./ChapterMediaSection.vue";
 import { KINDS, SUBTYPES, validateDraft, type ChapterDraft } from "./chapterForm";
 
 const VISIBILITIES = ["public", "key", "private"];

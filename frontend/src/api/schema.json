@@ -3897,6 +3897,12 @@
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
                     },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
                     "title": {
                         "type": "string",
                         "maxLength": 160
@@ -4027,6 +4033,12 @@
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",
@@ -4339,6 +4351,12 @@
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",
@@ -5527,6 +5545,12 @@
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",

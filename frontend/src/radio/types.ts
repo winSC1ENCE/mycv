@@ -26,6 +26,8 @@ export interface Chapter {
   kind: ChapterKind;
   /** `award`, `transition`, `other` (milestone), `code`, `woodwork` (project), else empty. */
   subtype: string;
+  /** Unique per person for `project` chapters, empty for all other kinds. */
+  slug: string;
   title: string;
   title_de: string;
   short_title: string;

@@ -858,6 +858,8 @@ export interface components {
             kind: components["schemas"]["KindB3eEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
+            /** @description Unique per person. Projects: generated from the title if empty. */
+            slug?: string;
             title: string;
             title_de?: string;
             short_title?: string;
@@ -900,6 +902,8 @@ export interface components {
             kind: components["schemas"]["KindB3eEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
+            /** @description Unique per person. Projects: generated from the title if empty. */
+            slug?: string;
             title: string;
             title_de?: string;
             short_title?: string;
@@ -991,6 +995,8 @@ export interface components {
             kind: components["schemas"]["KindB3eEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
+            /** @description Unique per person. Projects: generated from the title if empty. */
+            slug?: string;
             title: string;
             title_de?: string;
             short_title?: string;
@@ -1443,6 +1449,8 @@ export interface components {
             kind?: components["schemas"]["KindB3eEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
+            /** @description Unique per person. Projects: generated from the title if empty. */
+            slug?: string;
             title?: string;
             title_de?: string;
             short_title?: string;

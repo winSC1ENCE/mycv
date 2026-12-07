@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import io
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +13,7 @@ from django.core.files.base import ContentFile
 from pypdf import PdfReader
 from rest_framework.test import APIClient
 
+from apps.cv import models
 from apps.cv.models import MediaAsset
 from apps.cv.tests.factories import (
     CertificateFactory,
@@ -272,3 +275,39 @@ class TestDesignParams:
         self, admin_client: APIClient, _populated_person
     ) -> None:
         assert admin_client.get("/api/cv/pdf/?design=b&variant=full").status_code == 400
+
+
+class TestChapterProjects:
+    """Migrated person: slugs come from ``Chapter.slug``, legacy ``Project`` is not read."""
+
+    def _chapters(self, person: Any) -> None:
+        kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1)}
+        models.Chapter.objects.create(kind="work", title="Job", **kw)
+        models.Chapter.objects.create(
+            kind="project", title="Tool", slug="tool-x", show_in_pdf=True, order=0, **kw
+        )
+        models.Chapter.objects.create(kind="project", title="Second", order=1, **kw)
+        models.Chapter.objects.create(
+            kind="project", title="Hidden", visibility="private", order=2, **kw
+        )
+        models.Chapter.objects.create(
+            kind="project", title="Off", is_published=False, order=3, **kw
+        )
+        ProjectFactory(person=person, slug="legacy-only", name="Legacy")
+
+    def test_options_list_chapter_slugs(self, admin_client: APIClient, _populated_person) -> None:
+        self._chapters(_populated_person)
+        projects = admin_client.get("/api/cv/pdf/options/").json()["projects"]
+        assert projects == [
+            {"slug": "tool-x", "name": "Tool", "show_in_pdf": True},
+            {"slug": "second", "name": "Second", "show_in_pdf": False},
+        ]
+
+    def test_projects_param_uses_chapter_slugs(
+        self, admin_client: APIClient, _populated_person
+    ) -> None:
+        self._chapters(_populated_person)
+        assert admin_client.get("/api/cv/pdf/?variant=full&projects=tool-x").status_code == 200
+        for slug in ("legacy-only", "hidden", "off"):
+            resp = admin_client.get(f"/api/cv/pdf/?variant=full&projects={slug}")
+            assert resp.status_code == 400

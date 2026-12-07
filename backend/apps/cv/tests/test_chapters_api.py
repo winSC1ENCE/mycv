@@ -128,7 +128,7 @@ def test_fields_precision_and_null(person: models.Person) -> None:
     assert hobby["technologies"] == [{"slug": "python", "name": "Python"}]
     assert data[1]["id"] == work.pk and data[1]["end"] is None
     assert set(hobby) == {
-        "id", "kind", "subtype", "title", "title_de", "short_title", "short_title_de",
+        "id", "kind", "subtype", "slug", "title", "title_de", "short_title", "short_title_de",
         "organisation", "location", "start", "start_precision", "end", "end_precision",
         "summary", "summary_de", "details", "details_de", "visibility", "technologies",
         "media", "url", "repo_url", "order",
@@ -187,3 +187,10 @@ def test_schema_has_chapters(db: None) -> None:
     resp = APIClient().get("/api/schema/", {"format": "json"})
     assert resp.status_code == 200
     assert "Chapter" in resp.content.decode()
+
+
+def test_slug_is_delivered_for_projects(person: models.Person) -> None:
+    chapter(person, "My Tool", kind="project", start=dt.date(2024, 1, 1), visibility="public")
+    chapter(person, "Job", order=1)
+    data = get()["chapters"]
+    assert [c["slug"] for c in data] == ["my-tool", ""]

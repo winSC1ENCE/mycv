@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
+import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
 import { getStoredAccessKey, storeAccessKey } from "@/api/client";
 import { usePageMeta } from "@/composables/usePageMeta";
@@ -9,9 +10,11 @@ import { useRadioChaptersStore } from "../stores/chapters";
 import { useRadioPlayerStore } from "../stores/player";
 import { useRadioThemeStore } from "../stores/theme";
 import { useRadioTimelineStore } from "../stores/timeline";
-import { registerTimelineMessages } from "../i18n";
+import { registerShellMessages, registerTimelineMessages } from "../i18n";
 import RadioDisplay from "../components/RadioDisplay.vue";
+import RadioFooter from "../components/RadioFooter.vue";
 import RadioKeyDialog from "../components/RadioKeyDialog.vue";
+import RadioNotice from "../components/RadioNotice.vue";
 import RadioStationPanel from "../components/RadioStationPanel.vue";
 import RadioStations from "../components/RadioStations.vue";
 import RadioTimeline from "../components/RadioTimeline.vue";
@@ -22,6 +25,7 @@ const i18n = useI18n();
 const { t } = i18n;
 // Time travel texts live in radio/locales (namespace radiotimeline), not in src/locales.
 registerTimelineMessages(i18n);
+registerShellMessages(i18n);
 const timeline = useRadioTimelineStore();
 const timelineRef = ref<InstanceType<typeof RadioTimeline> | null>(null);
 const chapterStore = useRadioChaptersStore();
@@ -72,6 +76,9 @@ usePageMeta({
     [person.value.full_name, title.value, tagline.value].filter(Boolean).join(" - "),
 });
 
+// Document language follows the radio language (the locale store also sets it).
+useHead({ htmlAttrs: { lang: () => locale.value } });
+
 async function submitKey(key: string): Promise<void> {
   keyBusy.value = true;
   keyError.value = "";
@@ -116,6 +123,8 @@ onMounted(() => {
         <span class="radio-bar__brand">{{ $t("radio.title") }}</span>
         <RadioTools :key-active="accessGranted" @key="openKey" />
       </header>
+
+      <RadioNotice />
 
       <p v-if="loading && lanes.length === 0" class="radio-note" role="status">
         {{ $t("radio.status.loading") }}
@@ -192,6 +201,8 @@ onMounted(() => {
         </p>
         <p class="radio-note radio-note--small">{{ $t("radio.player.manual") }}</p>
       </template>
+
+      <RadioFooter :email="person.email" :links="person.links" />
     </div>
 
     <RadioKeyDialog

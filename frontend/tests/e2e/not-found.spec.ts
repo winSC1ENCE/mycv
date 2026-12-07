@@ -10,5 +10,5 @@ test("404 page has back-to-home link", async ({ page }) => {
   await page.goto("/garbage");
   await page.getByRole("link", { name: /home/i }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.locator(".hero__title")).toBeVisible();
+  await expect(page.getByTestId("radio-root")).toBeVisible();
 });

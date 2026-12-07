@@ -35,6 +35,10 @@ export async function loadRadioData(): Promise<RadioData> {
           title_de: cv.title_de,
           tagline: cv.tagline,
           tagline_de: cv.tagline_de,
+          email: cv.email ?? "",
+          links: (cv.social_links ?? [])
+            .filter((l) => l.is_published !== false && /^https?:\/\//i.test(l.url))
+            .map((l) => ({ label: l.label || l.platform, url: l.url })),
         },
         chapters: cv.chapters,
         accessGranted: cv.access_granted,

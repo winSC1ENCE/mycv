@@ -1,0 +1,16 @@
+{
+  "radioshell": {
+    "notice": {
+      "invalid": "Dieser Zugangsschlüssel ist ungültig oder abgelaufen. Es werden nur öffentliche Kapitel gezeigt.",
+      "valid": "Zugangsschlüssel akzeptiert. Weitere Kapitel werden gezeigt.",
+      "close": "Hinweis schliessen"
+    },
+    "footer": {
+      "label": "Informationen zur Seite",
+      "privacy": "Datenschutz",
+      "classic": "Klassische Seite",
+      "contact": "Kontakt",
+      "email": "E-Mail"
+    }
+  }
+}

@@ -1,10 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { expectA11yClean } from "./helpers/a11y";
 
-// Radio time travel (Zeitreise Podcast) on /radio. Without chapters from the backend
+// Radio time travel (Zeitreise Podcast) on /. Without chapters from the backend
 // the dev build uses the fixture; assertions avoid fixed counts so both sources work.
 async function openTimeline(page: Page): Promise<void> {
-  await page.goto("/radio");
+  await page.goto("/");
   await page.getByTestId("radio-hero-timeline").click();
   await expect(page.getByTestId("radio-timeline")).toBeVisible();
 }

@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createI18n } from "vue-i18n";
 import { createHead } from "@unhead/vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 import en from "@/locales/en.json";
 import de from "@/locales/de.json";
 import fixture from "@/radio/fixtures/chapters.json";
@@ -17,6 +18,7 @@ vi.mock("@/api/client", () => ({
 
 import RadioView from "@/radio/views/RadioView.vue";
 import { useLocaleStore } from "@/stores/locale";
+import { accessKeyStatus } from "@/composables/useAccessKey";
 
 function cv(granted: boolean): Record<string, unknown> {
   return {
@@ -35,8 +37,17 @@ function mountView() {
     fallbackLocale: "en",
     messages: { en, de },
   });
+  const stub = { template: "<div />" };
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/", name: "home", component: stub },
+      { path: "/classic", name: "classic", component: stub },
+      { path: "/datenschutz", name: "privacy", component: stub },
+    ],
+  });
   const wrapper = mount(RadioView, {
-    global: { plugins: [pinia, i18n, createHead()] },
+    global: { plugins: [pinia, i18n, createHead(), router] },
     attachTo: document.body,
   });
   return { wrapper, i18n };
@@ -48,6 +59,7 @@ beforeEach(() => {
   fetchCvMock.mockReset();
   storeKeyMock.mockReset();
   fetchCvMock.mockResolvedValue(cv(false));
+  accessKeyStatus.value = "none";
 });
 
 describe("RadioView", () => {
@@ -196,6 +208,56 @@ describe("RadioView", () => {
     await flushPromises();
     expect(wrapper.text()).toContain("No chapters available");
     expect(wrapper.get('[data-testid="radio-start"]').attributes("disabled")).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it("shows a dismissible notice for an invalid key, in DE and EN", async () => {
+    accessKeyStatus.value = "invalid";
+    const { wrapper } = mountView();
+    await flushPromises();
+    const notice = wrapper.get('[data-testid="radio-key-notice"]');
+    expect(notice.attributes("role")).toBe("status");
+    expect(notice.text()).toContain("invalid or has expired");
+    await wrapper.get('[data-testid="radio-lang"]').trigger("click");
+    expect(wrapper.get('[data-testid="radio-key-notice"]').text()).toContain("abgelaufen");
+    await wrapper.get('[data-testid="radio-key-notice-close"]').trigger("click");
+    expect(wrapper.find('[data-testid="radio-key-notice"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("shows no notice without a key and a positive one for a valid key", async () => {
+    const first = mountView();
+    await flushPromises();
+    expect(first.wrapper.find('[data-testid="radio-key-notice"]').exists()).toBe(false);
+    accessKeyStatus.value = "valid";
+    await flushPromises();
+    expect(first.wrapper.get('[data-testid="radio-key-notice"]').text()).toContain("accepted");
+    first.wrapper.unmount();
+  });
+
+  it("footer links to privacy and classic site, mail only as mailto", async () => {
+    fetchCvMock.mockResolvedValue({
+      ...cv(false),
+      email: "a@example.org",
+      phone: "000",
+      address: "street",
+      social_links: [
+        { id: 1, platform: "x", label: "Profile", url: "https://example.org/p", order: 1 },
+        { id: 2, platform: "y", label: "Bad", url: "javascript:alert(1)", order: 2 },
+      ],
+    });
+    const { wrapper } = mountView();
+    await flushPromises();
+    const footer = wrapper.get('[data-testid="radio-footer"]');
+    expect(footer.get('[data-testid="radio-privacy"]').attributes("href")).toBe("/datenschutz");
+    expect(footer.get('[data-testid="radio-classic"]').attributes("href")).toBe("/classic");
+    expect(footer.get('[data-testid="radio-mail"]').attributes("href")).toBe(
+      "mailto:a@example.org",
+    );
+    expect(footer.text()).toContain("Profile");
+    expect(footer.text()).not.toContain("Bad");
+    expect(footer.text()).not.toContain("000");
+    expect(footer.text()).not.toContain("street");
     wrapper.unmount();
   });
 });

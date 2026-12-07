@@ -38,12 +38,6 @@
   --radio-hobby: #eeb3aa;
 }
 
-/* The radio replaces the site chrome while it is on screen. */
-body:has(.radio-root) > #app > .header,
-body:has(.radio-root) > #app > .footer {
-  display: none;
-}
-
 .radio-root *,
 .radio-root *::before,
 .radio-root *::after {
@@ -543,4 +537,39 @@ body:has(.radio-root) > #app > .footer {
 .radio-undated__title {
   margin: 8px 0 4px;
   font-size: 1rem;
+}
+
+.radio-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--radio-line);
+  border-left: 4px solid var(--radio-error);
+  border-radius: 12px;
+  background: var(--radio-surface);
+  color: var(--radio-ink);
+}
+.radio-notice--valid {
+  border-left-color: var(--radio-accent);
+}
+.radio-notice__text {
+  flex: 1;
+}
+
+.radio-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--radio-line);
+  font-size: 0.9rem;
+}
+.radio-footer a {
+  color: var(--radio-ink);
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

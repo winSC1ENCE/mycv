@@ -60,6 +60,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/chapters/{chapter_id}/media/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the links of a chapter sorted by ``order``. */
+        get: operations["admin_chapters_media_list"];
+        put?: never;
+        /** @description Link an existing asset or upload a new one; returns the new link. */
+        post: operations["admin_chapters_media_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chapters/{chapter_id}/media/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove only the link; the asset and its file stay. */
+        delete: operations["admin_chapters_media_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Update ``role``, ``order`` and/or the ``alt_text`` of the asset. */
+        patch: operations["admin_chapters_media_partial_update"];
+        trace?: never;
+    };
     "/api/admin/chapters/{id}/": {
         parameters: {
             query?: never;
@@ -1031,6 +1067,32 @@ export interface components {
             readonly url: string | null;
             readonly alt_text: string;
         };
+        /** @description Asset part of a link; ``url`` is signed because the caller is staff. */
+        ChapterMediaAsset: {
+            readonly id: number;
+            kind?: components["schemas"]["Kind2e8Enum"];
+            /** @description Plain URL for public files, signed URL otherwise (staff access). */
+            readonly url: string | null;
+            alt_text?: string;
+        };
+        /** @description Input of ``POST``: either ``media_id`` or a ``file`` upload. */
+        ChapterMediaCreateRequest: {
+            media_id?: number;
+            /** Format: binary */
+            file?: string;
+            alt_text?: string;
+            /** @default attachment */
+            role: components["schemas"]["RoleEnum"];
+            order?: number;
+        };
+        /** @description Read serializer of one chapter/media link. */
+        ChapterMediaLink: {
+            readonly id: number;
+            role?: components["schemas"]["RoleEnum"];
+            /** Format: int64 */
+            order?: number;
+            readonly media: components["schemas"]["ChapterMediaAsset"];
+        };
         /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
         ChapterMediaRequest: {
             role?: components["schemas"]["RoleEnum"];
@@ -1492,6 +1554,12 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+        };
+        /** @description Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``. */
+        PatchedChapterMediaUpdateRequest: {
+            role?: components["schemas"]["RoleEnum"];
+            order?: number;
+            alt_text?: string;
         };
         PatchedEducationWriteRequest: {
             person?: number | null;
@@ -2400,6 +2468,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminChapter"];
+                };
+            };
+        };
+    };
+    admin_chapters_media_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapter_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterMediaLink"][];
+                };
+            };
+        };
+    };
+    admin_chapters_media_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapter_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["ChapterMediaCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChapterMediaCreateRequest"];
+                "application/json": components["schemas"]["ChapterMediaCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterMediaLink"];
+                };
+            };
+        };
+    };
+    admin_chapters_media_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapter_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_chapters_media_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapter_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChapterMediaUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChapterMediaUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedChapterMediaUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterMediaLink"];
                 };
             };
         };

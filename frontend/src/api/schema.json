@@ -370,6 +370,196 @@
                 }
             }
         },
+        "/api/admin/chapters/{chapter_id}/media/": {
+            "get": {
+                "operationId": "admin_chapters_media_list",
+                "description": "Return the links of a chapter sorted by ``order``.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "chapter_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ChapterMediaLink"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin_chapters_media_create",
+                "description": "Link an existing asset or upload a new one; returns the new link.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "chapter_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChapterMediaCreateRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChapterMediaCreateRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChapterMediaCreateRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChapterMediaLink"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/chapters/{chapter_id}/media/{id}/": {
+            "patch": {
+                "operationId": "admin_chapters_media_partial_update",
+                "description": "Update ``role``, ``order`` and/or the ``alt_text`` of the asset.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "chapter_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedChapterMediaUpdateRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedChapterMediaUpdateRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedChapterMediaUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChapterMediaLink"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "admin_chapters_media_destroy",
+                "description": "Remove only the link; the asset and its file stay.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "chapter_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/admin/chapters/{id}/": {
             "get": {
                 "operationId": "admin_chapters_retrieve",
@@ -4468,6 +4658,93 @@
                     "url"
                 ]
             },
+            "ChapterMediaAsset": {
+                "type": "object",
+                "description": "Asset part of a link; ``url`` is signed because the caller is staff.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind2e8Enum"
+                    },
+                    "url": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Plain URL for public files, signed URL otherwise (staff access).",
+                        "readOnly": true
+                    },
+                    "alt_text": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "id",
+                    "url"
+                ]
+            },
+            "ChapterMediaCreateRequest": {
+                "type": "object",
+                "description": "Input of ``POST``: either ``media_id`` or a ``file`` upload.",
+                "properties": {
+                    "media_id": {
+                        "type": "integer"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary"
+                    },
+                    "alt_text": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "role": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RoleEnum"
+                            }
+                        ],
+                        "default": "attachment"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
+            },
+            "ChapterMediaLink": {
+                "type": "object",
+                "description": "Read serializer of one chapter/media link.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "media": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ChapterMediaAsset"
+                            }
+                        ],
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "media"
+                ]
+            },
             "ChapterMediaRequest": {
                 "type": "object",
                 "description": "Media of a chapter; ``url`` is null when the role needs a key and none was given.",
@@ -5673,6 +5950,23 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "PatchedChapterMediaUpdateRequest": {
+                "type": "object",
+                "description": "Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``.",
+                "properties": {
+                    "role": {
+                        "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "alt_text": {
+                        "type": "string",
+                        "maxLength": 255
                     }
                 }
             },

@@ -1,3 +1,54 @@
 {
-  "radiohome": {}
+  "radiohome": {
+    "brand": "Radio bynico.ch",
+    "tools": {
+      "language": "Sprache / Language",
+      "toLight": "Zum hellen Design wechseln",
+      "toDark": "Zum dunklen Design wechseln",
+      "soundOn": "Ton: an. Zum Ausschalten aktivieren",
+      "soundOff": "Ton: aus. Zum Einschalten aktivieren"
+    },
+    "radio": {
+      "label": "Radio",
+      "fm": "FM",
+      "rds": "RDS",
+      "onAir": "ON AIR",
+      "mhz": "MHz",
+      "signal": "Signal {n}/5",
+      "idle": "RADIO BYNICO.CH  *  Taste drücken oder Skala ziehen"
+    },
+    "hero": {
+      "start": "Sendung starten",
+      "time": "Zeitreise Podcast"
+    },
+    "presets": {
+      "label": "Oder direkt zu einer Station",
+      "group": "Stationen"
+    },
+    "footer": {
+      "privacy": "Datenschutz",
+      "classic": "Klassisch",
+      "mail": "E-Mail"
+    },
+    "key": {
+      "title": "Privates Archiv",
+      "prompt": "Zugangsschlüssel eingeben, um private Kapitel zu öffnen.",
+      "label": "Zugangsschlüssel",
+      "submit": "Entsperren",
+      "cancel": "Abbrechen",
+      "wrong": "Falscher Schlüssel. Nochmal versuchen.",
+      "error": "Der Schlüssel konnte nicht geprüft werden. Später erneut versuchen.",
+      "open": "Zugangsschlüssel eingeben"
+    },
+    "notice": {
+      "invalid": "Dieser Zugangsschlüssel ist ungültig oder abgelaufen. Es werden nur öffentliche Kapitel gezeigt.",
+      "valid": "Zugangsschlüssel akzeptiert. Weitere Kapitel werden gezeigt.",
+      "close": "Hinweis schliessen"
+    },
+    "status": {
+      "loading": "Kapitel werden geladen",
+      "error": "Die Kapitel konnten nicht geladen werden.",
+      "close": "Meldung schliessen"
+    }
+  }
 }

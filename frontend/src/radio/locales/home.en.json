@@ -1,3 +1,54 @@
 {
-  "radiohome": {}
+  "radiohome": {
+    "brand": "Radio bynico.ch",
+    "tools": {
+      "language": "Sprache / Language",
+      "toLight": "Switch to light mode",
+      "toDark": "Switch to dark mode",
+      "soundOn": "Sound: on. Activate to mute",
+      "soundOff": "Sound: off. Activate to turn on"
+    },
+    "radio": {
+      "label": "Radio",
+      "fm": "FM",
+      "rds": "RDS",
+      "onAir": "ON AIR",
+      "mhz": "MHz",
+      "signal": "Signal {n}/5",
+      "idle": "RADIO BYNICO.CH  *  press a key or drag the dial"
+    },
+    "hero": {
+      "start": "Start the show",
+      "time": "Zeitreise Podcast"
+    },
+    "presets": {
+      "label": "Or jump straight to a station",
+      "group": "Stations"
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "classic": "Classic",
+      "mail": "E-mail"
+    },
+    "key": {
+      "title": "Private archive",
+      "prompt": "Enter your access key to open private chapters.",
+      "label": "Access key",
+      "submit": "Unlock",
+      "cancel": "Cancel",
+      "wrong": "Wrong key. Try again.",
+      "error": "The key could not be checked. Try again later.",
+      "open": "Enter access key"
+    },
+    "notice": {
+      "invalid": "This access key is invalid or expired. Only public chapters are shown.",
+      "valid": "Access key accepted. More chapters are shown.",
+      "close": "Close notice"
+    },
+    "status": {
+      "loading": "Loading chapters",
+      "error": "The chapters could not be loaded.",
+      "close": "Close message"
+    }
+  }
 }

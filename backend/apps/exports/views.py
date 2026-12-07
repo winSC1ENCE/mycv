@@ -12,7 +12,10 @@ from typing import Any, cast
 from django.conf import settings
 from django.http import HttpResponse
 from django.template.loader import render_to_string
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from pypdf import PdfReader, PdfWriter
+from rest_framework import serializers
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAdminUser
 from rest_framework.request import Request
@@ -23,6 +26,17 @@ from apps.cv import models
 from apps.exports import cv_design
 
 logger = logging.getLogger(__name__)
+
+_PDF_RESPONSE = {(200, "application/pdf"): OpenApiTypes.BINARY}
+_LANG_PARAM = OpenApiParameter(
+    "lang", OpenApiTypes.STR, enum=["en", "de"], description="Document language (default en)."
+)
+_INLINE_PARAM = OpenApiParameter(
+    "inline", OpenApiTypes.STR, description="1 or true: Content-Disposition inline (preview)."
+)
+_BASE_URL_PARAM = OpenApiParameter(
+    "base_url", OpenApiTypes.URI, description="Visitor-facing origin used for links."
+)
 
 VALID_LANGS = {"en", "de"}
 CERT_KINDS: set[str] = {models.MediaAsset.Kind.IMAGE, models.MediaAsset.Kind.DOCUMENT}
@@ -95,6 +109,32 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
     return buf.getvalue()
 
 
+_OPTIONS_SERIALIZER = inline_serializer(
+    "CvPdfOptions",
+    {
+        "palettes": serializers.ListField(child=serializers.JSONField()),
+        "default_palette": serializers.CharField(),
+        "person_default": inline_serializer(
+            "CvPdfPersonDefault",
+            {
+                "design": serializers.CharField(),
+                "variant": serializers.CharField(),
+                "palette": serializers.CharField(),
+            },
+        ),
+        "projects": inline_serializer(
+            "CvPdfProject",
+            {
+                "slug": serializers.CharField(),
+                "name": serializers.CharField(),
+                "show_in_pdf": serializers.BooleanField(),
+            },
+            many=True,
+        ),
+    },
+)
+
+
 class CvPdfView(APIView):
     """``GET /api/cv/pdf/?lang=&design=a|b&palette=&variant=onepager|full&projects=`` (staff only).
 
@@ -111,6 +151,7 @@ class CvPdfView(APIView):
 
     permission_classes = [IsAdminUser]
 
+    @extend_schema(parameters=[_LANG_PARAM, _INLINE_PARAM], responses=_PDF_RESPONSE)
     def get(self, request: Request) -> HttpResponse:
         lang = request.query_params.get("lang", "en")
         if lang not in VALID_LANGS:
@@ -304,6 +345,7 @@ class CvPdfOptionsView(APIView):
 
     permission_classes = [IsAdminUser]
 
+    @extend_schema(responses={200: _OPTIONS_SERIALIZER})
     def get(self, request: Request) -> Response:
         person = models.Person.objects.filter(is_published=True).first()
         projects = (
@@ -335,6 +377,22 @@ class CertificatesPdfView(APIView):
 
     permission_classes = [IsAdminUser]
 
+    @extend_schema(
+        parameters=[
+            _LANG_PARAM,
+            OpenApiParameter("design", OpenApiTypes.STR, description="Design id (a or b)."),
+            OpenApiParameter(
+                "variant", OpenApiTypes.STR, enum=["onepager", "full"], description="Variant."
+            ),
+            OpenApiParameter("palette", OpenApiTypes.STR, description="Palette id."),
+            OpenApiParameter(
+                "projects", OpenApiTypes.STR, description="Comma separated project slugs."
+            ),
+            _INLINE_PARAM,
+            _BASE_URL_PARAM,
+        ],
+        responses=_PDF_RESPONSE,
+    )
     def get(self, request: Request) -> HttpResponse:
         lang = request.query_params.get("lang", "en")
         if lang not in VALID_LANGS:

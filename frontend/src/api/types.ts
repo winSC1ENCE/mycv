@@ -191,6 +191,8 @@ export interface PersonWrite {
   date_of_birth: string | null;
   summary: string;
   summary_de: string;
+  tagline: string;
+  tagline_de: string;
   photo: number | null;
   photo_funny: number | null;
   active_funny_theme?: string;
@@ -216,6 +218,8 @@ export interface Cv {
   access_granted: boolean;
   summary: string;
   summary_de: string;
+  tagline: string;
+  tagline_de: string;
   photo: MediaAsset | null;
   photo_funny: MediaAsset | null;
   active_funny_theme: string;

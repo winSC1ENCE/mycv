@@ -31,6 +31,9 @@ DEFAULT_DESIGN = "a"
 DEFAULT_PALETTE = "Aqua Rosa"
 MAX_POINTS = 2
 MIN_JOB_GAP_MM = 1.0  # entries closer than this look cramped
+TITLE_MM_PER_CHAR = 1.75  # bold 8.8 pt Inter, average
+ORG_MM_PER_CHAR = 1.32  # 7.2 pt Inter, average
+INLINE_MM = 70.0  # room left for title and organisation beside badge and period
 BOTTOM_MM = 287.0  # the columns end here; text below it overflowed
 MAX_POINT_CHARS = 110
 MAX_SUMMARY_CHARS = 230
@@ -160,6 +163,33 @@ def _tracks(items: list[Station]) -> list[int]:
     return [k for _, k in sorted(placed)]
 
 
+TAG_FONT_SIZE = 2.9  # [mm] digit or letter in a station disc
+TAG_FONT_SIZE_WIDE = 2.3  # [mm] two-digit numbers, so "10" stays inside the disc
+
+
+# Horizontal correction [em] for glyphs whose side bearings are uneven (measured, Inter Bold).
+_TAG_DX = {"1": -0.023, "7": 0.015, "9": 0.015, "a": 0.025, "b": -0.021, "c": 0.017}
+_TAG_DX |= {"d": 0.025, "f": -0.016, "g": 0.029, "10": -0.024}
+
+
+def _tag_shift(tag: str) -> float:
+    """Vertical shift [em] that puts the ink of a tag on its disc's centre line.
+
+    Digits are centred on their cap height (0.36 em above the baseline). Lower-case letters sit
+    on the x-height centre, letters with ascenders or descenders on the centre of their own ink.
+    Values were measured from the rendered glyphs (Inter Bold) against the disc centres.
+    """
+    if not tag.isalpha():
+        return -0.01
+    if tag in "bdfhik":
+        return -0.018
+    if tag == "g":
+        return 0.192
+    if tag == "j":
+        return 0.09
+    return 0.085
+
+
 def metro(
     work: list[Station],
     edu: list[Station],
@@ -183,7 +213,7 @@ def metro(
     y0 = float(math.floor(min(s.start for s in work + edu)))
     y1 = float(math.floor(today)) + 1.0
     span = y1 - y0
-    pitch, fs, radius = 4.4, 2.5, 1.8
+    pitch, fs, radius = 4.8, 2.5, 2.1
     tw, te = _tracks(work), _tracks(edu)
     ya = (max(tw) + 1) * pitch + 1.0
     ring_c, lw, ls, mut = t["surface"], t["work"], t["school"], t["muted"]
@@ -220,14 +250,16 @@ def metro(
                 f'stroke="{col}" stroke-width=".35"/>'
             )
         cx = (xa + xb) / 2
-        shift = 0.085 if s.tag.isalpha() else 0.0
+        tag_fs = TAG_FONT_SIZE if len(s.tag) == 1 else TAG_FONT_SIZE_WIDE
         parts.append(
             f'<circle cx="{cx:.2f}" cy="{y:.2f}" r="{radius}" fill="{col}" '
             f'stroke="{ring_c}" stroke-width=".5"/>'
         )
         parts.append(
-            f'<text x="{cx:.2f}" y="{y + fs * (0.36 - shift):.2f}" font-size="{fs}" '
-            f'font-weight="700" fill="#ffffff" text-anchor="middle">{s.tag}</text>'
+            f'<text x="{cx + tag_fs * _TAG_DX.get(s.tag, 0.0):.2f}" '
+            f'y="{y + tag_fs * (0.36 - _tag_shift(s.tag)):.2f}" '
+            f'font-size="{tag_fs}" font-weight="700" fill="#ffffff" text-anchor="middle">'
+            f"{s.tag}</text>"
         )
 
     for s, k in zip(work, tw, strict=True):
@@ -252,6 +284,11 @@ class Job:
     points: tuple[str, ...]
     note: str
     techs: tuple[str, ...] = ()
+
+    @property
+    def inline_org(self) -> bool:
+        """True if title and organisation fit on one line of the compact entry (about 70 mm)."""
+        return TITLE_MM_PER_CHAR * len(self.title) + ORG_MM_PER_CHAR * len(self.org) <= INLINE_MM
 
 
 @dataclass(frozen=True)
@@ -317,6 +354,18 @@ def _text(obj: object, field: str, lang: str) -> str:
         return base
     de: str = getattr(obj, f"{field}_de", "")
     return de or base
+
+
+def _claims(person: models.Person, lang: str, extras: dict[str, Any]) -> tuple[str, ...]:
+    """Header line parts: the person's tagline (split at ``·``) or the default claims."""
+    tagline = _text(person, "tagline", lang)
+    parts = tuple(p.strip() for p in tagline.split("·") if p.strip())
+    return parts or tuple(extras["claims"])
+
+
+def _plain(text: str) -> str:
+    """Drop markdown emphasis markers so a clipped text never starts or ends with ``_``."""
+    return re.sub(r"[*_`]", "", text)
 
 
 def _clip(text: str, limit: int) -> str:
@@ -505,16 +554,16 @@ def build(
         name=person.full_name,
         title=_text(person, "title", lang),
         summary=(
-            _text(person, "summary", lang)
+            _plain(_text(person, "summary", lang))
             if full
-            else _clip(_text(person, "summary", lang), MAX_SUMMARY_CHARS)
+            else _clip(_plain(_text(person, "summary", lang)), MAX_SUMMARY_CHARS)
         ),
         web=public_url.split("//", 1)[-1].rstrip("/"),
         email=person.email,
         github=github,
         location=person.location,
         photo=photo_path,
-        claims=tuple(ex["claims"]),
+        claims=_claims(person, lang, ex),
         hashtags=tuple(ex["hashtags"]),
         interests=tuple(ex["interests"]),
         other_education=ex["other_education"],
@@ -594,6 +643,14 @@ def _jobs(box: Any) -> Iterator[Any]:
         yield from _jobs(child)
 
 
+def _asides(box: Any) -> Iterator[Any]:
+    element = getattr(box, "element", None)
+    if element is not None and element.tag == "aside":
+        yield box
+    for child in getattr(box, "children", []):
+        yield from _asides(child)
+
+
 def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
     """True if the one-pager renders on one page with its text inside the sheet and not overlapping.
 
@@ -618,6 +675,11 @@ def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
     ]
     if any(y1 > limit for _, _, _, y1 in rects):
         return False
+    for aside in list(_asides(doc.pages[0]._page_box))[:1]:
+        edge = aside.border_box_x()
+        for x0, y0, x1, _ in rects:
+            if y0 >= aside.border_box_y() and x0 < edge - 1 and x1 > edge:
+                return False  # a line of the main column runs under the side column
     unique = {id(b.element): b for b in _jobs(doc.pages[0]._page_box)}  # one box per entry
     columns: dict[int, list[Any]] = {}
     for job in unique.values():

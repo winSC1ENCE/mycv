@@ -4,7 +4,7 @@
   <div class="ht">
     <h1>{{ d.name }}</h1>
     <div class="st">{{ d.title }}</div>
-    <div class="rds">{{ d.claims.0 }} · {{ d.claims.1 }}</div>
+    <div class="rds">{{ d.claims|join:" · " }}</div>
     <p class="claim">{{ d.summary }}</p>
     <p class="ct">{{ d.email }} · {{ d.web }} · {{ d.github }} · {{ d.location }}</p>
   </div>

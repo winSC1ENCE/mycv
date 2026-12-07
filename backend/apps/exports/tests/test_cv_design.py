@@ -7,6 +7,7 @@ from datetime import date
 
 import pytest
 
+from apps.cv import models
 from apps.cv.tests.factories import (
     CertificateFactory,
     EducationFactory,
@@ -63,25 +64,41 @@ class TestSvg:
             assert f">{tag}</text>" in svg
         assert svg.count("#ff00ff") == 1  # today marker
 
-    def test_station_tags_are_centred_in_their_discs(self) -> None:
-        """Each tag sits on its disc's centre line; letters get the same optical shift.
+    def test_station_tags_follow_the_measured_glyph_offsets(self) -> None:
+        """Each tag is placed by its font size and the measured per-glyph correction.
 
-        Geometry of the generated SVG only (the glyph shape is the font's); the pilot measured
-        the rendered glyphs against the discs.
+        Geometry of the generated SVG only. The corrections come from rendering the glyphs
+        (Inter Bold) and measuring their ink against the disc centres: below 0.05 mm for every
+        digit 1-10 and letter a-g.
         """
-        work = [_station("1", 2020, 2026.9), _station("2", 2015, 2019), _station("3", 2016, 2018)]
-        edu = [_station("a", 2010, 2014), _station("b", 2011, 2013)]
+        work = [_station(str(n), 2000 + n, 2000.5 + n) for n in (1, 2, 10)]
+        edu = [_station(c, 1990 + i * 2, 1990.5 + i * 2) for i, c in enumerate("abg")]
         svg = str(cv_design.metro(work, edu, COLORS, 176, 2026.9))
-        discs = re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="1.8"', svg)
+        discs = re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="2.1"', svg)
         tags = re.findall(
-            r'<text x="([\d.]+)" y="([\d.]+)" font-size="2.5"[^>]*#ffffff[^>]*>(\w)<', svg
+            r'<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*#ffffff[^>]*>(\w+)<', svg
         )
-        assert len(discs) == len(tags) == 5
-        for (cx, cy), (tx, ty, tag) in zip(discs, tags, strict=True):
-            assert float(tx) == pytest.approx(float(cx), abs=0.005)  # text-anchor middle
-            shift = 0.085 if tag.isalpha() else 0.0
+        assert len(discs) == len(tags) == 6
+        for (cx, cy), (tx, ty, fs, tag) in zip(discs, tags, strict=True):
+            size = float(fs)
+            assert size == (
+                cv_design.TAG_FONT_SIZE if len(tag) == 1 else cv_design.TAG_FONT_SIZE_WIDE
+            )
+            dx = cv_design._TAG_DX.get(tag, 0.0)
+            assert float(tx) == pytest.approx(float(cx) + size * dx, abs=0.011)
             offset = float(ty) - float(cy)
-            assert offset == pytest.approx(2.5 * (0.36 - shift), abs=0.006)
+            expected = size * (0.36 - cv_design._tag_shift(tag))
+            assert offset == pytest.approx(expected, abs=0.011)
+
+    def test_two_digit_tag_is_smaller_than_the_disc_allows(self) -> None:
+        assert cv_design.TAG_FONT_SIZE_WIDE < cv_design.TAG_FONT_SIZE
+
+    @pytest.mark.parametrize(
+        ("tag", "shift"),
+        [("5", -0.01), ("a", 0.085), ("b", -0.018), ("g", 0.192), ("j", 0.09)],
+    )
+    def test_tag_shift_by_glyph_shape(self, tag: str, shift: float) -> None:
+        assert cv_design._tag_shift(tag) == shift
 
     def test_metro_without_stations_is_empty(self) -> None:
         assert str(cv_design.metro([], [], COLORS, 100, 2025)) == ""
@@ -254,6 +271,42 @@ class TestFullVariant:
         assert "RoleX" in html
         assert "string-set:docname" in html
         assert "break-inside:avoid" in html
+
+
+@pytest.mark.django_db
+class TestHeaderTexts:
+    def _build(self, person: models.Person, lang: str = "en") -> cv_design.CvDesign:
+        return cv_design.build(
+            person,
+            lang,
+            colors=COLORS,
+            public_url="https://cv.example.test/",
+            photo_path=None,
+            today=TODAY,
+        )
+
+    def test_default_claims_without_tagline(self) -> None:
+        data = self._build(PersonFactory(tagline="", tagline_de=""))
+        assert data.claims == ("driven data engineer", "passionate data scientist")
+
+    def test_tagline_is_split_at_the_middle_dot_and_localised(self) -> None:
+        person = PersonFactory(
+            tagline="driven data engineer · passionate front end developer",
+            tagline_de="engagierter Dateningenieur",
+        )
+        assert self._build(person).claims == (
+            "driven data engineer",
+            "passionate front end developer",
+        )
+        assert self._build(person, "de").claims == ("engagierter Dateningenieur",)
+
+    def test_summary_has_no_markdown_markers(self) -> None:
+        person = PersonFactory(summary="_Senior_ *Data* `Engineer` für den Sektor.")
+        assert self._build(person).summary == "Senior Data Engineer für den Sektor."
+
+    def test_tagline_length_is_limited(self) -> None:
+        field = models.Person._meta.get_field("tagline")
+        assert field.max_length == models.TAGLINE_MAX_CHARS == 70
 
 
 @pytest.mark.django_db

@@ -21,6 +21,10 @@ def _generate_access_token() -> str:
     return secrets.token_urlsafe(24)
 
 
+# The PDF header line is one line wide; longer text would wrap into the summary.
+TAGLINE_MAX_CHARS = 70
+
+
 class Orderable(models.Model):
     order = models.PositiveIntegerField(default=0, db_index=True)
     is_published = models.BooleanField(default=True, db_index=True)
@@ -79,6 +83,12 @@ class Person(Orderable):
     date_of_birth = models.DateField(null=True, blank=True)
     summary = models.TextField(blank=True)
     summary_de = models.TextField(blank=True)
+    tagline = models.CharField(
+        max_length=TAGLINE_MAX_CHARS,
+        blank=True,
+        help_text='Header line of the PDF, parts separated by " · ". Empty uses the default.',
+    )
+    tagline_de = models.CharField(max_length=TAGLINE_MAX_CHARS, blank=True)
     photo = models.ForeignKey(
         MediaAsset, null=True, blank=True, on_delete=models.PROTECT, related_name="people"
     )

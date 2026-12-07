@@ -22,7 +22,6 @@ from django.core import signing
 from django.core.exceptions import SuspiciousFileOperation
 from django.http import FileResponse, Http404, HttpRequest
 from django.http.response import HttpResponseBase
-from django.utils import timezone
 from django.views.decorators.http import require_safe
 
 from . import models
@@ -113,6 +112,31 @@ def signed_media_url(path: str) -> str:
     return f"{settings.MEDIA_URL}{path}?sig={sign_media_path(path)}"
 
 
+def media_url(
+    asset: models.MediaAsset, *, access_granted: bool, level: str | None = None
+) -> str | None:
+    """Return the URL an API client may use for an asset, or None.
+
+    Args:
+        asset: Stored media asset.
+        access_granted: True with a valid access key (or a staff session).
+        level: Access level; computed with :func:`media_level` if omitted.
+
+    Returns:
+        The plain ``/media/...`` URL for ``public`` files; a signed URL for
+        ``key`` and ``private`` files when ``access_granted``; otherwise None
+        (also None for an asset without a file).
+    """
+    if not asset.file:
+        return None
+    effective = media_level(asset) if level is None else level
+    if effective == PUBLIC:
+        return str(asset.file.url)
+    if access_granted:
+        return signed_media_url(str(asset.file.name))
+    return None
+
+
 def _signature_valid(path: str, token: str) -> bool:
     ttl = int(getattr(settings, "MEDIA_URL_TTL", DEFAULT_URL_TTL))
     try:
@@ -120,12 +144,6 @@ def _signature_valid(path: str, token: str) -> bool:
     except signing.BadSignature:
         return False
     return True
-
-
-def _key_valid(token: str) -> bool:
-    return models.AccessKey.objects.filter(
-        token=token, is_active=True, expires_at__gt=timezone.now()
-    ).exists()
 
 
 def _allowed(request: HttpRequest, level: str, path: str) -> bool:
@@ -136,10 +154,7 @@ def _allowed(request: HttpRequest, level: str, path: str) -> bool:
     if level == PRIVATE:
         return False
     sig = request.GET.get("sig", "")
-    if sig and _signature_valid(path, sig):
-        return True
-    token = request.GET.get("key", "")
-    return bool(token) and _key_valid(token)
+    return bool(sig) and _signature_valid(path, sig)
 
 
 @require_safe
@@ -147,8 +162,8 @@ def serve_protected_media(request: HttpRequest, path: str) -> HttpResponseBase:
     """Serve ``/media/<path>`` if the access level allows it.
 
     Args:
-        request: GET or HEAD request; ``?sig=`` (signed URL), ``?key=`` (access
-            key) or a staff session unlock ``key`` files.
+        request: GET or HEAD request; ``?sig=`` (signed URL) or a staff
+            session unlock ``key`` files. The access key itself is not accepted.
         path: Requested path below ``MEDIA_ROOT``.
 
     Returns:

@@ -142,26 +142,10 @@ def test_key_file_without_key_is_404() -> None:
     assert Client().get(_url(asset)).status_code == 404
 
 
-def test_key_file_wrong_key_is_404() -> None:
+def test_access_key_in_url_is_no_longer_accepted() -> None:
     asset = _asset()
+    assert Client().get(_url(asset), {"key": _valid_key()}).status_code == 404
     assert Client().get(_url(asset), {"key": "nope"}).status_code == 404
-
-
-def test_key_file_expired_or_inactive_key_is_404() -> None:
-    asset = _asset()
-    person = PersonFactory()
-    expired = AccessKeyFactory(person=person, expires_at=timezone.now() - dt.timedelta(days=1))
-    inactive = AccessKeyFactory(person=person, is_active=False)
-    assert Client().get(_url(asset), {"key": expired.token}).status_code == 404
-    assert Client().get(_url(asset), {"key": inactive.token}).status_code == 404
-
-
-def test_key_file_valid_key_is_200_with_no_store() -> None:
-    asset = _asset()
-    response = Client().get(_url(asset), {"key": _valid_key()})
-    assert response.status_code == 200
-    assert response["Cache-Control"] == "private, no-store"
-    assert response["X-Content-Type-Options"] == "nosniff"
 
 
 def test_key_file_signed_url() -> None:
@@ -172,6 +156,7 @@ def test_key_file_signed_url() -> None:
     assert response.status_code == 200
     assert response["Cache-Control"] == "private, no-store"
     assert "key=" not in url
+    assert response["X-Content-Type-Options"] == "nosniff"
 
 
 def test_signature_is_bound_to_path() -> None:
@@ -256,3 +241,30 @@ def test_post_is_405() -> None:
     asset = _asset()
     PersonFactory(photo=asset)
     assert Client().post(_url(asset)).status_code == 405
+
+
+# ---------------------------------------------------------------- urls
+
+
+def test_media_url_levels(settings: Any) -> None:
+    asset = _asset()
+    assert media_access.media_url(asset, access_granted=False, level="public") == asset.file.url
+    assert media_access.media_url(asset, access_granted=False, level="key") is None
+    signed = media_access.media_url(asset, access_granted=True, level="key")
+    assert signed is not None and signed.startswith(f"{asset.file.url}?sig=")
+    assert media_access.media_url(asset, access_granted=False) is None  # computed: key
+    PersonFactory(photo=asset)
+    assert media_access.media_url(asset, access_granted=False) == asset.file.url
+
+
+def test_media_url_without_file_is_none() -> None:
+    assert media_access.media_url(models.MediaAsset(), access_granted=True) is None
+
+
+def test_upload_name_is_random_and_keeps_extension() -> None:
+    first = models.upload_to_random(models.MediaAsset(), "Zeugnis Meier.PDF")
+    second = models.upload_to_random(models.MediaAsset(), "Zeugnis Meier.PDF")
+    assert first != second
+    assert first.startswith("uploads/") and first.endswith(".pdf")
+    assert "Zeugnis" not in first
+    assert models.upload_to_random(models.MediaAsset(), "noext").endswith("noext") is False

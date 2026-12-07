@@ -11,7 +11,9 @@ Conventions enforced via the :class:`Orderable` abstract base:
 
 from __future__ import annotations
 
+import posixpath
 import secrets
+import uuid
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -23,6 +25,24 @@ from .chapters import end_for_precision
 
 def _generate_access_token() -> str:
     return secrets.token_urlsafe(24)
+
+
+def upload_to_random(instance: models.Model, filename: str) -> str:
+    """Return a randomised storage path for an uploaded media file.
+
+    The original name is not part of the path (it stays out of guessable URLs);
+    only the extension is kept. Existing files are not renamed.
+
+    Args:
+        instance: Model instance the file belongs to (unused).
+        filename: Original upload name; only its lower-cased extension is used.
+
+    Returns:
+        ``uploads/<YYYY>/<MM>/<uuid4 hex><ext>`` relative to ``MEDIA_ROOT``.
+    """
+    extension = posixpath.splitext(filename)[1].lower()[:16]
+    stamp = timezone.now()
+    return f"uploads/{stamp:%Y}/{stamp:%m}/{uuid.uuid4().hex}{extension}"
 
 
 # The PDF header line is one line wide; longer text would wrap into the summary.
@@ -46,7 +66,7 @@ class MediaAsset(Orderable):
         DOCUMENT = "document", "Document"
         VIDEO = "video", "Video"
 
-    file = models.FileField(upload_to="uploads/%Y/%m/")
+    file = models.FileField(upload_to=upload_to_random)
     alt_text = models.CharField(max_length=255, blank=True)
     kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.IMAGE)
 

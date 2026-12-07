@@ -3,7 +3,8 @@
 Visibility (decision 17) is decided in one place, :func:`visible_chapters`:
 ``public`` always, ``key`` only with a valid access key, ``private`` only for
 the admin endpoint. Media roles ``attachment`` and ``gallery`` need the key,
-``cover`` follows the chapter.
+``cover`` follows the chapter. File URLs come from
+:func:`apps.cv.media_access.media_url` (signed for ``key`` files).
 """
 
 from __future__ import annotations
@@ -14,9 +15,7 @@ from typing import Any
 from django.db.models import F, Prefetch, QuerySet
 from rest_framework import serializers
 
-from . import models
-
-_KEY_ROLES = (models.ChapterMedia.Role.ATTACHMENT, models.ChapterMedia.Role.GALLERY)
+from . import media_access, models
 
 
 def visible_chapters(
@@ -68,9 +67,18 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
         fields = ["id", "role", "kind", "url", "alt_text"]
 
     def get_url(self, obj: models.ChapterMedia) -> str | None:
-        if obj.role in _KEY_ROLES and not self.context.get("access_granted", False):
-            return None
-        return obj.media.file.url if obj.media.file else None
+        granted: bool = self.context.get("access_granted", False)
+        chapter = obj.chapter
+        if (
+            obj.role == models.ChapterMedia.Role.COVER
+            and chapter.visibility == models.Chapter.Visibility.PUBLIC
+        ):
+            level = media_access.PUBLIC
+        elif chapter.visibility == models.Chapter.Visibility.PRIVATE:
+            level = media_access.PRIVATE
+        else:
+            level = media_access.KEY
+        return media_access.media_url(obj.media, access_granted=granted, level=level)
 
 
 class ChapterSerializer(serializers.ModelSerializer[models.Chapter]):

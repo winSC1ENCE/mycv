@@ -160,7 +160,7 @@ Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///
 
 ## Security
 
-- Media: `/media/...` is served by `apps/cv/media_access.py`, not by `django.views.static.serve`. Public files (person photo, cover of a public chapter) go without a key; all other files need a signed URL (`?sig=`), an access key (`?key=`) or a staff session; unknown or forbidden paths answer 404. See `docs/concept/medienschutz.md` section 6.
+- Media: `/media/...` is served by `apps/cv/media_access.py`, not by `django.views.static.serve`. Public files (person photo, cover of a public chapter) go without a key; all other files need a signed URL (`?sig=`, only issued by the API when access is granted) or a staff session; the access key in the URL (`?key=`) is no longer accepted. Unknown or forbidden paths answer 404. `media_access.media_url` is the one place that builds file URLs for the API (chapters, experience, education, certificate, project media, photos; key files without access give null or an empty string). New uploads get a random name (`upload_to_random`, `uploads/YYYY/MM/<uuid4><ext>`, migration `0020_media_upload_names`). See `docs/concept/medienschutz.md` section 6.
 
 | Concern | Mitigation |
 |---|---|

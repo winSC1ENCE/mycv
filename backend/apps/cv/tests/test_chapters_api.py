@@ -74,8 +74,24 @@ def test_media_matrix(person: models.Person, token: str) -> None:
     assert urls["cover"] and urls["attachment"] is None and urls["gallery"] is None
     granted = {c["title"]: c["media"] for c in get({"key": token})["chapters"]}
     assert all(m["url"] for m in granted["p"] + granted["k"])
+    # cover of a public chapter: plain URL; everything else signed (no access key in URL)
+    assert "?sig=" not in next(m["url"] for m in granted["p"] if m["role"] == "cover")
+    assert all("?sig=" in m["url"] for m in granted["k"])
+    assert all(m["url"].count("?sig=") == 1 for m in granted["p"] if m["role"] != "cover")
+    assert not any("key=" in m["url"] for m in granted["p"] + granted["k"])
     assert [m["role"] for m in granted["k"]] == ["cover", "attachment", "gallery"]
     assert set(granted["k"][0]) == {"id", "role", "kind", "url", "alt_text"}
+
+
+def test_private_chapter_media_url_is_signed_for_admin_only(person: models.Person) -> None:
+    ch = chapter(person, "priv", visibility=P.PRIVATE)
+    link = models.ChapterMedia.objects.create(chapter=ch, media=MediaAssetFactory(), role=R.COVER)
+    from apps.cv.chapters_api import ChapterMediaSerializer
+
+    denied = ChapterMediaSerializer(link, context={"access_granted": False}).data["url"]
+    granted = ChapterMediaSerializer(link, context={"access_granted": True}).data["url"]
+    assert denied is None
+    assert "?sig=" in granted
 
 
 def test_media_unpublished_and_empty_file(person: models.Person, token: str) -> None:

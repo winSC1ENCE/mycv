@@ -3,7 +3,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import views
+from . import admin_chapters, views
 
 router = DefaultRouter()
 router.register("cv", views.PersonViewSet, basename="cv")
@@ -18,6 +18,7 @@ router.register("social-links", views.SocialLinkViewSet, basename="social-link")
 router.register("timeline", views.TimelineEntryViewSet, basename="timeline")
 router.register("media-assets", views.MediaAssetViewSet, basename="media-asset")
 router.register("access-keys", views.AccessKeyViewSet, basename="access-key")
+router.register("admin/chapters", admin_chapters.AdminChapterViewSet, basename="admin-chapter")
 router.register("admin/readmes", views.ReadmeViewSet, basename="readme")
 
 urlpatterns = [

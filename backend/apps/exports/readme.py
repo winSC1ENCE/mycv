@@ -27,7 +27,10 @@ from django.utils import timezone
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, inline_serializer
 from pypdf import PdfReader
+from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAdminUser
@@ -358,6 +361,20 @@ class ReadmePdfView(APIView):
 
     permission_classes = [IsAdminUser]
 
+    @extend_schema(
+        request=inline_serializer(
+            "ReadmePdfRequest",
+            {
+                "lang": serializers.ChoiceField(choices=["en", "de"], required=False),
+                "doc": serializers.ChoiceField(choices=["readme", "letter"], required=False),
+                "svgs": serializers.ListField(child=serializers.CharField(), required=False),
+                "base_url": serializers.URLField(required=False),
+                "include_readme": serializers.BooleanField(required=False),
+                "readme_svgs": serializers.ListField(child=serializers.CharField(), required=False),
+            },
+        ),
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
     def post(self, request: Request, pk: int) -> HttpResponse:
         lang = request.data.get("lang", "en")
         if lang not in VALID_LANGS:

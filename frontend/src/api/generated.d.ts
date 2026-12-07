@@ -855,7 +855,7 @@ export interface components {
         /** @description Read and write serializer for the admin chapter endpoint. */
         AdminChapter: {
             readonly id: number;
-            kind: components["schemas"]["KindB3eEnum"];
+            kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
             /** @description Unique per person. Projects: generated from the title if empty. */
@@ -871,13 +871,13 @@ export interface components {
              * @description Empty only for hobbies.
              */
             start?: string | null;
-            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            start_precision?: components["schemas"]["PrecisionEnum"];
             /**
              * Format: date
              * @description Empty = ongoing.
              */
             end?: string | null;
-            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            end_precision?: components["schemas"]["PrecisionEnum"];
             summary?: string;
             summary_de?: string;
             details?: string;
@@ -899,7 +899,7 @@ export interface components {
         };
         /** @description Read and write serializer for the admin chapter endpoint. */
         AdminChapterRequest: {
-            kind: components["schemas"]["KindB3eEnum"];
+            kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
             /** @description Unique per person. Projects: generated from the title if empty. */
@@ -915,13 +915,13 @@ export interface components {
              * @description Empty only for hobbies.
              */
             start?: string | null;
-            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            start_precision?: components["schemas"]["PrecisionEnum"];
             /**
              * Format: date
              * @description Empty = ongoing.
              */
             end?: string | null;
-            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            end_precision?: components["schemas"]["PrecisionEnum"];
             summary?: string;
             summary_de?: string;
             details?: string;
@@ -992,7 +992,7 @@ export interface components {
         /** @description One chapter exactly as frozen in docs/concept/api-chapters.md. */
         Chapter: {
             readonly id: number;
-            kind: components["schemas"]["KindB3eEnum"];
+            kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
             /** @description Unique per person. Projects: generated from the title if empty. */
@@ -1008,13 +1008,13 @@ export interface components {
              * @description Empty only for hobbies.
              */
             start?: string | null;
-            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            start_precision?: components["schemas"]["PrecisionEnum"];
             /**
              * Format: date
              * @description Empty = ongoing.
              */
             end?: string | null;
-            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            end_precision?: components["schemas"]["PrecisionEnum"];
             summary?: string;
             summary_de?: string;
             details?: string;
@@ -1029,6 +1029,15 @@ export interface components {
             /** Format: int64 */
             order?: number;
         };
+        /**
+         * @description * `work` - Work
+         *     * `education` - Education
+         *     * `hobby` - Hobby
+         *     * `milestone` - Milestone
+         *     * `project` - Project
+         * @enum {string}
+         */
+        ChapterKindEnum: "work" | "education" | "hobby" | "milestone" | "project";
         /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
         ChapterMedia: {
             readonly id: number;
@@ -1049,6 +1058,28 @@ export interface components {
             slug: string;
             name: string;
         };
+        CvPdfOptions: {
+            palettes: unknown[];
+            default_palette: string;
+            person_default: components["schemas"]["CvPdfPersonDefault"];
+            projects: components["schemas"]["CvPdfProject"][];
+        };
+        CvPdfPersonDefault: {
+            design: string;
+            variant: string;
+            palette: string;
+        };
+        CvPdfProject: {
+            slug: string;
+            name: string;
+            show_in_pdf: boolean;
+        };
+        /**
+         * @description * `readme` - readme
+         *     * `letter` - letter
+         * @enum {string}
+         */
+        DocEnum: "readme" | "letter";
         Education: {
             readonly id: number;
             degree: string;
@@ -1104,13 +1135,6 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /**
-         * @description * `year` - Year
-         *     * `month` - Month
-         *     * `day` - Day
-         * @enum {string}
-         */
-        EndPrecisionEnum: "year" | "month" | "day";
         Experience: {
             readonly id: number;
             role: string;
@@ -1176,35 +1200,21 @@ export interface components {
             is_published?: boolean;
         };
         /**
-         * @description * `image` - Image
-         *     * `document` - Document
-         *     * `video` - Video
+         * @description * `en` - en
+         *     * `de` - de
          * @enum {string}
          */
-        Kind2e8Enum: "image" | "document" | "video";
-        /**
-         * @description * `work` - Work
-         *     * `education` - Education
-         *     * `hobby` - Hobby
-         *     * `milestone` - Milestone
-         *     * `project` - Project
-         * @enum {string}
-         */
-        KindB3eEnum: "work" | "education" | "hobby" | "milestone" | "project";
-        /**
-         * @description * `milestone` - Milestone
-         *     * `award` - Award
-         *     * `transition` - Transition
-         *     * `other` - Other
-         * @enum {string}
-         */
-        KindFc7Enum: "milestone" | "award" | "transition" | "other";
+        LangEnum: "en" | "de";
+        LoginRequest: {
+            username: string;
+            password: string;
+        };
         MediaAsset: {
             readonly id: number;
             /** @description Plain URL for public files, signed URL for key files, else ``""``. */
             readonly url: string;
             alt_text?: string;
-            kind?: components["schemas"]["Kind2e8Enum"];
+            kind?: components["schemas"]["MediaKindEnum"];
             /** Format: int64 */
             order?: number;
         };
@@ -1213,7 +1223,7 @@ export interface components {
             /** Format: uri */
             file: string;
             alt_text?: string;
-            kind?: components["schemas"]["Kind2e8Enum"];
+            kind?: components["schemas"]["MediaKindEnum"];
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1222,11 +1232,18 @@ export interface components {
             /** Format: binary */
             file: string;
             alt_text?: string;
-            kind?: components["schemas"]["Kind2e8Enum"];
+            kind?: components["schemas"]["MediaKindEnum"];
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
         };
+        /**
+         * @description * `image` - Image
+         *     * `document` - Document
+         *     * `video` - Video
+         * @enum {string}
+         */
+        MediaKindEnum: "image" | "document" | "video";
         PaginatedAccessKeyList: {
             /** @example 123 */
             count: number;
@@ -1446,7 +1463,7 @@ export interface components {
         };
         /** @description Read and write serializer for the admin chapter endpoint. */
         PatchedAdminChapterRequest: {
-            kind?: components["schemas"]["KindB3eEnum"];
+            kind?: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
             /** @description Unique per person. Projects: generated from the title if empty. */
@@ -1462,13 +1479,13 @@ export interface components {
              * @description Empty only for hobbies.
              */
             start?: string | null;
-            start_precision?: components["schemas"]["StartPrecisionEnum"];
+            start_precision?: components["schemas"]["PrecisionEnum"];
             /**
              * Format: date
              * @description Empty = ongoing.
              */
             end?: string | null;
-            end_precision?: components["schemas"]["EndPrecisionEnum"];
+            end_precision?: components["schemas"]["PrecisionEnum"];
             summary?: string;
             summary_de?: string;
             details?: string;
@@ -1544,7 +1561,7 @@ export interface components {
             /** Format: binary */
             file?: string;
             alt_text?: string;
-            kind?: components["schemas"]["Kind2e8Enum"];
+            kind?: components["schemas"]["MediaKindEnum"];
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1684,7 +1701,7 @@ export interface components {
             person?: number | null;
             /** Format: date */
             date?: string;
-            kind?: components["schemas"]["KindFc7Enum"];
+            kind?: components["schemas"]["TimelineKindEnum"];
             title?: string;
             title_de?: string;
             description?: string;
@@ -1879,6 +1896,13 @@ export interface components {
          * @enum {string}
          */
         PlatformEnum: "github" | "linkedin" | "xing" | "email" | "website" | "other";
+        /**
+         * @description * `year` - Year
+         *     * `month` - Month
+         *     * `day` - Day
+         * @enum {string}
+         */
+        PrecisionEnum: "year" | "month" | "day";
         Project: {
             readonly id: number;
             name: string;
@@ -1972,6 +1996,15 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        ReadmePdfRequestRequest: {
+            lang?: components["schemas"]["LangEnum"];
+            doc?: components["schemas"]["DocEnum"];
+            svgs?: string[];
+            /** Format: uri */
+            base_url?: string;
+            include_readme?: boolean;
+            readme_svgs?: string[];
         };
         ReadmeWrite: {
             readonly id: number;
@@ -2117,13 +2150,6 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /**
-         * @description * `year` - Year
-         *     * `month` - Month
-         *     * `day` - Day
-         * @enum {string}
-         */
-        StartPrecisionEnum: "year" | "month" | "day";
         Technology: {
             readonly id: number;
             name: string;
@@ -2153,7 +2179,7 @@ export interface components {
             readonly id: number;
             /** Format: date */
             date: string;
-            kind?: components["schemas"]["KindFc7Enum"];
+            kind?: components["schemas"]["TimelineKindEnum"];
             title: string;
             title_de?: string;
             description?: string;
@@ -2167,7 +2193,7 @@ export interface components {
             person?: number | null;
             /** Format: date */
             date: string;
-            kind?: components["schemas"]["KindFc7Enum"];
+            kind?: components["schemas"]["TimelineKindEnum"];
             title: string;
             title_de?: string;
             description?: string;
@@ -2180,7 +2206,7 @@ export interface components {
             person?: number | null;
             /** Format: date */
             date: string;
-            kind?: components["schemas"]["KindFc7Enum"];
+            kind?: components["schemas"]["TimelineKindEnum"];
             title: string;
             title_de?: string;
             description?: string;
@@ -2188,6 +2214,29 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+        };
+        /**
+         * @description * `milestone` - Milestone
+         *     * `award` - Award
+         *     * `transition` - Transition
+         *     * `other` - Other
+         * @enum {string}
+         */
+        TimelineKindEnum: "milestone" | "award" | "transition" | "other";
+        User: {
+            readonly id: number;
+            /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
+            readonly username: string;
+            /**
+             * Email address
+             * Format: email
+             */
+            readonly email: string;
+            /**
+             * Staff status
+             * @description Designates whether the user can log into this admin site.
+             */
+            readonly is_staff: boolean;
         };
         /**
          * @description * `public` - Public
@@ -2692,14 +2741,21 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReadmePdfRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReadmePdfRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReadmePdfRequestRequest"];
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };
@@ -2710,14 +2766,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LoginRequest"];
+                "multipart/form-data": components["schemas"]["LoginRequest"];
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
             };
         };
     };
@@ -2731,7 +2794,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description No response body */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2748,12 +2811,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
             };
         };
     };
@@ -3047,37 +3111,59 @@ export interface operations {
     };
     cv_certificates_pdf_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Visitor-facing origin used for links. */
+                base_url?: string;
+                /** @description Design id (a or b). */
+                design?: string;
+                /** @description 1 or true: Content-Disposition inline (preview). */
+                inline?: string;
+                /** @description Document language (default en). */
+                lang?: "de" | "en";
+                /** @description Palette id. */
+                palette?: string;
+                /** @description Comma separated project slugs. */
+                projects?: string;
+                /** @description Variant. */
+                variant?: "full" | "onepager";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };
     cv_pdf_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 1 or true: Content-Disposition inline (preview). */
+                inline?: string;
+                /** @description Document language (default en). */
+                lang?: "de" | "en";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };
@@ -3090,12 +3176,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CvPdfOptions"];
+                };
             };
         };
     };

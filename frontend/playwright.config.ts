@@ -30,6 +30,10 @@ export default defineConfig({
         SECRET_KEY: "e2e-not-secret",
         ALLOWED_HOSTS: "localhost,127.0.0.1",
         CORS_ALLOWED_ORIGINS: `http://localhost:${FRONTEND_PORT}`,
+        // e2e fires many requests from one IP; raise the throttle (honoured in DEBUG only)
+        THROTTLE_ANON_RATE: "100000/hour",
+        THROTTLE_USER_RATE: "100000/hour",
+        THROTTLE_LOGIN_RATE: "1000/min",
       },
     },
     {

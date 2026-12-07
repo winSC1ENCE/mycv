@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
 import { storeToRefs } from "pinia";
+import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useCvStore } from "@/stores/cv";
 import { useThemeStore } from "@/stores/theme";
@@ -20,6 +21,9 @@ const { cv } = storeToRefs(cvStore);
 const { theme, activeFunny, funnyAvailable } = storeToRefs(themeStore);
 const { locale } = storeToRefs(localeStore);
 const { t, locale: i18nLocale } = useI18n();
+const route = useRoute();
+// The radio brings its own header and footer.
+const showChrome = computed(() => route.meta.layout !== "radio");
 
 // Active pack's optional header-brand glyph (e.g. Comic Mode's bolt).
 const pack = computed(() => packFor(theme.value));
@@ -48,9 +52,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="header">
+  <header v-if="showChrome" class="header">
     <div class="container header__row">
-      <router-link :to="{ name: 'home' }" class="header__brand">
+      <router-link :to="{ name: 'classic' }" class="header__brand">
         <Icon v-if="pack?.brandIcon" :name="pack.brandIcon" :size="18" />
         {{ cv ? cv.full_name : "mycv" }}
       </router-link>
@@ -85,7 +89,7 @@ onMounted(() => {
     </ErrorBoundary>
   </main>
 
-  <footer class="footer">
+  <footer v-if="showChrome" class="footer">
     <div class="container">
       <p>© {{ new Date().getFullYear() }} {{ cv ? cv.full_name : "" }}</p>
     </div>

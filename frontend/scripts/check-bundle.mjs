@@ -41,6 +41,12 @@ if (routeKey === undefined) throw new Error(`manifest entry missing: ${ROUTE_NAM
 const entries = new Map();
 collect("index.html", entries);
 collect(routeKey, entries);
+// Lazy chunks that the radio requests while the page loads still count against the budget:
+// the audio engine is imported on mount (the AudioContext itself waits for the first gesture).
+const STARTUP_LAZY = [/^src\/radio\/audio\//];
+for (const dep of manifest[routeKey].dynamicImports ?? []) {
+  if (STARTUP_LAZY.some((re) => re.test(dep))) collect(dep, entries);
+}
 
 const files = new Set();
 for (const entry of entries.values()) {

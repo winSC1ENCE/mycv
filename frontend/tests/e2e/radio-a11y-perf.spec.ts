@@ -171,12 +171,13 @@ for (const viewport of viewports) {
       expect(running, `running animations: ${running.join(", ")}`).toEqual([]);
     });
 
-    test("start loads no player or audio chunk before the first contact", async ({ page }) => {
+    test("start loads no player chunk before the first contact", async ({ page }) => {
       const requested: string[] = [];
       page.on("request", (req) => requested.push(new URL(req.url()).pathname));
       await openRadio(page);
       await page.waitForLoadState("networkidle");
-      const lazy = /PlayerOverlay|audio\/engine|audio\/context|\/engine-|\/context-/;
+      // The audio engine is loaded at start (counted in check-bundle.mjs), the player is not.
+      const lazy = /PlayerOverlay/;
       expect(requested.filter((p) => lazy.test(p))).toEqual([]);
       // the first pointer contact starts loading the player chunk
       await page.mouse.move(viewport.width / 2, viewport.height / 2);

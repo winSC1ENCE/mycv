@@ -1,0 +1,427 @@
+/**
+ * Mapping of the API chapters (api-chapters.md) onto the radio model: six
+ * stations, three lanes, a dynamic time axis. Pure functions, no Vue.
+ */
+import { filterVisible } from "../chapters";
+import { STATIONS, stationPos } from "../stations";
+import type { Chapter, RadioPerson } from "../types";
+import { durOf } from "./duration";
+import { durationText, formatDate, monthsBetween, parseIso } from "./format";
+import { DEFAULT_PROFILE, type StaticProfile } from "./profile";
+import { speakList, speakable, stripParens } from "./speakable";
+import { msg, type Lang } from "./text";
+import {
+  TIME_LANES,
+  type Episode,
+  type Geometry,
+  type RadioModel,
+  type StationEntry,
+  type TimeAxis,
+  type TimeLane,
+} from "./types";
+
+/** First year of the axis unless an earlier chapter starts before. */
+export const AXIS_START_YEAR = 1984;
+
+/**
+ * Lane of a `project` chapter by its subtype; unknown subtypes go to work.
+ * Decision (plan section 4): woodwork -> Hobby, code -> Beruf.
+ */
+export const PROJECT_LANE: Readonly<Record<string, TimeLane>> = {
+  woodwork: "hobby",
+  code: "work",
+};
+
+/** Lane of the other kinds. `milestone` and `project` are resolved separately. */
+export const KIND_LANE: Readonly<Record<"work" | "education" | "hobby", TimeLane>> = {
+  work: "work",
+  education: "education",
+  hobby: "hobby",
+};
+
+/** Calendar position of a date: `year + (month - 1) / 12`. */
+export function ordOf(iso: string): number | null {
+  const d = parseIso(iso);
+  return d === null ? null : d.year + (d.month - 1) / 12;
+}
+
+/** End of a chapter on the axis: end of its last month; `null` end = end of the axis. */
+function endOrd(chapter: Chapter, y1: number): number {
+  const d = parseIso(chapter.end);
+  return d === null ? y1 : d.year + d.month / 12;
+}
+
+function pick(base: string, de: string, lang: Lang): string {
+  return lang === "de" && de ? de : base;
+}
+
+/** Title in the language (`title_de` falls back to English). */
+export function titleOf(chapter: Chapter, lang: Lang): string {
+  return pick(chapter.title, chapter.title_de, lang);
+}
+
+/**
+ * Short title of a station on the axis: `short_title`, else the organisation for
+ * work chapters, else the title.
+ */
+export function shortTitleOf(chapter: Chapter, lang: Lang): string {
+  const short = pick(chapter.short_title, chapter.short_title_de, lang);
+  if (short) return short;
+  if (chapter.kind === "work" && chapter.organisation) return chapter.organisation;
+  return titleOf(chapter, lang);
+}
+
+/** Time axis from the visible chapters: `y0 = min(1984, earliest start)`, `y1 = year + 1`. */
+export function buildAxis(chapters: readonly Chapter[], now: Date): TimeAxis {
+  let y0 = AXIS_START_YEAR;
+  for (const c of chapters) {
+    const d = parseIso(c.start);
+    if (d !== null && d.year < y0) y0 = d.year;
+  }
+  const y1 = now.getFullYear() + 1;
+  const ticks: number[] = [];
+  for (let y = Math.floor(y0 / 10) * 10 + 10; y < y1; y += 10) ticks.push(y);
+  return { y0, y1, ticks };
+}
+
+interface Draft {
+  chapter: Chapter;
+  lane: TimeLane | null;
+  ord: number;
+  /** Start and end position on the axis [years]. */
+  from: number;
+  to: number;
+}
+
+const LANE_RANK: Record<TimeLane, number> = { work: 0, education: 1, hobby: 2 };
+
+function distance(draft: Draft, other: Draft): number {
+  if (draft.ord < other.from) return other.from - draft.ord;
+  if (draft.ord > other.to) return draft.ord - other.to;
+  return 0;
+}
+
+/**
+ * Lane of a milestone: the lane of the chapter that is nearest in time (0 when
+ * the milestone falls inside its range); ties go to the lane that comes first
+ * (work, education, hobby). Without any other chapter: work.
+ */
+function milestoneLane(draft: Draft, others: readonly Draft[]): TimeLane {
+  let best: TimeLane = "work";
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const other of others) {
+    if (other.lane === null) continue;
+    const dist = distance(draft, other);
+    if (dist < bestDistance || (dist === bestDistance && LANE_RANK[other.lane] < LANE_RANK[best])) {
+      best = other.lane;
+      bestDistance = dist;
+    }
+  }
+  return best;
+}
+
+/** Lane of a chapter that is not a milestone; `null` for milestones. */
+export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane | null {
+  switch (chapter.kind) {
+    case "work":
+    case "education":
+    case "hobby":
+      return KIND_LANE[chapter.kind];
+    case "project":
+      return PROJECT_LANE[chapter.subtype] ?? "work";
+    default:
+      return null;
+  }
+}
+
+function compareDrafts(a: Draft, b: Draft): number {
+  if (a.ord !== b.ord) return a.ord - b.ord;
+  if (a.chapter.order !== b.chapter.order) return a.chapter.order - b.chapter.order;
+  return a.chapter.id - b.chapter.id;
+}
+
+/** Position of hobbies without start: points near the end of the axis, deterministic by id. */
+const UNDATED_FIRST_OFFSET = 0.15;
+const UNDATED_STEP = 0.3;
+
+function draftsOf(chapters: readonly Chapter[], axis: TimeAxis): Draft[] {
+  const undated = chapters.filter((c) => parseIso(c.start) === null).sort((a, b) => a.id - b.id);
+  const drafts = chapters.map((chapter): Draft => {
+    const start = ordOf(chapter.start ?? "");
+    if (start === null) {
+      const k = undated.indexOf(chapter);
+      const ord = Math.max(axis.y0, axis.y1 - UNDATED_FIRST_OFFSET - k * UNDATED_STEP);
+      return { chapter, lane: directLane(chapter) ?? "hobby", ord, from: ord, to: ord };
+    }
+    const to = chapter.kind === "milestone" ? start : Math.max(start, endOrd(chapter, axis.y1));
+    return { chapter, lane: directLane(chapter), ord: start, from: start, to };
+  });
+  for (const draft of drafts) {
+    if (draft.lane === null) draft.lane = milestoneLane(draft, drafts);
+  }
+  return drafts.sort(compareDrafts);
+}
+
+/** Smallest bar width on the axis [fraction of the span]. */
+export const MIN_BAR = 0.012;
+/** Half width of a point on the axis [fraction of the span]. */
+export const POINT_HALF = 0.01;
+
+function geometryOf(draft: Draft, point: boolean, axis: TimeAxis): Geometry {
+  const span = axis.y1 - axis.y0;
+  if (point) {
+    const p = (draft.ord - axis.y0) / span;
+    return { a: p - POINT_HALF, b: p + POINT_HALF };
+  }
+  const a = (draft.from - axis.y0) / span;
+  return { a, b: Math.max(a + MIN_BAR, (draft.to - axis.y0) / span) };
+}
+
+/** Spoken or caption time part of a chapter (POC `spWhen`). */
+function whenPart(chapter: Chapter, lang: Lang): string {
+  const start = parseIso(chapter.start);
+  const end = parseIso(chapter.end);
+  if (start === null) {
+    return end === null ? "" : msg(lang, "line.whenUntil", { to: String(end.year) });
+  }
+  if (end === null) {
+    return msg(lang, "line.whenSince", {
+      from: formatDate(chapter.start ?? "", chapter.start_precision, lang),
+    });
+  }
+  if (start.year === end.year) {
+    return msg(lang, "line.whenSameYear", {
+      from: msg(lang, `months.${start.month - 1}`),
+      to: msg(lang, `months.${end.month - 1}`),
+      year: start.year,
+    });
+  }
+  return msg(lang, "line.whenFromTo", { from: start.year, to: end.year });
+}
+
+/** Display range, e.g. `August 1984 - Juli 1993`, `November 2023 - heute`. */
+function rangeOf(chapter: Chapter, lang: Lang): string {
+  const present = msg(lang, "present");
+  const end = chapter.end === null ? present : formatDate(chapter.end, chapter.end_precision, lang);
+  if (chapter.start === null) {
+    return chapter.end === null ? present : `${msg(lang, "until")} ${end}`;
+  }
+  const start = formatDate(chapter.start, chapter.start_precision, lang);
+  return chapter.end !== null && end === start ? start : `${start} - ${end}`;
+}
+
+/** Caption line of a chapter in the current language (POC `RM.line`). */
+export function chapterLine(chapter: Chapter, lang: Lang): string {
+  const title = speakable(titleOf(chapter, lang), lang);
+  const when = whenPart(chapter, lang);
+  const tail = when ? `, ${when}` : "";
+  if (chapter.kind === "work") {
+    const org = stripParens(chapter.organisation);
+    const who = org ? msg(lang, "line.workAt", { role: title, org }) : title;
+    return `${who}${tail}.`;
+  }
+  const inst =
+    chapter.organisation && !titleOf(chapter, lang).includes(chapter.organisation)
+      ? `, ${chapter.organisation}`
+      : "";
+  return `${title}${inst}${tail}.`;
+}
+
+function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now: Date): Episode {
+  const chapter = draft.chapter;
+  const point = chapter.kind === "milestone" || chapter.start === null;
+  const title = titleOf(chapter, lang);
+  const shortTitle = shortTitleOf(chapter, lang);
+  const months = monthsBetween(chapter.start, chapter.end, now);
+  const line = chapterLine(chapter, lang);
+  return {
+    id: chapter.id,
+    chapter,
+    lane: draft.lane ?? "work",
+    ord: draft.ord,
+    year: Math.floor(draft.ord),
+    point,
+    num: index + 1,
+    hue: (index * 47) % 360,
+    title,
+    shortTitle,
+    display: chapter.kind === "work" ? `${title}, ${shortTitle}` : title,
+    organisation: chapter.organisation,
+    range: rangeOf(chapter, lang),
+    months,
+    durationText: months === null || point ? null : durationText(months, lang),
+    line,
+    dur: durOf(line),
+    geo: geometryOf(draft, point, axis),
+  };
+}
+
+/** Episodes of the visible chapters in sequence order (ord ascending). */
+export function buildEpisodes(
+  chapters: readonly Chapter[],
+  accessGranted: boolean,
+  lang: Lang,
+  now: Date,
+): { episodes: Episode[]; axis: TimeAxis } {
+  const visible = filterVisible(chapters, accessGranted);
+  const axis = buildAxis(visible, now);
+  const drafts = draftsOf(visible, axis);
+  return { episodes: drafts.map((d, i) => episodeOf(d, i, axis, lang, now)), axis };
+}
+
+/** The newest chapter of a lane: ongoing first, else the latest start. */
+function newest(episodes: readonly Episode[], lane: TimeLane): Episode[] {
+  return episodes
+    .filter((e) => e.lane === lane && !e.point)
+    .sort((a, b) => b.ord - a.ord || a.id - b.id);
+}
+
+/** Resolved text parts of the six stations. */
+function stationTexts(
+  id: StationEntry["id"],
+  episodes: readonly Episode[],
+  person: RadioPerson,
+  profile: StaticProfile,
+  lang: Lang,
+): { teaser: string; line: string } {
+  const dots = msg(lang, "list.dots");
+  const work = newest(episodes, "work");
+  const edu = newest(episodes, "education");
+  const top = profile.skills.filter((s) => s.level === 5);
+  switch (id) {
+    case "role": {
+      const e = work[0];
+      if (e === undefined)
+        return {
+          teaser: msg(lang, "empty"),
+          line: msg(lang, "line.roleOnly", { role: msg(lang, "empty") }),
+        };
+      const role = speakable(e.title, lang);
+      const org = stripParens(e.organisation);
+      return {
+        teaser: e.title,
+        line: org ? msg(lang, "line.role", { role, org }) : msg(lang, "line.roleOnly", { role }),
+      };
+    }
+    case "stack":
+      return {
+        teaser: top
+          .slice(0, 3)
+          .map((s) => s.name)
+          .join(dots),
+        line: msg(lang, "line.stack", {
+          list: speakList(
+            top.slice(0, 4).map((s) => speakable(s.name, lang)),
+            lang,
+          ),
+        }),
+      };
+    case "exp": {
+      const e = work[0];
+      const teaser = work
+        .slice(0, 3)
+        .map((x) => x.shortTitle)
+        .join(dots);
+      if (e === undefined)
+        return {
+          teaser: msg(lang, "empty"),
+          line: msg(lang, "line.expOnly", { role: msg(lang, "empty"), since: "" }),
+        };
+      const role = speakable(e.title, lang);
+      const org = stripParens(e.organisation);
+      const since = formatDate(e.chapter.start ?? "", e.chapter.start_precision, lang);
+      return {
+        teaser,
+        line: org
+          ? msg(lang, "line.exp", { role, org, since })
+          : msg(lang, "line.expOnly", { role, since }),
+      };
+    }
+    case "edu": {
+      const e = edu[0];
+      const teaser =
+        edu
+          .slice(0, 2)
+          .map((x) => x.shortTitle)
+          .join(dots) || msg(lang, "empty");
+      if (e === undefined)
+        return { teaser, line: msg(lang, "line.eduOnly", { title: msg(lang, "empty"), when: "" }) };
+      const title = speakable(e.title, lang);
+      const when = whenPart(e.chapter, lang);
+      return {
+        teaser,
+        line: e.organisation
+          ? msg(lang, "line.edu", { title, org: e.organisation, when })
+          : msg(lang, "line.eduOnly", { title, when }),
+      };
+    }
+    case "lang":
+      return {
+        teaser: profile.languages.map((l) => `${l.code} ${l.cefr}`).join(dots),
+        line: msg(lang, "line.lang", {
+          list: speakList(
+            profile.languages.map((l) => l[lang]),
+            lang,
+          ),
+        }),
+      };
+    default: {
+      const hasContact = person.email !== undefined && person.email !== "";
+      const hasLinks = (person.links ?? []).length > 0;
+      return hasContact || hasLinks
+        ? { teaser: "E-Mail", line: msg(lang, "line.contact") }
+        : { teaser: msg(lang, "placeholder"), line: msg(lang, "line.contactNone") };
+    }
+  }
+}
+
+/** Six fixed stations with texts derived from the visible chapters and person. */
+export function buildStations(
+  episodes: readonly Episode[],
+  person: RadioPerson,
+  profile: StaticProfile,
+  lang: Lang,
+): StationEntry[] {
+  return STATIONS.map((s) => {
+    const { teaser, line } = stationTexts(s.id, episodes, person, profile, lang);
+    return {
+      id: s.id,
+      num: s.num,
+      frequency: s.frequency,
+      pos: stationPos(s.frequency),
+      hue: s.hue,
+      name: msg(lang, `stations.${s.id}`),
+      teaser,
+      line,
+      dur: durOf(line),
+    };
+  });
+}
+
+/** Input of `buildRadioModel`. */
+export interface ModelInput {
+  person: RadioPerson;
+  chapters: readonly Chapter[];
+  accessGranted: boolean;
+}
+
+/**
+ * Whole display model. Without access key the key chapters are missing in
+ * every part: list, numbering, durations, lanes and axis.
+ */
+export function buildRadioModel(
+  input: ModelInput,
+  lang: Lang,
+  now: Date,
+  profile: StaticProfile = DEFAULT_PROFILE,
+): RadioModel {
+  const { episodes, axis } = buildEpisodes(input.chapters, input.accessGranted, lang, now);
+  const lanes = TIME_LANES.filter((l) => episodes.some((e) => e.lane === l));
+  return {
+    lang,
+    stations: buildStations(episodes, input.person, profile, lang),
+    episodes,
+    axis,
+    lanes,
+  };
+}

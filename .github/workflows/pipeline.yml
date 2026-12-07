@@ -57,6 +57,9 @@ jobs:
       - name: Frontend-Abhaengigkeiten
         working-directory: frontend
         run: npm ci --no-audit --no-fund
+      - name: API-Typen Drift-Check
+        working-directory: frontend
+        run: npm run check:api
       - name: Playwright
         working-directory: frontend
         run: |

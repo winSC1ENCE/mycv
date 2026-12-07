@@ -17,6 +17,31 @@ env = environ.Env(
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
+_DEFAULT_THROTTLE_RATES = {"anon": "100/hour", "user": "1000/hour", "login": "5/min"}
+
+
+def throttle_rates(debug: bool) -> dict[str, str]:
+    """Return the DRF throttle rates, optionally raised for e2e runs.
+
+    The environment variables ``THROTTLE_ANON_RATE``, ``THROTTLE_USER_RATE`` and
+    ``THROTTLE_LOGIN_RATE`` (DRF format, e.g. ``100000/hour``) replace the defaults
+    only when ``debug`` is true. With ``DEBUG`` off (production) they are ignored.
+
+    Args:
+        debug: Value of the ``DEBUG`` setting [Dimensionless].
+
+    Returns:
+        Mapping of throttle scope to rate string (requests per period).
+    """
+    rates = dict(_DEFAULT_THROTTLE_RATES)
+    if debug:
+        for scope in rates:
+            value = env(f"THROTTLE_{scope.upper()}_RATE", default="")
+            if value:
+                rates[scope] = value
+    return rates
+
+
 SECRET_KEY = env("SECRET_KEY", default="insecure-dev-key-replace-in-prod")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
@@ -111,7 +136,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "user": "1000/hour", "login": "5/min"},
+    "DEFAULT_THROTTLE_RATES": throttle_rates(DEBUG),
 }
 
 SPECTACULAR_SETTINGS = {

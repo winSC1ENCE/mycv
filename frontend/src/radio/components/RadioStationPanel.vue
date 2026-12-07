@@ -6,7 +6,19 @@ import { useLocaleStore } from "@/stores/locale";
 import { chapterSummary, chapterTitle, formatChapterRange } from "../chapters";
 import type { Chapter, Lane } from "../types";
 
-const props = defineProps<{ lane: Lane; chapters: Chapter[] }>();
+const props = withDefaults(
+  defineProps<{
+    lane: Lane;
+    chapters: Chapter[];
+    /** Show previous/next/stop buttons (off for the time travel detail). */
+    nav?: boolean;
+    /** Id of the heading (must be unique when two panels are on screen). */
+    headingId?: string;
+    /** Heading text; defaults to the lane name. */
+    heading?: string;
+  }>(),
+  { nav: true, headingId: "radio-panel-h", heading: "" },
+);
 const emit = defineEmits<{ (e: "prev"): void; (e: "next"): void; (e: "stop"): void }>();
 
 const { t } = useI18n();
@@ -27,10 +39,10 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <section class="radio-panel" :class="`radio-panel--${lane}`" aria-labelledby="radio-panel-h">
+  <section class="radio-panel" :class="`radio-panel--${lane}`" :aria-labelledby="headingId">
     <header class="radio-panel__head">
-      <h2 id="radio-panel-h">{{ $t(`radio.lanes.${lane}`) }}</h2>
-      <div class="radio-panel__nav">
+      <h2 :id="headingId">{{ heading || $t(`radio.lanes.${lane}`) }}</h2>
+      <div v-if="nav" class="radio-panel__nav">
         <button
           type="button"
           class="radio-btn radio-btn--tool"

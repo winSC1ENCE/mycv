@@ -1,0 +1,178 @@
+"""Protected delivery of ``/media/...`` files (concept ``docs/concept/medienschutz.md``).
+
+Every uploaded file is a ``MediaAsset``. Its level follows decision 17:
+
+- ``public``: ``Person.photo`` / ``photo_funny`` and the cover of a public chapter.
+- ``key``: attachment and gallery media, certificate files, media of the legacy
+  entries (experience, education, project), media of a ``key`` chapter and
+  assets without any reference.
+- ``private``: media only usable in a ``private`` chapter (staff only).
+
+An asset with several references gets the strictest level of all of them.
+Unknown, forbidden and malformed paths all answer 404 (no existence leak).
+"""
+
+from __future__ import annotations
+
+import posixpath
+from typing import Final
+
+from django.conf import settings
+from django.core import signing
+from django.core.exceptions import SuspiciousFileOperation
+from django.http import FileResponse, Http404, HttpRequest
+from django.http.response import HttpResponseBase
+from django.utils import timezone
+from django.views.decorators.http import require_safe
+
+from . import models
+
+PUBLIC: Final = "public"
+KEY: Final = "key"
+PRIVATE: Final = "private"
+
+_RANK: Final = {PUBLIC: 0, KEY: 1, PRIVATE: 2}
+_SIGNING_SALT: Final = "mycv.media"
+DEFAULT_URL_TTL: Final = 3600
+
+
+def _strictest(levels: list[str]) -> str:
+    """Return the strictest of ``levels``; ``key`` if the list is empty."""
+    return max(levels, key=_RANK.__getitem__) if levels else KEY
+
+
+def media_level(asset: models.MediaAsset) -> str:
+    """Return the access level of a media asset.
+
+    Args:
+        asset: Stored media asset.
+
+    Returns:
+        ``public``, ``key`` or ``private`` (strictest over all references).
+    """
+    levels: list[str] = []
+    if asset.people.exists() or asset.people_funny.exists():
+        levels.append(PUBLIC)
+    for link in asset.chapter_media.select_related("chapter"):
+        if link.chapter.visibility == models.Chapter.Visibility.PRIVATE:
+            levels.append(PRIVATE)
+        elif (
+            link.role == models.ChapterMedia.Role.COVER
+            and link.chapter.visibility == models.Chapter.Visibility.PUBLIC
+        ):
+            levels.append(PUBLIC)
+        else:
+            levels.append(KEY)
+    for related in ("certificates", "experiences", "educations", "projects"):
+        if getattr(asset, related).exists():
+            levels.append(KEY)
+    return _strictest(levels)
+
+
+def clean_media_path(path: str) -> str | None:
+    """Normalise a requested media path; None if it is not a plain relative path.
+
+    Args:
+        path: Path below ``/media/`` as sent by the client.
+
+    Returns:
+        The path with forward slashes, or None for empty, absolute, NUL,
+        backslash or ``..`` input.
+    """
+    if not path or "\x00" in path or "\\" in path or path.startswith("/"):
+        return None
+    if ".." in path.split("/") or posixpath.normpath(path) != path:
+        return None
+    return path
+
+
+def sign_media_path(path: str) -> str:
+    """Return the signature token for a media path (for ``?sig=``).
+
+    The serializer calls this only when ``access_granted`` is true.
+
+    Args:
+        path: Name of the file below ``MEDIA_ROOT``, e.g. ``uploads/2026/12/a.pdf``.
+
+    Returns:
+        Opaque token ``<timestamp>:<mac>``, valid for ``MEDIA_URL_TTL`` seconds.
+    """
+    signed = signing.TimestampSigner(salt=_SIGNING_SALT).sign(path)
+    return signed[len(path) + 1 :]
+
+
+def signed_media_url(path: str) -> str:
+    """Return the URL of a ``key`` file with a short-lived signature.
+
+    Args:
+        path: Name of the file below ``MEDIA_ROOT``.
+
+    Returns:
+        ``<MEDIA_URL><path>?sig=<token>``; the access key itself is not in the URL.
+    """
+    return f"{settings.MEDIA_URL}{path}?sig={sign_media_path(path)}"
+
+
+def _signature_valid(path: str, token: str) -> bool:
+    ttl = int(getattr(settings, "MEDIA_URL_TTL", DEFAULT_URL_TTL))
+    try:
+        signing.TimestampSigner(salt=_SIGNING_SALT).unsign(f"{path}:{token}", max_age=ttl)
+    except signing.BadSignature:
+        return False
+    return True
+
+
+def _key_valid(token: str) -> bool:
+    return models.AccessKey.objects.filter(
+        token=token, is_active=True, expires_at__gt=timezone.now()
+    ).exists()
+
+
+def _allowed(request: HttpRequest, level: str, path: str) -> bool:
+    if level == PUBLIC:
+        return True
+    if request.user.is_staff:
+        return True
+    if level == PRIVATE:
+        return False
+    sig = request.GET.get("sig", "")
+    if sig and _signature_valid(path, sig):
+        return True
+    token = request.GET.get("key", "")
+    return bool(token) and _key_valid(token)
+
+
+@require_safe
+def serve_protected_media(request: HttpRequest, path: str) -> HttpResponseBase:
+    """Serve ``/media/<path>`` if the access level allows it.
+
+    Args:
+        request: GET or HEAD request; ``?sig=`` (signed URL), ``?key=`` (access
+            key) or a staff session unlock ``key`` files.
+        path: Requested path below ``MEDIA_ROOT``.
+
+    Returns:
+        The file; ``public`` files with a shared cache header, all others with
+        ``Cache-Control: private, no-store``.
+
+    Raises:
+        Http404: Malformed path, unknown file, missing file on disk or access
+            not granted (never 403).
+    """
+    clean = clean_media_path(path)
+    if clean is None:
+        raise Http404
+    asset = models.MediaAsset.objects.filter(file=clean).first()
+    if asset is None:
+        raise Http404
+    level = media_level(asset)
+    if not _allowed(request, level, clean):
+        raise Http404
+    try:
+        handle = asset.file.open("rb")
+    except (FileNotFoundError, SuspiciousFileOperation, ValueError) as exc:
+        raise Http404 from exc
+    response = FileResponse(handle)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "public, max-age=3600" if level == PUBLIC else "private, no-store"
+    return response

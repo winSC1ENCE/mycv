@@ -1,6 +1,6 @@
 # Medienschutz und Go-Live-Checkliste (Befund und Vorschlag)
 
-Stand 2026-12-07, Story U4-5 (#73). Nur Befund und Vorschlag, nichts implementiert.
+Stand 2026-12-07, Story U4-5 (#73). Abschnitt 1 und 2 sind der Befund und Vorschlag; Abschnitt 6 beschreibt die Umsetzung (Branch `feature/media-protection`, Plan Schritt 14 vorgezogen).
 
 ## 1. Befund: Medien hinter dem Schluessel
 
@@ -94,3 +94,34 @@ Bewertung: Konsistent und beabsichtigt unter einer Bedingung. `robots.txt` erlau
 9. Freigabe noindex: erst nach Nicolas' Okay `X-Robots-Tag` aus `cv.caddy` entfernen, Caddy neu laden, per `curl -I` pruefen, `robots.txt` und Sitemap pruefen.
 10. 301 von `cv.chlous.top` auf `cv.bynico.ch`: erst nach Abbau des alten Stacks (Entscheid 17). Im Caddy-Block `cv.chlous.top` `redir https://cv.bynico.ch{uri} permanent`; vorher HSTS-Folgen bedenken (ohne `preload`, rueckholbar).
 11. Doku (architecture, erd, deployment) aktuell, `/pre-pr`, Release-PR develop nach main nur mit ausdruecklicher Freigabe.
+
+## 6. Umsetzung (Strang H)
+
+Gewaehlt ist eine Variante B (signierte URL) in einfacher Form, ohne `forward_auth`: `/media/...` laeuft wie bisher ueber Caddy zu Django (die Caddy-Config `cv.caddy` bleibt unveraendert, keine infra-Aenderung noetig), aber die View `apps/cv/media_access.py` (`serve_protected_media`) ersetzt `django.views.static.serve`.
+
+Stufe pro Datei (`media_level`, strengste Stufe aller Verweise gewinnt):
+
+| Stufe | Gilt fuer |
+|---|---|
+| `public` | `Person.photo`, `Person.photo_funny` (Annahme: wie das Hauptfoto), `ChapterMedia` Rolle `cover` eines Kapitels mit `public` |
+| `key` | `attachment`, `gallery`, `cover` eines `key`-Kapitels, `Certificate.media`, Medien von `Experience`, `Education`, `Project`, Dateien ohne Verweis |
+| `private` | Medien eines Kapitels mit `private` |
+
+Antworten:
+
+- Unbekannter Pfad, falscher oder fehlender Schluessel, nicht freigegebene Datei, fehlende Datei auf der Platte, unzulaessiger Pfad (`..`, absolut, NUL, Backslash, doppelte Schraegstriche): immer 404, nie 403.
+- Die Datei wird nur ueber den gespeicherten `MediaAsset.file`-Namen gefunden (exakter DB-Treffer) und ueber den Storage geoeffnet; Path-Traversal ist doppelt ausgeschlossen.
+- `public`: `Cache-Control: public, max-age=3600`. `key` und `private`: `Cache-Control: private, no-store`. Immer `X-Content-Type-Options: nosniff`.
+- Nur GET und HEAD (sonst 405).
+
+Schluessel fuer `<img>` und PDF-Links (kein Header moeglich), Entscheid und Alternativen:
+
+1. **Gewaehlt: kurzlebig signierte URL** `/media/<pfad>?sig=<token>`. `sign_media_path` und `signed_media_url` nutzen `django.core.signing.TimestampSigner` (Salt `mycv.media`, an den Pfad gebunden, Gueltigkeit `MEDIA_URL_TTL`, Default 3600 s). Der Zugangsschluessel steht nicht in der URL. Der Serializer erzeugt die URL nur, wenn `access_granted` wahr ist, ohne Schluessel bleibt `url` null (Vertrag `api-chapters.md`).
+2. Zusaetzlich akzeptiert: `?key=<Zugangsschluessel>` (gleiche Pruefung wie die API: aktiv, nicht abgelaufen). Nur als Rueckfall fuer Handarbeit und Tests; der Schluessel steht dann in Logs und Verlauf.
+3. Staff-Sitzung (Cookie des Django-Logins) schaltet `key` und `private` frei (Admin-Vorschau).
+4. Verworfen: HttpOnly-Cookie mit dem Schluessel. Wuerde einen zusaetzlichen Endpunkt und eine Frontend-Anpassung brauchen (der Schluessel liegt im Frontend in `localStorage`), gaebe aber auch beim Teilen eines Bild-Links nichts preis. Kann spaeter zusaetzlich kommen.
+5. Verworfen: Caddy `forward_auth` (Abschnitt 2, Variante A): zwei Dienste pro Abruf, Syntax nicht getestet.
+
+Nachteile: signierte URLs wechseln mit der Zeit (schlechteres Browser-Caching, bewusst `no-store`), und ein einmal ausgegebener Link gilt bis zu `MEDIA_URL_TTL` Sekunden auch nach Ablauf des Zugangsschluessels. Offen bleibt die Randomisierung der Dateinamen beim Upload (Abschnitt 2, Punkt 3, nicht Teil dieses Strangs, braucht eine Aenderung an `models.py`).
+
+URL-Format fuer den Serializer (Strang E): `url` = `signed_media_url(asset.file.name)` aus `apps.cv.media_access` fuer alle Medien, die nur mit Schluessel sichtbar sind, wenn `access_granted` wahr ist; fuer `public` Medien (Person.photo, cover eines oeffentlichen Kapitels) die unsignierte `/media/<pfad>` (z. B. `asset.file.url`). Das Frontend hat die URL pro Antwort von `GET /api/cv/` neu zu laden und darf sie nicht dauerhaft speichern.

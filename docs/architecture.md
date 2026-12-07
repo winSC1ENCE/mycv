@@ -158,6 +158,8 @@ Playwright spawns a dedicated backend on port 8001 with `DATABASE_URL=sqlite:///
 
 ## Security
 
+- Media: `/media/...` is served by `apps/cv/media_access.py`, not by `django.views.static.serve`. Public files (person photo, cover of a public chapter) go without a key; all other files need a signed URL (`?sig=`), an access key (`?key=`) or a staff session; unknown or forbidden paths answer 404. See `docs/concept/medienschutz.md` section 6.
+
 | Concern | Mitigation |
 |---|---|
 | XSS | Vue auto-escapes; CSP via `django-csp` (strict in prod) |

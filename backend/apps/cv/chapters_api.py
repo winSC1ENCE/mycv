@@ -93,6 +93,7 @@ class ChapterSerializer(serializers.ModelSerializer[models.Chapter]):
             "id",
             "kind",
             "subtype",
+            "slug",
             "title",
             "title_de",
             "short_title",

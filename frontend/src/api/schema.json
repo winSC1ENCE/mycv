@@ -261,6 +261,292 @@
                 }
             }
         },
+        "/api/admin/chapters/": {
+            "get": {
+                "operationId": "admin_chapters_list",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "education",
+                                "hobby",
+                                "milestone",
+                                "project",
+                                "work"
+                            ]
+                        },
+                        "description": "* `work` - Work\n* `education` - Education\n* `hobby` - Hobby\n* `milestone` - Milestone\n* `project` - Project"
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "visibility",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "key",
+                                "private",
+                                "public"
+                            ]
+                        },
+                        "description": "* `public` - Public\n* `key` - Only with access key\n* `private` - Private (admin only)"
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedAdminChapterList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin_chapters_create",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdminChapter"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/chapters/{id}/": {
+            "get": {
+                "operationId": "admin_chapters_retrieve",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this chapter.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdminChapter"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "admin_chapters_update",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this chapter.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminChapterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdminChapter"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "admin_chapters_partial_update",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this chapter.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAdminChapterRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAdminChapterRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAdminChapterRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdminChapter"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "admin_chapters_destroy",
+                "description": "Delete a chapter; 409 while media is still attached.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this chapter.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "409": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/admin/cv/": {
             "get": {
                 "operationId": "admin_cv_retrieve",
@@ -3595,6 +3881,257 @@
                 "type": "string",
                 "description": "* `none` - None\n* `dog` - Dog\n* `virus` - Virus\n* `power` - Power"
             },
+            "AdminChapter": {
+                "type": "object",
+                "description": "Read and write serializer for the admin chapter endpoint.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/KindB3eEnum"
+                    },
+                    "subtype": {
+                        "type": "string",
+                        "description": "milestone: award, transition, other; project: code, woodwork.",
+                        "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "short_title": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "short_title_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "organisation": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "location": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty only for hobbies."
+                    },
+                    "start_precision": {
+                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty = ongoing."
+                    },
+                    "end_precision": {
+                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "summary_de": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "type": "string"
+                    },
+                    "details_de": {
+                        "type": "string"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/VisibilityEnum"
+                    },
+                    "technologies": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChapterTechnology"
+                        },
+                        "readOnly": true
+                    },
+                    "media": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChapterMedia"
+                        },
+                        "readOnly": true
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "repo_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "technology_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "show_in_pdf": {
+                        "type": "boolean"
+                    },
+                    "is_published": {
+                        "type": "boolean"
+                    },
+                    "legacy_model": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "legacy_id": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "legacy_id",
+                    "legacy_model",
+                    "media",
+                    "technologies",
+                    "title"
+                ]
+            },
+            "AdminChapterRequest": {
+                "type": "object",
+                "description": "Read and write serializer for the admin chapter endpoint.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/KindB3eEnum"
+                    },
+                    "subtype": {
+                        "type": "string",
+                        "description": "milestone: award, transition, other; project: code, woodwork.",
+                        "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "short_title": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "short_title_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "organisation": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "location": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty only for hobbies."
+                    },
+                    "start_precision": {
+                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty = ongoing."
+                    },
+                    "end_precision": {
+                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "summary_de": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "type": "string"
+                    },
+                    "details_de": {
+                        "type": "string"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/VisibilityEnum"
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "repo_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "technology_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "show_in_pdf": {
+                        "type": "boolean"
+                    },
+                    "is_published": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "title"
+                ]
+            },
             "Certificate": {
                 "type": "object",
                 "properties": {
@@ -3808,12 +4345,18 @@
                         "readOnly": true
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/ChapterKindEnum"
+                        "$ref": "#/components/schemas/KindB3eEnum"
                     },
                     "subtype": {
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",
@@ -3911,17 +4454,6 @@
                     "title"
                 ]
             },
-            "ChapterKindEnum": {
-                "enum": [
-                    "work",
-                    "education",
-                    "hobby",
-                    "milestone",
-                    "project"
-                ],
-                "type": "string",
-                "description": "* `work` - Work\n* `education` - Education\n* `hobby` - Hobby\n* `milestone` - Milestone\n* `project` - Project"
-            },
             "ChapterMedia": {
                 "type": "object",
                 "description": "Media of a chapter; ``url`` is null when the role needs a key and none was given.",
@@ -3954,6 +4486,15 @@
                     "url"
                 ]
             },
+            "ChapterMediaRequest": {
+                "type": "object",
+                "description": "Media of a chapter; ``url`` is null when the role needs a key and none was given.",
+                "properties": {
+                    "role": {
+                        "$ref": "#/components/schemas/RoleEnum"
+                    }
+                }
+            },
             "ChapterTechnology": {
                 "type": "object",
                 "properties": {
@@ -3964,6 +4505,26 @@
                     },
                     "name": {
                         "type": "string",
+                        "maxLength": 80
+                    }
+                },
+                "required": [
+                    "name",
+                    "slug"
+                ]
+            },
+            "ChapterTechnologyRequest": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
                         "maxLength": 80
                     }
                 },
@@ -4407,6 +4968,17 @@
                 "type": "string",
                 "description": "* `image` - Image\n* `document` - Document\n* `video` - Video"
             },
+            "KindB3eEnum": {
+                "enum": [
+                    "work",
+                    "education",
+                    "hobby",
+                    "milestone",
+                    "project"
+                ],
+                "type": "string",
+                "description": "* `work` - Work\n* `education` - Education\n* `hobby` - Hobby\n* `milestone` - Milestone\n* `project` - Project"
+            },
             "KindFc7Enum": {
                 "enum": [
                     "milestone",
@@ -4426,6 +4998,7 @@
                     },
                     "url": {
                         "type": "string",
+                        "description": "Plain URL for public files, signed URL for key files, else ``\"\"``.",
                         "readOnly": true
                     },
                     "alt_text": {
@@ -4535,6 +5108,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/AccessKey"
+                        }
+                    }
+                }
+            },
+            "PaginatedAdminChapterList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AdminChapter"
                         }
                     }
                 }
@@ -4926,6 +5530,112 @@
                         "format": "date-time"
                     },
                     "is_active": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PatchedAdminChapterRequest": {
+                "type": "object",
+                "description": "Read and write serializer for the admin chapter endpoint.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/KindB3eEnum"
+                    },
+                    "subtype": {
+                        "type": "string",
+                        "description": "milestone: award, transition, other; project: code, woodwork.",
+                        "maxLength": 20
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "maxLength": 160,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "short_title": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "short_title_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "organisation": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "location": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty only for hobbies."
+                    },
+                    "start_precision": {
+                        "$ref": "#/components/schemas/StartPrecisionEnum"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Empty = ongoing."
+                    },
+                    "end_precision": {
+                        "$ref": "#/components/schemas/EndPrecisionEnum"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "summary_de": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "type": "string"
+                    },
+                    "details_de": {
+                        "type": "string"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/VisibilityEnum"
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "repo_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 200
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "technology_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "show_in_pdf": {
+                        "type": "boolean"
+                    },
+                    "is_published": {
                         "type": "boolean"
                     }
                 }

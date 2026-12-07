@@ -189,6 +189,7 @@ erDiagram
         string url "Projekt, optional"
         string repo_url "Projekt, optional"
         bool show_in_pdf "Projekt im PDF waehlbar"
+        string slug "eindeutig je Person, leer erlaubt; Projekte: aus Titel erzeugt"
         string title
         string title_de
         string organisation "Firma oder Institution, leer bei Hobby"

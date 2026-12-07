@@ -612,17 +612,16 @@ def _projects(
         source: Entries of :func:`load_source`; project chapters are used if the person is migrated,
             else the legacy ``Project`` rows.
         slugs: Explicit selection (published projects, in the given order). ``None`` uses the
-            projects flagged ``show_in_pdf`` in admin order. Chapters carry no slug, so the
-            slug is resolved through the adopted ``Project`` row (``legacy_id``).
+            projects flagged ``show_in_pdf`` in admin order. Chapters are matched by their own
+            ``Chapter.slug``.
     """
     if source.migrated:
         found = [c for c in source.chapters if c.kind == models.Chapter.Kind.PROJECT]
         if slugs is None:
             chosen = [c for c in found if c.show_in_pdf]
         else:
-            ids = dict(person.projects.filter(slug__in=slugs).values_list("slug", "id"))
-            by_id = {c.legacy_id: c for c in found if c.legacy_model == "project"}
-            chosen = [by_id[ids[s]] for s in slugs if s in ids and ids[s] in by_id]
+            chapter_by_slug = {c.slug: c for c in found if c.slug}
+            chosen = [chapter_by_slug[s] for s in slugs if s in chapter_by_slug]
         return tuple(
             _project_entry(
                 _text(c, "title", lang),
@@ -651,6 +650,23 @@ def _projects(
         )
         for pr in ordered
     )
+
+
+def project_choices(person: models.Person) -> list[tuple[str, str, bool]]:
+    """Projects the PDF can select by slug: ``(slug, name, show_in_pdf)`` in admin order.
+
+    Chapters (kind ``project``, exported ones, with a slug) once the person is migrated, else
+    the published legacy ``Project`` rows (transition fallback).
+    """
+    migrated, shown = exported_chapters(person)
+    if migrated:
+        return [
+            (c.slug, c.title, c.show_in_pdf)
+            for c in shown
+            if c.kind == models.Chapter.Kind.PROJECT and c.slug
+        ]
+    legacy = person.projects.filter(is_published=True).order_by("order", "id")
+    return [(pr.slug, pr.name, pr.show_in_pdf) for pr in legacy]
 
 
 def _skill_name(skill: models.Skill, lang: str) -> str:

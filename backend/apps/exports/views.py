@@ -149,7 +149,7 @@ class CvPdfView(APIView):
             project_slugs = tuple(
                 slug for slug in request.query_params["projects"].split(",") if slug
             )
-            known = set(person.projects.filter(is_published=True).values_list("slug", flat=True))
+            known = {slug for slug, _, _ in cv_design.project_choices(person)}
             unknown = sorted(set(project_slugs) - known)
             if unknown:
                 raise ValidationError({"projects": f"Unknown projects: {unknown}."})
@@ -306,9 +306,7 @@ class CvPdfOptionsView(APIView):
 
     def get(self, request: Request) -> Response:
         person = models.Person.objects.filter(is_published=True).first()
-        projects = (
-            person.projects.filter(is_published=True).order_by("order", "id") if person else []
-        )
+        projects = cv_design.project_choices(person) if person else []
         return Response(
             {
                 "palettes": list(cv_design.palettes()),
@@ -319,8 +317,8 @@ class CvPdfOptionsView(APIView):
                     "palette": (person.pdf_palette if person else "") or cv_design.DEFAULT_PALETTE,
                 },
                 "projects": [
-                    {"slug": pr.slug, "name": pr.name, "show_in_pdf": pr.show_in_pdf}
-                    for pr in projects
+                    {"slug": slug, "name": name, "show_in_pdf": show}
+                    for slug, name, show in projects
                 ],
             }
         )

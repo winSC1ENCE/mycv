@@ -20,6 +20,7 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 | `id` | int | |
 | `kind` | `"work"`, `"education"`, `"hobby"`, `"milestone"`, `"project"` | Art, bestimmt die Bahn im Radio |
 | `subtype` | string | `award`, `transition`, `other` (milestone), `code`, `woodwork` (project), sonst leer |
+| `slug` | string | nur Projekte (Auswahl im PDF per `projects=slug`), sonst leer. Eindeutig je Person. Additiv ergaenzt |
 | `title`, `title_de` | string | Rolle, Abschluss, Hobby, Projektname |
 | `short_title`, `short_title_de` | string | Kurzname der Station fuer die Zeitleiste (leer = abgeleitet) |
 | `organisation` | string | Firma oder Institution, leer bei Hobby |

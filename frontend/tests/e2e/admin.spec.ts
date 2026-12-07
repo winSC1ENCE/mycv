@@ -44,7 +44,7 @@ test("admin login → create experience → see it on public CV", async ({ page 
   const cvResponse = page.waitForResponse(
     (r) => r.url().includes("/api/cv/") && r.request().method() === "GET",
   );
-  await page.goto("/");
+  await page.goto("/classic");
   await cvResponse;
   await expect(page.locator("body")).toContainText(uniqueRole);
 });

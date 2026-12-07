@@ -4,6 +4,8 @@
 // Ergebnis: PNG-Baselines und geometry.json in tests/e2e/__poc__/.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { Buffer } from "node:buffer";
+import process from "node:process";
 import zlib from "node:zlib";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

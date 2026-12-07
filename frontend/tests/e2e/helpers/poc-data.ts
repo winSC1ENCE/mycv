@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
-import fixture from "../fixtures/poc-chapters.json";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = JSON.parse(
+  readFileSync(resolve(here, "../fixtures/poc-chapters.json"), "utf-8"),
+) as {
+  person: Record<string, string>;
+  chapters: PocChapter[];
+};
 
 /** Accepted test key; any non-empty `?key=` value unlocks the key chapters. */
 export const POC_KEY = "e2e-poc-key";
@@ -17,7 +27,7 @@ interface PocChapter {
  */
 export function pocCvBody(withKey: boolean): Record<string, unknown> {
   const person = fixture.person;
-  const chapters = (fixture.chapters as unknown as PocChapter[])
+  const chapters = fixture.chapters
     .filter((c) => withKey || c.visibility === "public")
     .map((c) => ({
       ...c,

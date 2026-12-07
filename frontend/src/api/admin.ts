@@ -97,6 +97,8 @@ export interface PdfChoice {
 export interface PdfOptions {
   palettes: string[];
   default_palette: string;
+  /** The defaults stored on the person; used when the form is not changed on purpose. */
+  person_default: PdfChoice;
   projects: { slug: string; name: string; show_in_pdf: boolean }[];
 }
 
@@ -112,10 +114,13 @@ export const cvApi = {
     baseUrl: string,
     choice: PdfChoice,
     projects?: string[],
+    inline = false,
   ): Promise<Blob> {
     const { data } = await http.get<Blob>(`/cv/pdf/`, {
       params: {
         lang,
+        // `inline` makes the server answer with `Content-Disposition: inline` (preview)
+        ...(inline ? { inline: 1 } : {}),
         base_url: baseUrl,
         design: choice.design,
         variant: choice.variant,

@@ -25,12 +25,24 @@ vi.mock("@/api/admin", () => ({
       photo: null,
       photo_funny: null,
       active_funny_theme: "none",
+      pdf_design: "b",
+      pdf_variant: "onepager",
+      pdf_palette: "Salbei",
     })),
-    update: vi.fn(),
+    update: vi.fn(async () => ({})),
+  },
+  cvApi: {
+    pdfOptions: vi.fn(async () => ({
+      palettes: ["Aqua Rosa", "Salbei"],
+      default_palette: "Aqua Rosa",
+      person_default: { design: "b", variant: "onepager", palette: "Salbei" },
+      projects: [],
+    })),
   },
 }));
 
 import AdminPersonView from "@/views/admin/AdminPersonView.vue";
+import { cvApi, personApi } from "@/api/admin";
 
 const i18n = createI18n({ legacy: false, locale: "en", messages: { en } });
 
@@ -48,5 +60,53 @@ describe("AdminPersonView header line", () => {
     expect((inputs[0].element as HTMLInputElement).value).toBe("driven data engineer");
     expect(wrapper.text()).toContain("20 / 70");
     expect(wrapper.text()).toContain("0 / 70");
+  });
+});
+
+describe("AdminPersonView PDF defaults", () => {
+  async function mountView() {
+    const wrapper = mount(AdminPersonView, {
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: true, FileUpload: true, MarkdownField: true },
+      },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it("shows the stored defaults and the palettes of the server", async () => {
+    const wrapper = await mountView();
+    expect((wrapper.find('[data-test="pdf-design"]').element as HTMLSelectElement).value).toBe("b");
+    expect((wrapper.find('[data-test="pdf-variant"]').element as HTMLSelectElement).value).toBe(
+      "onepager",
+    );
+    const palette = wrapper.find('[data-test="pdf-palette"]');
+    expect((palette.element as HTMLSelectElement).value).toBe("Salbei");
+    expect(palette.findAll("option").map((o) => o.text())).toEqual([
+      "Server default",
+      "Aqua Rosa",
+      "Salbei",
+    ]);
+  });
+
+  it("forces design A for the full version and saves the defaults", async () => {
+    const wrapper = await mountView();
+    await wrapper.find('[data-test="pdf-variant"]').setValue("full");
+    const design = wrapper.find('[data-test="pdf-design"]');
+    expect((design.element as HTMLSelectElement).value).toBe("a");
+    expect(design.attributes("disabled")).toBeDefined();
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenCalledWith(
+      "nm",
+      expect.objectContaining({ pdf_design: "a", pdf_variant: "full", pdf_palette: "Salbei" }),
+    );
+  });
+
+  it("still offers the server default when the palettes cannot be loaded", async () => {
+    vi.mocked(cvApi.pdfOptions).mockRejectedValueOnce(new Error("down"));
+    const wrapper = await mountView();
+    expect(wrapper.find('[data-test="pdf-palette"]').findAll("option")).toHaveLength(1);
   });
 });

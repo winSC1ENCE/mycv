@@ -80,6 +80,10 @@ POST /api/experiences/  →  Caddy  →  Django
                                       └── perform_create → save → 201
 ```
 
+### Chapter admin API
+
+`/api/admin/chapters/` (list, create) and `/api/admin/chapters/<id>/` (get, patch, put, delete), staff-only (`IsAdminUser`), in `apps/cv/admin_chapters.py`. Reads give all fields of the public chapter contract (`docs/concept/api-chapters.md`) plus `is_published`, `show_in_pdf`, `technology_ids`, read-only `legacy_model`/`legacy_id`, and `visibility` may be `private`. The owner is always the default person (not writable). Validation: `start` required unless `kind=hobby`, `subtype` must fit the kind (milestone: award/transition/other, project: code/woodwork, else empty), `end` not before `start`; `end` is normalised by `end_precision` on save. Filters `?kind=` and `?visibility=`; the list is paginated like the other endpoints. Deleting a chapter that still has media returns 409. Media management is not part of this API yet.
+
 ### PDF export
 
 ```

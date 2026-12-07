@@ -1,0 +1,589 @@
+/* Radio home: header, VFD radio, dial, RDS, heroes, presets, footer, toast, skeleton.
+   Ported from design/poc/shared/show.css (home part, display "vfd") with the layout rules of
+   docs/concept/plan-radio-poc.md section 6: fixed boxes, no v-if in the flow, animated
+   properties only transform/opacity/filter/background-position.
+   Every rule is scoped to .radio-root (the site-wide classes .tag/.hero would clash otherwise). */
+
+/* ---------- frame ---------- */
+/* .app is the fixed frame (the only scroll container of the home, used only on low screens
+   and for the footer on phones); .page is the layout of the POC (.app of the POC). */
+.radio-root .app {
+  --foot: 28px;
+  position: absolute;
+  inset: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+}
+.radio-root .page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  gap: 12px;
+}
+.radio-root .page > * {
+  flex-shrink: 0;
+}
+/* Phones: the footer row follows the presets below the fold, so the boxes keep the POC
+   geometry exactly; the scroll bar stays hidden unless the screen is low. */
+@media (max-width: 899px) and (min-height: 720px) {
+  .radio-root .app {
+    scrollbar-width: none;
+  }
+  .radio-root .app::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Low screens: the frame scrolls inside; the gutter keeps the width stable. */
+@media (max-height: 719px) {
+  .radio-root .app {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+.radio-root .app[inert] {
+  /* Player open: the home stays untouched underneath. */
+  pointer-events: none;
+}
+
+.radio-root .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.radio-root .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.1;
+  min-width: 0;
+}
+.radio-root .brand .bt {
+  display: block;
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.radio-root .logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+}
+.radio-root .logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- radio (VFD display) ---------- */
+.radio-root .radio {
+  background: #0a1a1c;
+  color: #7dffd9;
+  border: 1px solid #000;
+  box-shadow:
+    inset 0 0 0 2px #17302f,
+    0 14px 30px rgba(10, 30, 30, 0.3);
+  border-radius: 26px;
+  padding: 16px 18px 12px;
+  position: relative;
+  overflow: hidden;
+}
+.radio-root .tags {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: 800 0.66rem/1 system-ui;
+  letter-spacing: 0.1em;
+  color: #4aa690;
+}
+.radio-root .rtag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #1f4a45;
+}
+.radio-root .rtag.on {
+  background: rgba(125, 255, 217, 0.12);
+  color: #7dffd9;
+}
+.radio-root .tags .sig {
+  margin-left: auto;
+}
+.radio-root .sig {
+  color: #ffd37d;
+  text-shadow: 0 0 10px rgba(255, 211, 125, 0.4);
+}
+.radio-root .onair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--onair);
+  /* ON AIR keeps its place: only visibility changes. */
+  visibility: hidden;
+}
+.radio-root .onair.on {
+  visibility: visible;
+}
+.radio-root .onair i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--onair);
+  animation: radio-blink 1.1s steps(2) infinite;
+}
+@keyframes radio-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.radio-root .rrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.radio-root .freq {
+  position: relative;
+  font-size: clamp(3rem, 15vw, 4.1rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: #7dffd9;
+  text-shadow: 0 0 14px rgba(125, 255, 217, 0.55);
+  flex: none;
+}
+/* Ghost digits of the VFD ("88,8") as pseudo content: decoration, not text. */
+.radio-root .freq::before {
+  content: "88,8";
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0.07;
+  pointer-events: none;
+}
+/* Fixed width of five characters ("100,9"): the value never changes the box. */
+.radio-root .freq .fv {
+  display: inline-block;
+  width: calc(5ch - 0.15em);
+  text-align: left;
+}
+.radio-root .freq small {
+  font-size: 0.26em;
+  letter-spacing: 0;
+  color: #4aa690;
+  font-weight: 700;
+  margin-left: 6px;
+  text-shadow: none;
+}
+.radio-root .sname {
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: right;
+  color: #ffd37d;
+  text-shadow: 0 0 10px rgba(255, 211, 125, 0.4);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radio-root .dial8 {
+  position: relative;
+  height: 8px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #1f4a45 0 2px, transparent 2px 9px);
+  margin: 12px 2px 10px;
+}
+.radio-root .dial8 i {
+  position: absolute;
+  top: -1px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #7dffd9;
+  opacity: 0.7;
+}
+.radio-root .dial8 b {
+  position: absolute;
+  top: -6px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #ffd37d;
+  box-shadow: 0 0 10px #ffd37d;
+}
+/* The needle travels with a transform: the wrapper is as wide as the dial. */
+.radio-root .dial8 .nd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.radio-root .dial8 .nd b {
+  left: 0;
+}
+.radio-root .rds {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  color: #4aa690;
+  min-height: 1.7em;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+/* The text is pseudo content of the span: purely visual, the live region carries the words. */
+.radio-root .rds span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: radio-rds var(--dur, 14s) linear infinite;
+}
+.radio-root .rds span::before {
+  content: attr(data-text);
+}
+@keyframes radio-rds {
+  to {
+    transform: translateX(-100%);
+  }
+}
+/* Reduced motion: the RDS text stands still (truncated, no scrolling). */
+@media (prefers-reduced-motion: reduce) {
+  .radio-root .rds span {
+    animation: none;
+    padding-left: 0;
+  }
+}
+
+/* ---------- heroes ---------- */
+.radio-root .heroes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.radio-root .hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 104px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  text-align: left;
+  padding: 14px 16px;
+  margin: 0;
+  touch-action: manipulation;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.radio-root .hero svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.radio-root .hero b {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.radio-root .hero small {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  /* Mixed colour instead of opacity: contrast tools resolve the solid surface behind it. */
+  color: color-mix(in srgb, var(--ink) 75%, var(--surface));
+  margin-top: 2px;
+}
+.radio-root .hero.a small {
+  /* White: the gradient behind cannot be resolved by contrast tools with a translucent text. */
+  color: var(--accent-ink);
+}
+.radio-root .hero small .arr {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+}
+.radio-root .hero.a {
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 62%, var(--c-work))
+  );
+  color: var(--accent-ink);
+  border: 0;
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.radio-root .hero.b svg {
+  color: var(--c-life);
+}
+.radio-root .hero:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+/* ---------- presets ---------- */
+.radio-root .lbl {
+  position: relative;
+  font: 800 0.64rem/1 system-ui;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 2px 4px -4px;
+}
+/* Access key: 24 px target (WCAG 2.5.8) in the free right end of the label row; wider hit area. */
+.radio-root .lbl .keyb {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.radio-root .lbl .keyb::after {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+}
+.radio-root .lbl .keyb:hover {
+  color: var(--ink);
+}
+.radio-root .lbl .keyb[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+.radio-root .lbl .keyb svg {
+  width: 16px;
+  height: 16px;
+}
+.radio-root .presets {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-rows: minmax(48px, 1fr);
+  gap: 8px;
+}
+.radio-root .pc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 6px 14px 6px 10px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+  min-height: 46px;
+  touch-action: manipulation;
+}
+.radio-root .pc:active {
+  transform: scale(0.99);
+}
+.radio-root .pc .n {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font: 800 0.74rem system-ui;
+}
+.radio-root .pc .l {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radio-root .pc .l b {
+  font-size: 0.98rem;
+}
+.radio-root .pc .l small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  margin-left: 8px;
+}
+.radio-root .pc .f {
+  margin-left: auto;
+  flex: none;
+  font:
+    700 0.78rem ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- desktop arrangement ---------- */
+@media (min-width: 900px) {
+  .radio-root .app {
+    max-width: 1120px;
+  }
+  .radio-root .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "top top" "radio radio" "heroes heroes" "lbl lbl" "presets presets";
+    grid-template-rows: auto auto auto auto auto;
+    /* Symmetric reserve for the footer row: the content stays centred like in the POC. */
+    padding-top: calc(max(10px, env(safe-area-inset-top)) + var(--foot));
+    padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--foot));
+    align-content: safe center;
+    gap: 18px 20px;
+  }
+  .radio-root .page .top {
+    grid-area: top;
+  }
+  .radio-root .page .radio {
+    grid-area: radio;
+  }
+  .radio-root .page .heroes {
+    grid-area: heroes;
+    gap: 20px;
+  }
+  .radio-root .page .hero {
+    min-height: 132px;
+    padding: 22px 26px;
+  }
+  .radio-root .page .hero b {
+    font-size: 1.35rem;
+  }
+  .radio-root .page .lbl {
+    grid-area: lbl;
+    margin: 4px 4px -6px;
+  }
+  .radio-root .page .presets {
+    grid-area: presets;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(64px, auto);
+    gap: 12px 20px;
+    flex: none;
+  }
+}
+
+/* ---------- footer row (mandatory links) ---------- */
+/* Phones: last row of the frame, below the fold. Desktop: fixed row at the bottom of the
+   screen; .page reserves the same space above and below, so the content stays centred. */
+.radio-root .foot {
+  height: var(--foot);
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  font-size: 0.72rem;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@media (min-width: 900px) {
+  .radio-root .foot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: env(safe-area-inset-bottom, 0px);
+    max-width: 1120px;
+    z-index: 5;
+  }
+}
+.radio-root .foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.radio-root .foot a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* ---------- toast (notice, load error): fixed, never part of the flow ---------- */
+.radio-root .toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(92vw, 520px);
+  margin: 0;
+  padding: 6px 6px 6px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+.radio-root .toast.ok {
+  border-color: var(--accent);
+}
+.radio-root .toast.bad {
+  border-color: var(--err);
+}
+.radio-root .toast .t {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  line-height: inherit;
+}
+
+/* ---------- skeleton: same boxes, pulsing text blocks (opacity only) ---------- */
+/* The skeleton is placeholder text of the real shape (same line breaks, same box), drawn as a
+   pulsing bar behind transparent letters. */
+.radio-root .skel {
+  color: transparent;
+  background: var(--muted);
+  border-radius: 4px;
+  opacity: 0.2;
+  animation: radio-skel 1.2s ease-in-out infinite alternate;
+  user-select: none;
+}
+@keyframes radio-skel {
+  to {
+    opacity: 0.38;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-root .skel {
+    animation: none;
+  }
+}

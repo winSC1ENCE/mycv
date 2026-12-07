@@ -1,0 +1,208 @@
+/* Radio base: fixed frame (scroll lock only while the radio is mounted), resets, tools,
+   buttons, dialog. Ported from design/poc/shared/base.css; every rule is scoped to
+   .radio-root (or html.radio-lock) so /classic and the admin stay untouched. */
+
+/* Scroll lock: set by useScrollLock on html and body while the radio is mounted. */
+html.radio-lock,
+html.radio-lock body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.radio-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 10% -10%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 46%
+    ),
+    radial-gradient(
+      circle at 105% 0,
+      color-mix(in srgb, var(--c-life) 10%, transparent),
+      transparent 40%
+    ),
+    var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.radio-root *,
+.radio-root *::before,
+.radio-root *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.radio-root) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.radio-root :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.radio-root .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.radio-root [hidden] {
+  display: none !important;
+}
+
+/* Reduced motion (CSS side): animations and transitions run for 1 ms. The noise sound is
+   independent of this setting (sound switch), see docs/concept/radio-poc-port.md. */
+@media (prefers-reduced-motion: reduce) {
+  .radio-root *,
+  .radio-root *::before,
+  .radio-root *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+
+/* ---------- tools (language, theme, sound, key) ---------- */
+.radio-root .tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+}
+.radio-root .hb {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 14px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  touch-action: manipulation;
+}
+.radio-root .hb svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.radio-root .hb[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+.radio-root .seg {
+  display: inline-flex;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+.radio-root .seg .hb {
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  min-width: 44px;
+  padding: 0;
+  background: none;
+}
+.radio-root .seg .hb:first-child {
+  border-radius: 14px 0 0 14px;
+}
+.radio-root .seg .hb:last-child {
+  border-radius: 0 14px 14px 0;
+}
+.radio-root .seg .hb[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+
+/* ---------- buttons, dialog, form ---------- */
+.radio-root .pri {
+  /* Darker than --c-work so white text reaches 4.5:1 in both themes. */
+  background: color-mix(in srgb, var(--k-work) 78%, #000);
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-weight: 700;
+}
+.radio-root .sec {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  color: inherit;
+}
+.radio-root dialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  width: min(92vw, 380px);
+  padding: 20px;
+}
+.radio-root dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.radio-root dialog h2 {
+  margin: 0 0 6px;
+  font-family: inherit;
+  font-size: 1.17rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.radio-root dialog p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  line-height: inherit;
+}
+.radio-root dialog label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.radio-root dialog input {
+  width: 100%;
+  font: inherit;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--ctxbg);
+  color: var(--ink);
+  min-height: 48px;
+}
+.radio-root dialog .row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.radio-root .err {
+  color: var(--err);
+  font-size: 0.85rem;
+  min-height: 1.2em;
+  margin: 4px 0 0;
+}
+.radio-root .ph {
+  font-style: italic;
+  color: var(--muted);
+  font-size: 0.8rem;
+}

@@ -54,6 +54,32 @@
           </option>
         </select>
       </label>
+      <label>
+        {{ $t("admin.fields.pdf_variant") }}
+        <select v-model="form.pdf_variant" data-test="pdf-variant">
+          <option value="onepager">{{ $t("admin.exports.variantOnepager") }}</option>
+          <option value="full">{{ $t("admin.exports.variantFull") }}</option>
+        </select>
+      </label>
+      <label>
+        {{ $t("admin.fields.pdf_design") }}
+        <select
+          v-model="form.pdf_design"
+          data-test="pdf-design"
+          :disabled="form.pdf_variant === 'full'"
+        >
+          <option value="a">{{ $t("admin.exports.designA") }}</option>
+          <option value="b">{{ $t("admin.exports.designB") }}</option>
+        </select>
+      </label>
+      <label>
+        {{ $t("admin.fields.pdf_palette") }}
+        <select v-model="form.pdf_palette" data-test="pdf-palette">
+          <option value="">{{ $t("admin.fields.pdfPaletteServerDefault") }}</option>
+          <option v-for="name in palettes" :key="name" :value="name">{{ name }}</option>
+        </select>
+        <small class="field-hint">{{ $t("admin.fields.pdfDefaultsHint") }}</small>
+      </label>
 
       <div class="entity-form__wide photo-section">
         <span class="photo-section__title">{{ $t("admin.profilePictures") }}</span>
@@ -106,8 +132,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import { personApi } from "@/api/admin";
+import { computed, onMounted, ref, watch } from "vue";
+import { cvApi, personApi } from "@/api/admin";
 import type { Cv, MediaAsset, PersonWrite } from "@/api/types";
 import { FUNNY_OPTIONS, packFor } from "@/themes/registry";
 import MarkdownField from "@/components/base/MarkdownField.vue";
@@ -128,6 +154,7 @@ const funnyPreview = computed(
     packFor(form.value?.active_funny_theme)?.profilePhoto ??
     "/profile-dog.png",
 );
+const palettes = ref<string[]>([]);
 const originalSlug = ref<string>("");
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -136,6 +163,24 @@ const saveError = ref<string | null>(null);
 const saved = ref(false);
 
 onMounted(load);
+onMounted(loadPalettes);
+
+// The full version only exists as design A (the backend rejects anything else).
+watch(
+  () => form.value?.pdf_variant,
+  (variant) => {
+    if (variant === "full" && form.value) form.value.pdf_design = "a";
+  },
+);
+
+/** Palette names for the select; without them only the server default can be chosen. */
+async function loadPalettes(): Promise<void> {
+  try {
+    palettes.value = (await cvApi.pdfOptions()).palettes;
+  } catch {
+    palettes.value = [];
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -162,6 +207,9 @@ async function load(): Promise<void> {
       photo: cv.photo?.id ?? null,
       photo_funny: cv.photo_funny?.id ?? null,
       active_funny_theme: cv.active_funny_theme,
+      pdf_design: cv.pdf_design ?? "a",
+      pdf_variant: cv.pdf_variant ?? "onepager",
+      pdf_palette: cv.pdf_palette ?? "",
     };
     photoUrls.value = {
       photo: cv.photo?.url ?? null,

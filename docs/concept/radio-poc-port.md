@@ -1,0 +1,88 @@
+# Radio: Port des POC (Vertraege, Entscheide, Abweichungen)
+
+Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entscheide Nicolas" und "Kritik"). Dieses Dokument haelt die Vertraege fest, die Strang 0 (`chore/radio-poc-baseline`) liefert, und was die Straenge S1 bis S6 davon einhalten muessen. Referenz fuer Optik und Verhalten ist `design/poc/index.html` (nicht der Vue-Code).
+
+## Entscheide (verbindlich, Nicolas, 2026-12-07)
+
+- Palette: Salbei wie POC (Radio). Das PDF bleibt bei seiner Palette.
+- Ohne Schluessel fehlen `key`-Kapitel ganz (Entscheid 17), keine gesperrten Platzhalter.
+- Stack-Stufen, Sprachen (CEFR), Zusammenfassung: vorerst statisch DE/EN im Frontend.
+- Lauftext: RADIO BYNICO.CH.
+
+## Annahmen (Defaults ohne Gegenstimme, bei Widerspruch aendern)
+
+- POC-eigene Layout-Spruenge werden behoben (0 px Verschiebung).
+- Rauschen auch bei reduced motion wie im POC (Ton-Schalter, Default an, nicht persistiert).
+- Datenschutz, Classic und Mail als kleine feste Zeile unten im Home.
+- `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt in der Bahn des zeitlich naechsten Kapitels.
+- Hobby ohne `start`: Punkt am Bahnende, deterministisch.
+- Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
+- Offen, vor Welle 2 festzulegen: `theme-color`-Meta (POC-Code `#dfe3e9`/`#0b0c0f`, POC-index.html `#f4f6f1`; inkonsistent).
+- Offen (niedrig): reduced motion; Annahme RDS statisch (abgeschnitten, kein Scroll), Signal-Jitter aus, Rausch-Burst weiter. Zu bestaetigen durch Nicolas.
+
+## Vertraege aus Strang 0
+
+| Datei | Inhalt |
+|---|---|
+| `frontend/src/radio/player/ports.ts` | `FxPort` (`onTune`, `onChapterChange({auto, quiet})`, `warpStart`, `warpStop`, `pause`, `leave`, `sigDip`), `SpeechPort` (`say`, `stop`, `pause`, `resume`), No-op-Defaults `noopFx`/`noopSpeech`, Injection-Keys `FX_KEY`/`SPEECH_KEY`. Burst gehoert in `FxPort`, Sprache in `SpeechPort`; nie doppelt ausloesen. |
+| `frontend/src/radio/stations.ts` | 6 Stationen (role 90.1, stack 93.7, exp 97.3, edu 100.9, lang 103.5, contact 106.3 MHz; Skala 87.5-108.0; `pos=(f-87.5)/20.5`; hue 215/160/30/280/340/90), `formatFrequency` (DE Komma, EN Punkt). |
+| `frontend/src/radio/testids.ts` | `TID`, `presetId`, `laneId`, `MEDIA_PREFIX`. Beibehalten: radio-root, radio-start, radio-hero-timeline, radio-lang, radio-theme, radio-key-open, radio-key-dialog, radio-key-notice(-close), radio-footer/privacy/classic/mail, radio-media-*, radio-timeline-live. Neu: radio-player(-close/-play/-prev/-next), radio-tl, radio-tl-lane-`<kind>`, radio-flip, radio-preset-`<id>`, radio-onair, radio-grain, radio-sound. |
+| `frontend/src/radio/i18n.ts` | `registerAllRadioMessages` plus je Namespace eine Funktion. Neue Namespaces (Stubs): `radiodomain`, `radiohome`, `radioplayer`, `radiotime` in `locales/{domain,home,player,time}.{de,en}.json`. Bestehend: `radiotimeline`, `radioshell`, `radiomedia`. Jeder Strang fuellt nur seine Datei. |
+| `frontend/src/radio/player/modes/{CvMode,TimeMode}.vue` | Platzhalter; werden vom Player-Strang (CV) und Zeitreise-Strang ersetzt. |
+
+Verdrahtung provide/inject (`FX_KEY`, `SPEECH_KEY`): im Player-Overlay (S4), Implementierung `FxPort` in S2. Bis dahin gelten die No-op-Defaults.
+
+## Dateieigentum (Praezisierung der Kritik)
+
+Strang 0 besitzt nur die im Auftrag genannten Dateien. Nicht in S0, aber abzustimmen: `tokens.css`/`base.css` und `stores/theme.ts` (Plan-Kritik schlaegt S0 vor, Auftrag nennt sie nicht; bleiben vorerst bei S3, Aenderungen daran nur per Mini-PR), `media.{de,en}.json` bleibt bestehend (S5), `radioStores.spec` wird aufgeteilt (chapters-Teil S1, Rest S6). Medien-Rendering: S5, Schluessel-Dialog: S3.
+
+## Mapping POC -> API
+
+| POC (`rm.js`) | API (`api-chapters.md`) |
+|---|---|
+| `CH[].k = school/work/life` | `kind = education/work/hobby` |
+| `from`/`to` (`YYYY-MM`, `to=present`) | `start`/`end` (ISO), `*_precision=month`, `end=null` = heute |
+| Hobby-Platzhalter (`ph`, `ord`) | `kind=hobby`, `start=YYYY-01-01`, `year`-Praezision, `visibility=key` |
+| `role` / `title` | `title`, `title_de` (Rolle, Abschluss, Hobby) |
+| `co` / `inst` | `organisation` (leer bei Hobby und "Various") |
+| `short` | `short_title`, `short_title_de` |
+| `notes` | `summary` |
+| `bul[]` | `details` (Markdown-Liste) |
+| `PUB` Stationen, Stack, Sprachen, Summary | Frontend-Konstanten, statisch DE/EN (siehe Entscheide) |
+| `CV.headline` | `tagline` |
+| Zeitreise `hue=(i*47)%360`, `num=i+1` | im Frontend aus der Reihenfolge abgeleitet |
+
+Mockdaten: `frontend/tests/e2e/fixtures/poc-chapters.json` (22 Kapitel aus dem POC, mit Schluessel; Hobbys sind `visibility=key`). `helpers/poc-data.ts` baut daraus die `GET /api/cv/`-Antwort: ohne Schluessel fehlen die `key`-Kapitel ganz, mit `?key=e2e-poc-key` sind alle da. Kontakt-Mail ist ein Platzhalter (`example.org`).
+
+## Geometrie-Sollwerte (POC, gemessen, `tests/e2e/__poc__/geometry.json`)
+
+Hauptkriterium der Visual-Abnahme; Toleranz 0.5 px. Stabile POC-Zonen (hart):
+
+| Zone | Mobil 390x844 | Desktop 1280x800 |
+|---|---|---|
+| `#radio` (x, y, w, h) | 14, 66, 362, 169.9 | 94, 135.4, 1092, 177 |
+| `.hero` | 14, 247.9, 176, 146.1 | 94, 330.4, 536, 132 |
+| `.pc` (Preset) | h 60.6 | h 64 |
+| `#segs` | h 14 | h 14 |
+| `.phead` (CV) | h 64 | h 64 |
+| `.phead` (Zeit) | h 82.8 | h 91.7 |
+| `#tlbox` (Zeit) | h 122 | h 140 |
+| `#prog` | h 41 | h 41 |
+| `.pctl` | h 88 | h 88 |
+
+Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3 Zeilen (line-clamp), `pbody` ist der Rest (Viewport minus die festen Zonen). Die POC-Werte (pcap 44 und 77.7 mobil, pbody 549/559/578/593) haengen von der Caption-Zeilenzahl ab und gelten nicht. Der endgueltige Pixelwert wird vom Player-Strang gemessen und hier nachgetragen. Home-Top (Freq-Breite, Sprachwechsel-Sprung) wird 0 px stabil gebaut; Bildvergleich dort mit Maske.
+
+## Abweichungen vom POC (bewusst)
+
+- Sprachwechsel-Sprung (+20.72 px im POC) entfaellt, Frequenz mit fester ch-Breite, feste Caption-Hoehe, Play-Taste als Grid `1fr auto 1fr` (kein x-Sprung bei AUTO/MANUELL), `scrollbar-gutter: stable both-edges`.
+- Ohne Schluessel fehlen `key`-Kapitel (POC: gesperrt sichtbar): Nummerierung, Dauer, Bahnen und "Folge i/n" weichen ohne Schluessel vom POC-Bild ab. Parity-Tests mit Schluessel.
+- A11y-Ergaenzungen: Dialog-Name, `inert` bei offenem Player, Fokus-Rueckgabe, Fokus-Trap.
+- Burst-Timer wird von `level(0)`/`stop` abgebrochen; Burst ist von der Sprache entkoppelt.
+- Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
+
+## Baselines und Testharness
+
+- `frontend/scripts/poc-shots.mjs` erzeugt aus `design/poc/index.html` (file://) deterministisch (Datum 2026-06-15 per `page.clock.setFixedTime`, geseedetes `Math.random`, Chromium mit `ignoreDefaultArgs: ['--hide-scrollbars']`): 1280x800 und 390x844, hell/dunkel, Home, Player Station 3, nach Weiter, Zeitreise, Filter Hobby, Weiter, Rausch-Frame (WAAPI bei 35 Prozent angehalten, nur 390 hell), Home EN, Breakpoint 899/900. Ergebnis `frontend/tests/e2e/__poc__/*.png` plus `geometry.json`. Aufruf: `node scripts/poc-shots.mjs [index.html] [Ausgabeordner]` aus `frontend/`. Danach `npx prettier --write tests/e2e/__poc__/geometry.json`.
+- Die PNG werden per Median-Cut auf 256 Farben reduziert (Palette-PNG), damit alle Baselines zusammen unter 2 MB bleiben (Stand: ca. 1.1 MB). Es sind Referenzbilder; harte Pruefung ist die Geometrie. Baselines stammen von einer lokalen WSL-Umgebung und muessen fuer die CI-Schriftkonfiguration neu erzeugt werden; der Rausch-Frame wird nicht pixelweise verglichen.
+- `playwright.config.ts`: Projekt `chromium-scrollbars` (nur die beiden Layout-Specs, mit sichtbaren Scrollbars), Projekt `chromium` unveraendert fuer alle anderen Specs (sichtbare Scrollbars wuerden das CLS-Budget der Alt-Seite reissen). `snapshotPathTemplate` verweist auf `__poc__`.
+- `radio-layout-stability.spec.ts` (6 Viewports, hell/dunkel, Schritte aus `helpers/radio-steps.ts`) und `radio-poc-visual.spec.ts` sind `test.fixme`; S6 schaltet sie scharf. Helfer: `helpers/poc-data.ts` (Mock `/api/cv/`), `helpers/geometry.ts` (`measure`, `pageScrollState`, `makeDeterministic`).

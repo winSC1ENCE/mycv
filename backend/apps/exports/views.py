@@ -207,12 +207,51 @@ class CvPdfView(APIView):
         return resp
 
 
-def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
-    """Collect the scans attached to published Experience/Education entries.
+def _chapter_cert_entries(chapters: list[models.Chapter], lang: str) -> list[_CertEntry]:
+    """Scans of the work and education chapters (role ``attachment`` only), work first."""
+    present = "heute" if lang == "de" else "Present"
+    entries: list[_CertEntry] = []
+    for kind in cv_design.CORE_KINDS:
+        is_education = kind == models.Chapter.Kind.EDUCATION
+        for ch in (c for c in chapters if c.kind == kind and c.start is not None):
+            start = ch.start
+            assert start is not None
+            fmt = "%Y" if ch.start_precision == models.Chapter.Precision.YEAR else "%Y-%m"
+            end_fmt = "%Y" if ch.end_precision == models.Chapter.Precision.YEAR else "%Y-%m"
+            end_text = ch.end.strftime(end_fmt) if ch.end else ("" if is_education else present)
+            dates = start.strftime(fmt) + (f" \u2014 {end_text}" if end_text else "")
+            for link in ch.chapter_media.all():
+                media = link.media
+                if link.role != models.ChapterMedia.Role.ATTACHMENT or media.kind not in CERT_KINDS:
+                    continue
+                entries.append(
+                    _CertEntry(
+                        kicker=(
+                            ("Ausbildung" if lang == "de" else "Education")
+                            if is_education
+                            else ("Erfahrung" if lang == "de" else "Experience")
+                        ),
+                        title=_localized(ch, "title", lang),
+                        subtitle=ch.organisation + (f" · {ch.location}" if ch.location else ""),
+                        dates=dates,
+                        media=media,
+                        is_education=is_education,
+                    )
+                )
+    return entries
 
-    Experiences first, then education. Each ``media`` is an image (embedded inline,
-    i.e. converted to a page) or a PDF document whose pages are appended after the header.
+
+def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
+    """Collect the scans attached to published work/education entries.
+
+    Chapters (``ChapterMedia`` role ``attachment``) once the person has work or education
+    chapters, else the legacy ``Experience.media`` / ``Education.media``. Work first, then
+    education. Each ``media`` is an image (embedded inline, i.e. converted to a page) or a PDF
+    document whose pages are appended after the header.
     """
+    migrated, shown = cv_design.exported_chapters(person)
+    if migrated:
+        return _chapter_cert_entries(shown, lang)
     present = "heute" if lang == "de" else "Present"
     entries: list[_CertEntry] = []
 

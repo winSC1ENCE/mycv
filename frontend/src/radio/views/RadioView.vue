@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {
   computed,
-  defineAsyncComponent,
+  markRaw,
   nextTick,
   onBeforeUnmount,
   onMounted,
   provide,
   ref,
+  shallowRef,
   watch,
+  type Component,
 } from "vue";
 import { storeToRefs } from "pinia";
 import { useHead } from "@unhead/vue";
@@ -24,6 +26,7 @@ import { useReducedMotion } from "../motion";
 import { FX_KEY, SPEECH_KEY, noopSpeech } from "../player/ports";
 import { formatFrequency, type StationId } from "../stations";
 import { useRadioChaptersStore } from "../stores/chapters";
+import { useRadioPlayerStore } from "../stores/player";
 import { useRadioSoundStore } from "../stores/sound";
 import { useRadioThemeStore } from "../stores/theme";
 import { TID } from "../testids";
@@ -88,42 +91,32 @@ const frequencies = computed(() =>
 // Language change: RDS back to idle (POC); the needle and the station stay.
 watch(locale, () => home.resetRds());
 
-// ---------- player (separate chunk, mounted on first use) ----------
-const PlayerOverlay = loadPlayer === null ? null : defineAsyncComponent(loadPlayer);
-const player = ref<{
-  mounted: boolean;
-  open: boolean;
-  mode: PlayerMode;
-  index: number;
-  autoplay: boolean;
-}>({
-  mounted: false,
-  open: false,
-  mode: "cv",
-  index: 0,
-  autoplay: false,
-});
-let focusOrigin: HTMLElement | null = null;
+// ---------- player (separate chunk, state in the store `radioPlayer`) ----------
+// The overlay is mounted (hidden) as soon as its chunk is loaded, on the first pointer contact
+// at the latest 520 ms (needle sweep) before it is opened; `begin` waits for it.
+const player = useRadioPlayerStore();
+const PlayerOverlay = shallowRef<Component | null>(null);
+let chunk: Promise<void> | null = null;
+
+/** Loads the player chunk once and mounts the overlay. */
+async function ensurePlayer(): Promise<void> {
+  if (loadPlayer === null) return;
+  chunk ??= loadPlayer().then((mod) => {
+    PlayerOverlay.value = markRaw(mod.default);
+    return nextTick();
+  });
+  await chunk;
+}
 
 /** Starts loading the player chunk; called on the first pointer contact. */
 function preloadPlayer(): void {
-  void loadPlayer?.();
+  void ensurePlayer();
 }
 
 function openPlayer(mode: PlayerMode, index: number, autoplay: boolean): void {
-  const active = document.activeElement;
-  focusOrigin = active instanceof HTMLElement && active !== document.body ? active : null;
   home.onAir.value = autoplay;
   home.signal.set(5);
-  player.value = { mounted: true, open: true, mode, index, autoplay };
-}
-
-async function closePlayer(): Promise<void> {
-  player.value = { ...player.value, open: false };
-  fx.leave();
-  await nextTick();
-  focusOrigin?.focus({ preventScroll: true });
-  focusOrigin = null;
+  void ensurePlayer().then(() => player.begin(mode, index, autoplay));
 }
 
 function startShow(): void {
@@ -139,6 +132,21 @@ function selectStation(id: StationId): void {
 function startTimeTravel(): void {
   openPlayer("time", 0, true);
 }
+
+// The home display follows the station shown by the player and the ON AIR state.
+watch(
+  () => player.lastStation,
+  (index) => {
+    const station = index === null ? undefined : stations.value[index];
+    if (station !== undefined) home.showStation(station.id);
+  },
+);
+watch(
+  () => [player.open, player.auto] as const,
+  ([open, auto]) => {
+    if (open) home.onAir.value = auto;
+  },
+);
 
 // ---------- access key ----------
 const keyOpen = ref(false);
@@ -244,17 +252,7 @@ onBeforeUnmount(() => {
     </div>
     <HomeNotice />
     <HomeStatus :loading="loading && !ready" :error="!!error && !ready" />
-    <component
-      :is="PlayerOverlay"
-      v-if="PlayerOverlay !== null && player.mounted"
-      :open="player.open"
-      :mode="player.mode"
-      :index="player.index"
-      :autoplay="player.autoplay"
-      @close="closePlayer"
-      @station="home.showStation"
-      @onair="home.onAir.value = $event"
-    />
+    <component :is="PlayerOverlay" v-if="PlayerOverlay !== null" />
     <HomeKeyDialog
       :open="keyOpen"
       :busy="keyBusy"

@@ -16,7 +16,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from . import models
+from . import media_access, models
 from .chapters_api import ChapterSerializer, serialize_chapters
 
 
@@ -28,7 +28,12 @@ class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
         fields = ["id", "url", "alt_text", "kind", "order"]
 
     def get_url(self, obj: models.MediaAsset) -> str:
-        return obj.file.url if obj.file else ""
+        """Plain URL for public files, signed URL for key files, else ``""``."""
+        request = self.context.get("request")
+        granted = bool(self.context.get("access_granted", False)) or bool(
+            request is not None and request.user.is_staff
+        )
+        return media_access.media_url(obj, access_granted=granted) or ""
 
 
 class MediaAssetWriteSerializer(serializers.ModelSerializer[models.MediaAsset]):

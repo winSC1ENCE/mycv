@@ -147,7 +147,7 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page).toHaveScreenshot(`${prefix}-${theme}-03-player-after-next.png`, {
             maxDiffPixelRatio: tolerance,
           });
-          await centred.evaluate((el) => el.remove());
+          await centred.evaluate((el) => (el as Element).remove());
         });
       });
     }

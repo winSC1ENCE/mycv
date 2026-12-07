@@ -132,6 +132,12 @@ for (const theme of ["light", "dark"] as const) {
           const tolerance = prefix === "mob" ? 0.01 : 0.06;
           await prepare(page, { theme });
           await openPreset(page, "exp");
+          // Deliberate correction (decision Nicolas 2026-12-07): content anchored at the top,
+          // the POC centres it (title 19 px lower on phones). For the baselines the anchor is
+          // undone; everything else is compared pixel by pixel.
+          const centred = await page.addStyleTag({
+            content: ".pl .pbody > .cx { margin: auto !important; }",
+          });
           await expect(page).toHaveScreenshot(`${prefix}-${theme}-02-player-station3-exp.png`, {
             maxDiffPixelRatio: tolerance,
           });
@@ -141,6 +147,7 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page).toHaveScreenshot(`${prefix}-${theme}-03-player-after-next.png`, {
             maxDiffPixelRatio: tolerance,
           });
+          await centred.evaluate((el) => el.remove());
         });
       });
     }

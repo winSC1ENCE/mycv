@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { getStoredAccessKey, storeAccessKey } from "@/api/client";
@@ -8,14 +8,22 @@ import { useLocaleStore } from "@/stores/locale";
 import { useRadioChaptersStore } from "../stores/chapters";
 import { useRadioPlayerStore } from "../stores/player";
 import { useRadioThemeStore } from "../stores/theme";
+import { useRadioTimelineStore } from "../stores/timeline";
+import { registerTimelineMessages } from "../i18n";
 import RadioDisplay from "../components/RadioDisplay.vue";
 import RadioKeyDialog from "../components/RadioKeyDialog.vue";
 import RadioStationPanel from "../components/RadioStationPanel.vue";
 import RadioStations from "../components/RadioStations.vue";
+import RadioTimeline from "../components/RadioTimeline.vue";
 import RadioTools from "../components/RadioTools.vue";
 import "../styles/radio.css";
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
+// Time travel texts live in radio/locales (namespace radiotimeline), not in src/locales.
+registerTimelineMessages(i18n);
+const timeline = useRadioTimelineStore();
+const timelineRef = ref<InstanceType<typeof RadioTimeline> | null>(null);
 const chapterStore = useRadioChaptersStore();
 const player = useRadioPlayerStore();
 const { theme } = storeToRefs(useRadioThemeStore());
@@ -82,6 +90,14 @@ async function submitKey(key: string): Promise<void> {
   }
 }
 
+// "Zeitreise Podcast": open the time travel view, move focus and scroll to it.
+async function openTimeline(): Promise<void> {
+  timeline.openView();
+  await nextTick();
+  timelineRef.value?.focusHeading();
+  document.getElementById("radio-timeline")?.scrollIntoView?.({ block: "start" });
+}
+
 function openKey(): void {
   keyError.value = "";
   keyOpen.value = true;
@@ -127,6 +143,17 @@ onMounted(() => {
             {{ $t("radio.hero.start") }}
           </button>
           <button
+            type="button"
+            class="radio-btn"
+            data-testid="radio-hero-timeline"
+            aria-controls="radio-timeline"
+            :aria-expanded="timeline.open"
+            :disabled="lanes.length === 0"
+            @click="openTimeline()"
+          >
+            {{ $t("radiotimeline.hero") }}
+          </button>
+          <button
             v-if="locked"
             type="button"
             class="radio-btn"
@@ -147,6 +174,8 @@ onMounted(() => {
           @next="player.next()"
           @prev="player.prev()"
         />
+
+        <RadioTimeline v-if="timeline.open && lanes.length > 0" ref="timelineRef" />
 
         <RadioStationPanel
           v-if="current"

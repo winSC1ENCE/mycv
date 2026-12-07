@@ -1,0 +1,51 @@
+/* Radio design tokens: palette "Salbei" of the POC (design/poc/shared/themes.js, row 1,
+   design/poc/shared/base.css). Scoped to .radio-root so /classic and the admin stay untouched.
+   Dark mode follows the attribute data-radio-theme (store radioTheme), not the site-wide data-theme. */
+.radio-root {
+  --accent: #6b8f71;
+  --accent-ink: #fff;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --bg: #f4f6f1;
+  --surface: #fdfefb;
+  --ink: #1f2a22;
+  --muted: #627066;
+  --line: color-mix(in srgb, var(--ink) 11%, transparent);
+  --k-work: #5d7f98;
+  --k-school: #6b8f71;
+  --k-life: #c79563;
+  --c-work: var(--k-work);
+  --c-school: var(--k-school);
+  --c-life: var(--k-life);
+  --c-pub: var(--accent);
+  --shadow:
+    0 8px 24px color-mix(in srgb, var(--ink) 8%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+  --panel: var(--surface);
+  --ctxink: var(--ink);
+  --ctxbg: var(--bg);
+  --led: var(--accent);
+  --tint: var(--c-work);
+  --needle: var(--accent);
+  --radius: 22px;
+  /* Text colour for accent text on light tints (WCAG AA: the raw accent has 3.1:1). */
+  --accent-text: color-mix(in srgb, var(--accent) 68%, #000);
+  /* Active language button: near the POC accent, still 4.5:1 on its tint. */
+  --accent-lang: color-mix(in srgb, var(--accent) 78%, #000);
+  --err: #b02a1c;
+  --onair: #c2412f;
+}
+
+.radio-root[data-radio-theme="dark"] {
+  --bg: color-mix(in srgb, var(--accent) 7%, #0c0e10);
+  --surface: color-mix(in srgb, var(--accent) 9%, #161a1d);
+  --ink: #eceff2;
+  --muted: #9aa5ab;
+  --line: rgba(255, 255, 255, 0.1);
+  --c-work: color-mix(in srgb, var(--k-work) 70%, #fff);
+  --c-school: color-mix(in srgb, var(--k-school) 70%, #fff);
+  --c-life: color-mix(in srgb, var(--k-life) 70%, #fff);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --accent-text: color-mix(in srgb, var(--accent) 70%, #fff);
+  --accent-lang: var(--accent-text);
+  --err: #ff8a7a;
+}

@@ -63,6 +63,70 @@ for (const viewport of viewports) {
       });
     }
 
+    for (const theme of ["light", "dark"] as const) {
+      test(`axe is clean in the player and the time travel (${theme})`, async ({ page }) => {
+        await openRadio(page, theme);
+        await expect(page.getByTestId("radio-start")).not.toHaveAttribute("aria-disabled", "true");
+        await page.getByTestId("radio-preset-exp").click();
+        await expect(page.locator(".pl.open")).toBeVisible();
+        await page.waitForTimeout(700);
+        await expect(page.locator("main, [role=main]")).toHaveCount(1);
+        await expectA11yClean(page);
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".pl.open")).toHaveCount(0);
+        await page.getByTestId("radio-hero-timeline").click();
+        await expect(page.locator(".pl.open")).toBeVisible();
+        await page.waitForTimeout(700);
+        await expectA11yClean(page);
+      });
+
+      test(`axe is clean with the key dialog open (${theme})`, async ({ page }) => {
+        await openRadio(page, theme);
+        await page.getByTestId("radio-key-open").click();
+        await expect(page.getByTestId("radio-key-dialog")).toBeVisible();
+        await expectA11yClean(page);
+      });
+    }
+
+    test("keyboard path: Tab to a preset, Enter, arrows, Space, Escape returns focus", async ({
+      page,
+    }) => {
+      await openRadio(page);
+      const preset = page.getByTestId("radio-preset-role");
+      await expect(preset).toBeEnabled();
+      await preset.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".pl.open")).toBeVisible();
+      await expect(page.getByTestId("radio-player-close")).toBeFocused();
+      const station = page.locator(".pl .msn");
+      const first = await station.innerText();
+      await page.keyboard.press("ArrowRight");
+      await expect(station).not.toHaveText(first);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".pl.open")).toHaveCount(0);
+      await expect(preset).toBeFocused();
+    });
+
+    test("200 percent zoom: nothing scrolls the page, the player stays usable", async ({
+      page,
+    }) => {
+      // 200 % zoom of this viewport is a viewport of half the CSS size (WCAG 1.4.4, 1.4.10).
+      await page.setViewportSize({ width: viewport.width / 2, height: viewport.height / 2 });
+      await openRadio(page);
+      await expect(page.getByTestId("radio-start")).not.toHaveAttribute("aria-disabled", "true");
+      const doc = (): Promise<number> =>
+        page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      expect(await doc()).toBeLessThanOrEqual(0);
+      await expectA11yClean(page);
+      await page.getByTestId("radio-preset-role").scrollIntoViewIfNeeded();
+      await page.getByTestId("radio-preset-role").click();
+      await expect(page.locator(".pl.open")).toBeVisible();
+      await page.waitForTimeout(700);
+      expect(await doc()).toBeLessThanOrEqual(0);
+      await expect(page.getByTestId("radio-player-next")).toBeVisible();
+      await expectA11yClean(page);
+    });
+
     test("keyboard: landmarks, tab order and visible focus", async ({ page }) => {
       await openRadio(page);
       await expect(page.locator("h1")).toHaveCount(1);
@@ -105,6 +169,21 @@ for (const viewport of viewports) {
           .map((a) => (a as CSSAnimation).animationName),
       );
       expect(running, `running animations: ${running.join(", ")}`).toEqual([]);
+    });
+
+    test("start loads no player chunk before the first contact", async ({ page }) => {
+      const requested: string[] = [];
+      page.on("request", (req) => requested.push(new URL(req.url()).pathname));
+      await openRadio(page);
+      await page.waitForLoadState("networkidle");
+      // The audio engine is loaded at start (counted in check-bundle.mjs), the player is not.
+      const lazy = /PlayerOverlay/;
+      expect(requested.filter((p) => lazy.test(p))).toEqual([]);
+      // the first pointer contact starts loading the player chunk
+      await page.mouse.move(viewport.width / 2, viewport.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect.poll(() => requested.some((p) => /PlayerOverlay/.test(p))).toBe(true);
     });
 
     test("layout shift and LCP within budget", async ({ page }) => {

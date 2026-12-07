@@ -1,0 +1,256 @@
+/**
+ * Runs the effects of the state machine: timers on the `Clock`, noise on the
+ * `FxPort`, speech on the `SpeechPort`. Vue-free; the Pinia store wraps it.
+ */
+import type { Clock, TimerHandle } from "./clock";
+import {
+  DT_CAP_MS,
+  initialState,
+  reduce,
+  type Effect,
+  type IntervalName,
+  type PlayerEvent,
+  type PlayerState,
+  type TimerName,
+} from "./machine";
+import type { FxPort, SpeechPort } from "../player/ports";
+import { rollSteps } from "./roll";
+import type { Lang } from "./text";
+
+export interface ControllerOptions {
+  clock: Clock;
+  fx: FxPort;
+  speech: SpeechPort;
+  /** Text of chapter `index` for the speech port. */
+  lineAt?: (index: number) => string;
+  lang?: () => Lang;
+  /** Random number [0..1) for the signal jitter. */
+  random?: () => number;
+  /** Called after every state change. */
+  onState?: (state: PlayerState) => void;
+  /** The content of chapter `index` has to be shown (`>= count` = end screen). */
+  onRender?: (index: number) => void;
+  /** The flip clock shows `year` (warp or roll step). */
+  onFlip?: (year: number) => void;
+  /** Focus the close button. */
+  onFocusClose?: () => void;
+}
+
+export interface PlayerController {
+  readonly state: PlayerState;
+  dispatch(event: PlayerEvent): void;
+  /** Cancel every timer, interval and frame (unmount). */
+  dispose(): void;
+}
+
+/** Create a controller with its own state. */
+export function createController(options: ControllerOptions): PlayerController {
+  const { clock, fx, speech } = options;
+  const timers = new Map<TimerName, TimerHandle>();
+  const intervals = new Map<IntervalName, TimerHandle>();
+  const rolls: TimerHandle[] = [];
+  let state = initialState();
+  let loopFrame: TimerHandle | null = null;
+  let tuneFrameHandle: TimerHandle | null = null;
+  let unblurFrame: TimerHandle | null = null;
+  let lastFrame = 0;
+  let disposed = false;
+
+  function clearRolls(): void {
+    for (const h of rolls) clock.clearTimeout(h);
+    rolls.length = 0;
+  }
+
+  function cancelFrames(): void {
+    if (tuneFrameHandle !== null) clock.cancelFrame(tuneFrameHandle);
+    if (unblurFrame !== null) clock.cancelFrame(unblurFrame);
+    tuneFrameHandle = null;
+    unblurFrame = null;
+  }
+
+  function startLoop(): void {
+    if (loopFrame !== null) clock.cancelFrame(loopFrame);
+    lastFrame = clock.now();
+    const step = (now: number): void => {
+      const dt = Math.min(DT_CAP_MS, now - lastFrame);
+      lastFrame = now;
+      loopFrame = clock.requestFrame(step);
+      dispatch({ type: "TICK", dt });
+    };
+    loopFrame = clock.requestFrame(step);
+  }
+
+  function stopLoop(): void {
+    if (loopFrame !== null) clock.cancelFrame(loopFrame);
+    loopFrame = null;
+  }
+
+  function startTune(token: number): void {
+    if (tuneFrameHandle !== null) clock.cancelFrame(tuneFrameHandle);
+    const step = (now: number): void => {
+      dispatch({ type: "TUNE_FRAME", now, token });
+      if (state.tune !== null && state.tune.token === token) {
+        tuneFrameHandle = clock.requestFrame(step);
+      } else {
+        tuneFrameHandle = null;
+      }
+    };
+    tuneFrameHandle = clock.requestFrame(step);
+  }
+
+  /** Flip clock steps with the POC rule (`rollSteps`), earlier steps are cancelled. */
+  function roll(year: number, ms: number): void {
+    clearRolls();
+    const from = lastShownYear;
+    lastShownYear = year;
+    for (const step of rollSteps(from, year, ms, state.reduce)) {
+      if (step.at <= 0) options.onFlip?.(step.value);
+      else rolls.push(clock.setTimeout(() => options.onFlip?.(step.value), step.at));
+    }
+  }
+  let lastShownYear = 0;
+
+  function run(effect: Effect): void {
+    switch (effect.type) {
+      case "timer": {
+        const old = timers.get(effect.name);
+        if (old !== undefined) clock.clearTimeout(old);
+        timers.set(
+          effect.name,
+          clock.setTimeout(() => {
+            timers.delete(effect.name);
+            dispatch({ type: "TIMER", name: effect.name, token: effect.token });
+          }, effect.ms),
+        );
+        break;
+      }
+      case "cancelTimer": {
+        const old = timers.get(effect.name);
+        if (old !== undefined) clock.clearTimeout(old);
+        timers.delete(effect.name);
+        break;
+      }
+      case "interval": {
+        const old = intervals.get(effect.name);
+        if (old !== undefined) clock.clearInterval(old);
+        intervals.set(
+          effect.name,
+          clock.setInterval(() => {
+            dispatch(
+              effect.name === "warp"
+                ? { type: "WARP_TICK" }
+                : { type: "SIG_JITTER", rnd: (options.random ?? Math.random)() },
+            );
+          }, effect.ms),
+        );
+        break;
+      }
+      case "cancelInterval": {
+        const old = intervals.get(effect.name);
+        if (old !== undefined) clock.clearInterval(old);
+        intervals.delete(effect.name);
+        if (effect.name === "warp") clearRolls();
+        break;
+      }
+      case "render":
+        options.onRender?.(effect.index);
+        break;
+      case "nextFrame":
+        if (unblurFrame !== null) clock.cancelFrame(unblurFrame);
+        unblurFrame = clock.requestFrame(() => {
+          unblurFrame = null;
+          dispatch({ type: "UNBLUR", token: effect.token });
+        });
+        break;
+      case "roll":
+        roll(effect.year, effect.ms);
+        break;
+      case "flip":
+        lastShownYear = effect.year;
+        options.onFlip?.(effect.year);
+        break;
+      case "fx":
+        runFx(effect.call);
+        break;
+      case "speechSay":
+        void speech
+          .say(options.lineAt?.(effect.index) ?? "", options.lang?.() ?? "de")
+          .then(() => dispatch({ type: "SPEECH_DONE", token: effect.token }));
+        break;
+      case "speechStop":
+        speech.stop();
+        break;
+      case "speechPause":
+        speech.pause();
+        break;
+      case "speechResume":
+        speech.resume();
+        break;
+      case "startLoop":
+        startLoop();
+        break;
+      case "stopLoop":
+        stopLoop();
+        cancelFrames();
+        clearRolls();
+        break;
+      case "startTune":
+        startTune(effect.token);
+        break;
+      case "focusClose":
+        options.onFocusClose?.();
+        break;
+      case "dispatch":
+        dispatch(effect.event);
+        break;
+    }
+  }
+
+  function runFx(call: Extract<Effect, { type: "fx" }>["call"]): void {
+    switch (call.name) {
+      case "tune":
+        fx.onTune();
+        break;
+      case "chapterChange":
+        fx.onChapterChange({ auto: call.auto, quiet: call.quiet });
+        break;
+      case "warpStart":
+        fx.warpStart();
+        break;
+      case "warpStop":
+        fx.warpStop();
+        break;
+      case "pause":
+        fx.pause();
+        break;
+      case "leave":
+        fx.leave();
+        break;
+    }
+  }
+
+  function dispatch(event: PlayerEvent): void {
+    if (disposed) return;
+    const result = reduce(state, event);
+    state = result.state;
+    options.onState?.(state);
+    for (const effect of result.effects) run(effect);
+  }
+
+  return {
+    get state() {
+      return state;
+    },
+    dispatch,
+    dispose() {
+      disposed = true;
+      for (const h of timers.values()) clock.clearTimeout(h);
+      for (const h of intervals.values()) clock.clearInterval(h);
+      timers.clear();
+      intervals.clear();
+      clearRolls();
+      stopLoop();
+      cancelFrames();
+    },
+  };
+}

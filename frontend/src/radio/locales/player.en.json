@@ -1,0 +1,55 @@
+{
+  "radioplayer": {
+    "dialog": {
+      "cv": "Radio show: CV",
+      "time": "Radio show: Time travel podcast"
+    },
+    "region": {
+      "cv": "Station content",
+      "time": "Episode content"
+    },
+    "back": "Back to radio",
+    "play": "Play",
+    "pause": "Pause",
+    "prev": {
+      "cv": "Previous station",
+      "time": "Earlier"
+    },
+    "next": {
+      "cv": "Next station",
+      "time": "Later"
+    },
+    "auto": "AUTO",
+    "manual": "MANUAL",
+    "sound": {
+      "on": "Sound: on. Activate to mute",
+      "off": "Sound: off. Activate to turn on"
+    },
+    "rest": "Left {time} until the end",
+    "end": {
+      "title": {
+        "cv": "End of the show",
+        "time": "End of the podcast"
+      },
+      "thanks": "Thanks for listening.",
+      "again": "Again"
+    },
+    "view": {
+      "years": "years of work experience since",
+      "stations": "stations",
+      "now": "Now",
+      "since": "since",
+      "level": {
+        "5": "Expert",
+        "4": "Solid practice",
+        "3": "First practice"
+      },
+      "scale": "Self-rated: 5 = expert, 4 = solid practice, 3 = first practice",
+      "contact": {
+        "lead": "Happy to talk about data platform, data engineering and clinical data roles.",
+        "mail": "Email",
+        "none": "Placeholder: contact details to follow"
+      }
+    }
+  }
+}

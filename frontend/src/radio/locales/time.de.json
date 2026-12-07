@@ -1,0 +1,17 @@
+{
+  "radiotime": {
+    "caption": "Zeitreise Podcast · Folge {n}/{total}",
+    "slider": "Zeitreise: Folge wählen",
+    "sliderText": "Folge {n} von {total}: {title}, {year}",
+    "filter": "Bahnen ein- und ausblenden",
+    "undated": "Ohne Datum",
+    "kind": {
+      "work": "Beruf",
+      "education": "Ausbildung",
+      "hobby": "Hobby",
+      "milestone": "Meilenstein",
+      "project": "Projekt"
+    },
+    "empty": "Keine Folgen vorhanden."
+  }
+}

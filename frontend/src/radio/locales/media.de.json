@@ -22,6 +22,14 @@
       "group": "Flip-Uhr, Pfeil hoch und runter wechseln die Station, Bild hoch und runter springen um 5",
       "prev": "Neuere Station",
       "next": "Aeltere Station"
+    },
+    "tile": {
+      "group": "Fotos und Dokumente",
+      "photo": "Foto {n}",
+      "reference": "Arbeitszeugnis",
+      "certificate": "Zeugnis / Diplom",
+      "document": "Dokument",
+      "pdf": "PDF"
     }
   }
 }

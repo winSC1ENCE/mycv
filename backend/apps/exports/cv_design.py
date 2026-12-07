@@ -84,6 +84,30 @@ def extras() -> dict[str, Any]:
     return data
 
 
+def check_choice(design: str, variant: str, palette: str) -> dict[str, str]:
+    """Check one PDF choice (design, variant, palette) and return the errors by field.
+
+    Args:
+        design: Design name, one of :data:`DESIGNS`.
+        variant: Variant name, one of :data:`VARIANTS`.
+        palette: Palette name from ``palettes.toml``; empty means the default palette.
+
+    Returns:
+        Mapping of the field name (``design``, ``variant``, ``palette``) to a message;
+        empty when the choice is valid. The full variant only exists as design ``a``.
+    """
+    errors: dict[str, str] = {}
+    if design not in DESIGNS:
+        errors["design"] = f"Must be one of {list(DESIGNS)}."
+    if variant not in VARIANTS:
+        errors["variant"] = f"Must be one of {list(VARIANTS)}."
+    elif variant == "full" and design != DEFAULT_DESIGN:
+        errors["design"] = "The full variant only exists as design a."
+    if palette and palette not in palettes():
+        errors["palette"] = f"Must be one of {sorted(palettes())}."
+    return errors
+
+
 def mix(a: str, b: str, share: float) -> str:
     """Mix hex colour ``a`` with ``b``.
 

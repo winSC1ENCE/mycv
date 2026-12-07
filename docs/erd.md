@@ -155,7 +155,7 @@ erDiagram
 
 ## Why the `Person` root
 
-This is a single-person CV. The data model is deliberately Person-rooted rather than multi-tenant: every owned collection has a FK to `Person`. The single-row constraint is enforced by convention (the seed command creates exactly one) rather than by schema — leaves the door open for multi-CV instances later.
+This is a single-person CV. The data model is deliberately Person-rooted rather than multi-tenant: every owned collection has a FK to `Person`. The single-row constraint is enforced by convention (the seed command creates exactly one) rather than by schema - leaves the door open for multi-CV instances later.
 
 ## Migration churn warning
 
@@ -184,7 +184,11 @@ erDiagram
     Chapter {
         int id PK
         string person FK
-        string kind "work, education, hobby, milestone"
+        string kind "work, education, hobby, milestone, project"
+        string subtype "award, transition, other, code, woodwork"
+        string url "Projekt, optional"
+        string repo_url "Projekt, optional"
+        bool show_in_pdf "Projekt im PDF waehlbar"
         string title
         string title_de
         string organisation "Firma oder Institution, leer bei Hobby"
@@ -256,7 +260,8 @@ erDiagram
 | `TimelineEntry` | `Chapter` mit `kind=milestone` | nur Beginn, kein Ende |
 | Hobbys in `cv_extras.toml` | `Chapter` mit `kind=hobby` | Zeitraum optional, Ende leer = bis heute (Vorgabe 2026-12-04) |
 | `Certificate.experience` / `.education` | `Certificate.chapter` | ein Fremdschluessel statt zwei |
-| `Project`, `Skill`, `SkillCategory`, `Technology`, `SocialLink`, `AccessKey` | unveraendert | `Project` hat eigene Felder (Repo, URL), bleibt eigene Tabelle |
+| `Project` | `Chapter` mit `kind=project` | Entscheid 17: `subtype` `code` oder `woodwork`, `repo_url`, `url`, `show_in_pdf`, Sichtbarkeit `key`. Die Tabelle `Project` bleibt bis zum Abbau als Rueckfall |
+| `Skill`, `SkillCategory`, `Technology`, `SocialLink`, `AccessKey` | unveraendert | |
 | `Person.photo`, `Person.photo_funny` | unveraendert | |
 | neu | `SpokenText`, `ChapterMedia`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill` | Sprechtext getrennt vom Anzeigetext |
 
@@ -265,7 +270,7 @@ erDiagram
 - Die Datenmigration (U1-2) kopiert die Altdaten und ist umkehrbar. Die alten Tabellen bleiben, bis API und Admin umgestellt sind, danach werden sie entfernt.
 - Die API (U1-3) liefert `experiences`, `educations` und `timeline` weiterhin in der heutigen Form, abgeleitet aus den Kapiteln. Frontend und PDF laufen so unveraendert weiter und werden nur bei Bedarf umgestellt.
 - Schutz bleibt wie heute: Felder der `Person` werden ohne Schluessel geschwaerzt. Neu steuert `Chapter.visibility`, ob ein ganzes Kapitel oeffentlich, nur mit Schluessel oder privat ist. PDF und Audio geben nur `public` aus, ausser das Profil hat einen Schluessel (Schutztest je Ausgabekanal, siehe #33).
-- Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte im Profil (`ProfileProject`) kommen spaeter, bis dahin gilt `projects=` beim Export.
+- Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte sind Kapitel (`kind=project`) und werden im Profil wie andere Kapitel gewaehlt; bis dahin gilt `projects=` beim Export (liest ab Schritt 8 aus den Kapiteln).
 
 ### Entschieden (Nicolas, 2026-12-05)
 
@@ -275,3 +280,22 @@ erDiagram
 2. Sichtbarkeit pro Kapitel (public, key, private). Die Felder der Person (Telefon, Adresse, Zivilstand, Geburtsdatum) bleiben wie heute einzeln geschwaerzt.
 
 Offen ist nur noch die Abnahme des ERD.
+
+### Sichtbarkeit je Art (Entscheid 17)
+
+| Inhalt | Stufe |
+|---|---|
+| Hauptfoto (`Person.photo`) | `public` |
+| Kapitel `work`, `education`, `hobby`, `milestone` | `public` |
+| Kapitel `project` (Code, Holzwerk) | `key` |
+| Zeugnisse und Zertifikatsdateien, alle weiteren Fotos und Medien (`ChapterMedia`) | `key` |
+
+`key` heisst: nur mit Zugangsschluessel (`?key=`) sichtbar, ohne Schluessel fehlt das Kapitel ganz (auch der Titel) und die Medien-URL ist leer. `private` bleibt fuer Eintraege, die nur im Admin sichtbar sind.
+
+### Ist-Stand Kapitelmodell (Stufe 1, Story #35)
+
+Umgesetzt: `Chapter`, `ChapterMedia` und `Certificate.chapter` (Migration 0018), Datenuebernahme (Migration 0019, `apps/cv/chapters.py`), Admin-Registrierung. Noch nicht umgesetzt: `SpokenText`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill`, API und Serializer.
+
+- `Chapter.person` ist Pflicht-FK; `start` ist per Check-Constraint nur bei `kind=hobby` leer.
+- `end` wird beim Speichern nach `end_precision` normalisiert (year: 31.12., month: letzter Tag).
+- Uebernahme: Experience -> work (month), Education -> education (year), TimelineEntry -> milestone (day), Project -> project (key; `code` nur mit `repo_url`, sonst leerer Untertyp; `start` = Anlagedatum, da Projekte kein Datum haben; `Project.media` -> ChapterMedia gallery), Hobbys aus `cv_extras.toml` (start leer).

@@ -160,6 +160,9 @@
       "designA": "A Radio display",
       "designB": "B Template",
       "palette": "Palette",
+      "popupBlocked": "The browser blocked the preview tab.",
+      "personDefault": "Person default",
+      "preview": "Preview",
       "projects": "Projects (full version only)",
       "certificates": "Certificates",
       "en": "EN",
@@ -214,6 +217,11 @@
       "tagline": "Header line (PDF)",
       "tagline_de": "Header line (PDF, DE)",
       "taglineHint": "parts separated by ·; empty uses the default",
+      "pdf_design": "PDF design (default)",
+      "pdf_variant": "PDF variant (default)",
+      "pdf_palette": "PDF palette (default)",
+      "pdfPaletteServerDefault": "Server default",
+      "pdfDefaultsHint": "Used by the PDF export unless the Dashboard overrides it. The full version only exists as design A.",
       "active_funny_theme": "Funny theme",
       "photo_normal": "Picture – normal CV",
       "photo_funny": "Picture – comic CV",
@@ -252,6 +260,38 @@
       },
       "errors": {
         "pastExpiry": "Expiry date must be in the future."
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "description": "Privacy notice of CV Radio bynico.ch",
+    "draft": "Draft, not legal advice.",
+    "backHome": "Back to home",
+    "sections": {
+      "overview": {
+        "title": "In short",
+        "body": "This site uses no cookies and no analytics or tracking services. No data is passed to third parties for advertising."
+      },
+      "key": {
+        "title": "Access key",
+        "body": "If you receive a link with an access key, you see additional content. The key is kept in your browser's local storage (localStorage) so you do not have to enter it again, and it is removed from the address bar. It is not stored in cookies. You can clear local storage at any time in your browser settings."
+      },
+      "logs": {
+        "title": "Server logs",
+        "body": "For technical reasons the own server keeps access logs when you visit (for example IP address, time, requested address, status code). They serve secure operation and troubleshooting and are deleted after a short time."
+      },
+      "hosting": {
+        "title": "Hosting",
+        "body": "The site runs on an own server at Hetzner Online GmbH in Germany."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions about privacy, access or deletion: see the contact on the start page."
+      },
+      "legal": {
+        "title": "Legal basis",
+        "body": "Processing follows the Swiss Federal Act on Data Protection (FADP/DSG), as far as needed to run the site and present the CV (good faith, proportionality)."
       }
     }
   },

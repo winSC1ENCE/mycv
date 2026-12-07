@@ -17,6 +17,7 @@ const router = createRouter({
       name: "login",
       component: () => import("@/views/LoginView.vue"),
     },
+    { path: "/datenschutz", name: "privacy", component: () => import("@/views/PrivacyView.vue") },
     {
       path: "/admin",
       component: () => import("@/views/admin/AdminLayout.vue"),

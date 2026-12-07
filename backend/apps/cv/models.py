@@ -12,9 +12,13 @@ Conventions enforced via the :class:`Orderable` abstract base:
 from __future__ import annotations
 
 import secrets
+from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+from .chapters import end_for_precision
 
 
 def _generate_access_token() -> str:
@@ -106,9 +110,34 @@ class Person(Orderable):
         default=FunnyTheme.DOG,
         help_text="Which funny theme (besides Normal) is selectable on the public site.",
     )
+    pdf_design = models.CharField(
+        max_length=1,
+        choices=[("a", "A Radio display"), ("b", "B Template")],
+        default="a",
+        help_text="Default PDF design; an explicit export parameter wins.",
+    )
+    pdf_variant = models.CharField(
+        max_length=10,
+        choices=[("onepager", "One-pager"), ("full", "Full version")],
+        default="onepager",
+        help_text="Default PDF variant; the full version only exists as design a.",
+    )
+    pdf_palette = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Default PDF palette (name from palettes.toml); empty uses the default.",
+    )
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}"
+
+    def clean(self) -> None:
+        """Validate the PDF defaults (design, variant, palette and their combination)."""
+        from apps.exports import cv_design  # lazy: cv_design imports this module
+
+        errors = cv_design.check_choice(self.pdf_design, self.pdf_variant, self.pdf_palette)
+        if errors:
+            raise ValidationError({f"pdf_{k}": v for k, v in errors.items()})
 
     @property
     def full_name(self) -> str:
@@ -283,6 +312,14 @@ class Certificate(Orderable):
     issue_date = models.DateField()
     description = models.TextField(blank=True)
     description_de = models.TextField(blank=True)
+    chapter = models.ForeignKey(
+        "Chapter",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="certificates",
+        help_text="Chapter this certificate belongs to (replaces experience/education).",
+    )
     technologies = models.ManyToManyField(Technology, blank=True, related_name="certificates")
     media = models.ForeignKey(
         MediaAsset, null=True, blank=True, on_delete=models.PROTECT, related_name="certificates"
@@ -362,3 +399,100 @@ class TimelineEntry(Orderable):
 
     def __str__(self) -> str:
         return f"{self.date.isoformat()}: {self.title}"
+
+
+class Chapter(Orderable):
+    """Common source for web, PDF and audio: work, education, hobby, milestone, project.
+
+    Replaces ``Experience``, ``Education``, ``TimelineEntry`` and ``Project``
+    (the old tables stay as fallback, see ``docs/erd.md``). ``start`` is only
+    nullable for hobbies. ``end`` is stored as the last day of the period named
+    by ``end_precision`` (year: 31 December, month: last day of the month).
+    """
+
+    class Kind(models.TextChoices):
+        WORK = "work", "Work"
+        EDUCATION = "education", "Education"
+        HOBBY = "hobby", "Hobby"
+        MILESTONE = "milestone", "Milestone"
+        PROJECT = "project", "Project"
+
+    class Precision(models.TextChoices):
+        YEAR = "year", "Year"
+        MONTH = "month", "Month"
+        DAY = "day", "Day"
+
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "Public"
+        KEY = "key", "Only with access key"
+        PRIVATE = "private", "Private (admin only)"
+
+    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="chapters")
+    kind = models.CharField(max_length=16, choices=Kind.choices, db_index=True)
+    subtype = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text="milestone: award, transition, other; project: code, woodwork.",
+    )
+    title = models.CharField(max_length=160)
+    title_de = models.CharField(max_length=160, blank=True)
+    short_title = models.CharField(max_length=80, blank=True)
+    short_title_de = models.CharField(max_length=80, blank=True)
+    organisation = models.CharField(max_length=160, blank=True)
+    location = models.CharField(max_length=160, blank=True)
+    start = models.DateField(null=True, blank=True, help_text="Empty only for hobbies.")
+    start_precision = models.CharField(
+        max_length=8, choices=Precision.choices, default=Precision.MONTH
+    )
+    end = models.DateField(null=True, blank=True, help_text="Empty = ongoing.")
+    end_precision = models.CharField(
+        max_length=8, choices=Precision.choices, default=Precision.MONTH
+    )
+    summary = models.TextField(blank=True)
+    summary_de = models.TextField(blank=True)
+    details = models.TextField(blank=True)
+    details_de = models.TextField(blank=True)
+    visibility = models.CharField(
+        max_length=8, choices=Visibility.choices, default=Visibility.PUBLIC, db_index=True
+    )
+    technologies = models.ManyToManyField(Technology, blank=True, related_name="chapters")
+    url = models.URLField(blank=True)
+    repo_url = models.URLField(blank=True)
+    show_in_pdf = models.BooleanField(default=False)
+    legacy_model = models.CharField(max_length=20, blank=True, db_index=True)
+    legacy_id = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta(Orderable.Meta):
+        ordering = ["order", "-start"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(start__isnull=False) | models.Q(kind="hobby"),
+                name="chapter_start_required_unless_hobby",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind}: {self.title}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.end = end_for_precision(self.end, self.end_precision)
+        super().save(*args, **kwargs)
+
+
+class ChapterMedia(Orderable):
+    """A media file shown with a chapter, in the role cover, attachment or gallery."""
+
+    class Role(models.TextChoices):
+        COVER = "cover", "Cover"
+        ATTACHMENT = "attachment", "Attachment"
+        GALLERY = "gallery", "Gallery"
+
+    chapter = models.ForeignKey(Chapter, on_delete=models.PROTECT, related_name="chapter_media")
+    media = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, related_name="chapter_media")
+    role = models.CharField(max_length=16, choices=Role.choices, default=Role.ATTACHMENT)
+
+    class Meta(Orderable.Meta):
+        verbose_name_plural = "chapter media"
+
+    def __str__(self) -> str:
+        return f"{self.chapter_id}: {self.role}"

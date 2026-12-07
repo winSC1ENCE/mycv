@@ -1,0 +1,74 @@
+# Vertrag: `chapters` in `GET /api/cv/`
+
+Eingefroren 2026-12-07 fuer die parallelen Straenge B (Modell und Migration) und C (Radio-Frontend). Aenderungen nur gemeinsam. Das Frontend waehlt die Sprache selbst (`title` ist EN, `title_de` ist DE, wie bei den bestehenden Listen; leeres `_de` faellt auf EN zurueck).
+
+## Antwort
+
+`GET /api/cv/` liefert zusaetzlich zu den bisherigen Feldern und Listen (`experiences`, `educations`, `projects`, `timeline` bleiben unveraendert) das Feld `chapters`: Liste von Kapiteln, sortiert nach `order`, dann `start` absteigend.
+
+Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
+
+- `public`: immer enthalten.
+- `key`: nur enthalten, wenn `access_granted` true ist (gueltiger Zugangsschluessel). Ohne Schluessel fehlt das Kapitel ganz, auch der Titel.
+- `private`: nie enthalten (nur Admin-Endpunkt `/api/admin/cv/`).
+- Medien eines Kapitels: Rolle `cover` folgt der Sichtbarkeit des Kapitels, Rollen `attachment` und `gallery` sind `key`: ohne Schluessel ist `url` null.
+
+## Kapitel
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `id` | int | |
+| `kind` | `"work"`, `"education"`, `"hobby"`, `"milestone"`, `"project"` | Art, bestimmt die Bahn im Radio |
+| `subtype` | string | `award`, `transition`, `other` (milestone), `code`, `woodwork` (project), sonst leer |
+| `title`, `title_de` | string | Rolle, Abschluss, Hobby, Projektname |
+| `short_title`, `short_title_de` | string | Kurzname der Station fuer die Zeitleiste (leer = abgeleitet) |
+| `organisation` | string | Firma oder Institution, leer bei Hobby |
+| `location` | string | |
+| `start` | `"YYYY-MM-DD"` oder null | null nur bei Hobbys ohne bekannten Beginn |
+| `start_precision` | `"year"`, `"month"`, `"day"` | Anzeige: `1998`, `03/1998`, `04.03.1998` |
+| `end` | `"YYYY-MM-DD"` oder null | null = bis heute. Bei `year` gespeichert als 31.12., bei `month` als letzter Tag des Monats |
+| `end_precision` | `"year"`, `"month"`, `"day"` | |
+| `summary`, `summary_de` | string | Kurztext (Markdown ohne Formatierung zulaessig) |
+| `details`, `details_de` | string | Langtext |
+| `visibility` | `"public"`, `"key"` | im API nie `private` |
+| `technologies` | `[{"slug": string, "name": string}]` | |
+| `media` | `[{"id": int, "role": "cover"/"attachment"/"gallery", "kind": "image"/"document"/"video", "url": string oder null, "alt_text": string}]` | |
+| `url`, `repo_url` | string | nur Projekte, sonst leer |
+| `order` | int | |
+
+`Person` liefert zusaetzlich `tagline` und `tagline_de` (bereits vorhanden).
+
+## Beispiel
+
+```json
+{
+  "access_granted": false,
+  "chapters": [
+    {
+      "id": 1, "kind": "work", "subtype": "",
+      "title": "Senior Data Engineer", "title_de": "Senior Dateningenieur",
+      "short_title": "METAS", "short_title_de": "METAS",
+      "organisation": "Eidgenoessisches Institut fuer Metrologie METAS", "location": "Bern",
+      "start": "2023-11-01", "start_precision": "month",
+      "end": null, "end_precision": "month",
+      "summary": "Data platform for metrology.", "summary_de": "Datenplattform fuer die Metrologie.",
+      "details": "", "details_de": "",
+      "visibility": "public",
+      "technologies": [{"slug": "python", "name": "Python"}],
+      "media": [],
+      "url": "", "repo_url": "", "order": 0
+    },
+    {
+      "id": 2, "kind": "hobby", "subtype": "",
+      "title": "Football", "title_de": "Fussball",
+      "short_title": "", "short_title_de": "",
+      "organisation": "", "location": "",
+      "start": "1982-01-01", "start_precision": "year",
+      "end": "1988-12-31", "end_precision": "year",
+      "summary": "", "summary_de": "", "details": "", "details_de": "",
+      "visibility": "public", "technologies": [], "media": [],
+      "url": "", "repo_url": "", "order": 0
+    }
+  ]
+}
+```

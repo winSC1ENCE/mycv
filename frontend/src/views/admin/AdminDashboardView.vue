@@ -8,7 +8,12 @@
         <label class="dashboard-exports__label" for="pdf-variant">{{
           $t("admin.exports.variant")
         }}</label>
-        <select id="pdf-variant" v-model="choice.variant" class="dashboard-exports__select">
+        <select
+          id="pdf-variant"
+          :value="choice.variant"
+          class="dashboard-exports__select"
+          @change="pick('variant', ($event.target as HTMLSelectElement).value)"
+        >
           <option value="onepager">{{ $t("admin.exports.variantOnepager") }}</option>
           <option value="full">{{ $t("admin.exports.variantFull") }}</option>
         </select>
@@ -17,9 +22,10 @@
         }}</label>
         <select
           id="pdf-design"
-          v-model="choice.design"
+          :value="choice.design"
           class="dashboard-exports__select"
           :disabled="choice.variant === 'full'"
+          @change="pick('design', ($event.target as HTMLSelectElement).value)"
         >
           <option value="a">{{ $t("admin.exports.designA") }}</option>
           <option value="b">{{ $t("admin.exports.designB") }}</option>
@@ -27,10 +33,18 @@
         <label class="dashboard-exports__label" for="pdf-palette">{{
           $t("admin.exports.palette")
         }}</label>
-        <select id="pdf-palette" v-model="choice.palette" class="dashboard-exports__select">
+        <select
+          id="pdf-palette"
+          :value="choice.palette"
+          class="dashboard-exports__select"
+          @change="pick('palette', ($event.target as HTMLSelectElement).value)"
+        >
           <option v-for="name in options.palettes" :key="name" :value="name">{{ name }}</option>
         </select>
       </div>
+      <p v-if="usingDefaults.length" class="dashboard-exports__hint" data-test="person-default">
+        {{ $t("admin.exports.personDefault") }}: {{ usingDefaults.join(", ") }}
+      </p>
       <fieldset
         v-if="choice.variant === 'full' && options.projects.length"
         class="dashboard-exports__projects"
@@ -59,6 +73,15 @@
           🎓 {{ $t("admin.exports.de") }}
         </button>
       </div>
+      <div class="dashboard-exports__row">
+        <span class="dashboard-exports__label">{{ $t("admin.exports.preview") }}</span>
+        <button class="btn" :disabled="busy" data-test="preview-en" @click="previewCv('en')">
+          👁 {{ $t("admin.exports.en") }}
+        </button>
+        <button class="btn" :disabled="busy" data-test="preview-de" @click="previewCv('de')">
+          👁 {{ $t("admin.exports.de") }}
+        </button>
+      </div>
       <p v-if="error" class="admin-page__error">{{ error }}</p>
     </section>
 
@@ -81,7 +104,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { cvApi, type PdfChoice, type PdfOptions } from "@/api/admin";
 import { downloadBlob } from "@/utils/downloadBlob";
@@ -90,48 +113,77 @@ const { t } = useI18n();
 
 const STORAGE_KEY = "cv-export-choice";
 
-/** Last choice of this browser; a convenience only, so every storage failure is ignored. */
-function loadChoice(): PdfChoice {
-  const fallback: PdfChoice = { design: "a", variant: "onepager", palette: "" };
+type PdfKey = keyof PdfChoice;
+const KEYS: PdfKey[] = ["design", "variant", "palette"];
+
+/**
+ * Values this browser changed on purpose, remembered as a convenience (every storage failure
+ * is ignored). Everything not listed here follows the defaults stored on the person.
+ */
+function loadOverrides(): Partial<PdfChoice> {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<PdfChoice>;
-    const variant = saved?.variant === "full" ? "full" : "onepager";
-    const design = variant === "onepager" && saved?.design === "b" ? "b" : "a";
-    const palette = typeof saved?.palette === "string" ? saved.palette : "";
-    return { design, variant, palette };
+    const out: Partial<PdfChoice> = {};
+    if (saved?.variant === "onepager" || saved?.variant === "full") out.variant = saved.variant;
+    if (saved?.design === "a" || saved?.design === "b") out.design = saved.design;
+    if (typeof saved?.palette === "string" && saved.palette) out.palette = saved.palette;
+    return out;
   } catch {
-    return fallback;
+    return {};
   }
 }
 
-const choice = reactive<PdfChoice>(loadChoice());
+// Until the server answers, the plain server defaults apply.
+const defaults = reactive<PdfChoice>({ design: "a", variant: "onepager", palette: "" });
+const overrides = reactive<Partial<PdfChoice>>(loadOverrides());
+const choice = reactive<PdfChoice>({ ...defaults });
 
-// The full version only exists as design A.
-watch(
-  () => choice.variant,
-  (variant) => {
-    if (variant === "full") choice.design = "a";
-  },
+/** Person defaults, then the deliberate overrides; the full version only exists as design A. */
+function resolve(): void {
+  Object.assign(choice, defaults, overrides);
+  if (choice.variant === "full") choice.design = "a";
+}
+resolve();
+
+/** Names (translated) of the fields that currently follow the person default. */
+const usingDefaults = computed(() =>
+  KEYS.filter((key) => overrides[key] === undefined).map((key) => t(`admin.exports.${key}`)),
 );
-watch(choice, (value) => {
+
+/** A select was changed by the user: remember the value, or forget it when it is the default. */
+function pick(key: PdfKey, value: string): void {
+  if (value === defaults[key]) delete overrides[key];
+  else (overrides as Record<string, string>)[key] = value;
+  resolve();
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
   } catch {
     // storage blocked: the choice just is not remembered
   }
-});
+}
 
-const options = reactive<PdfOptions>({ palettes: [], default_palette: "", projects: [] });
+const options = reactive<PdfOptions>({
+  palettes: [],
+  default_palette: "",
+  person_default: { ...defaults },
+  projects: [],
+});
 const selectedProjects = ref<string[]>([]);
 
-// Palettes and projects come from the server; a saved palette that no longer exists falls back.
+// Palettes, projects and the person defaults come from the server; a saved palette that no
+// longer exists is dropped.
 onMounted(async () => {
   try {
     Object.assign(options, await cvApi.pdfOptions());
   } catch {
     return; // the form still works with the server defaults
   }
-  if (!options.palettes.includes(choice.palette)) choice.palette = options.default_palette;
+  Object.assign(defaults, options.person_default);
+  if (!defaults.palette) defaults.palette = options.default_palette;
+  if (overrides.palette !== undefined && !options.palettes.includes(overrides.palette)) {
+    delete overrides.palette;
+  }
+  resolve();
   selectedProjects.value = options.projects.filter((p) => p.show_in_pdf).map((p) => p.slug);
 });
 
@@ -175,6 +227,35 @@ function exportCv(lang: "en" | "de"): Promise<void> {
     `Nicolas_Mischler_CV_${lang.toUpperCase()}${choice.variant === "full" ? "_full" : ""}${choice.design === "b" ? "_B" : ""}.pdf`,
     t("admin.exports.emptyCv"),
   );
+}
+
+/** Open the PDF inline in a new tab. The tab is opened first so the click still counts. */
+async function previewCv(lang: "en" | "de"): Promise<void> {
+  const tab = window.open("", "_blank");
+  if (!tab) {
+    error.value = t("admin.exports.popupBlocked");
+    return;
+  }
+  busy.value = true;
+  error.value = null;
+  try {
+    const blob = await cvApi.pdf(
+      lang,
+      `${window.location.origin}/`,
+      { ...choice },
+      choice.variant === "full" && options.projects.length ? orderedProjects() : undefined,
+      true,
+    );
+    const url = URL.createObjectURL(blob);
+    tab.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab.close();
+    const status = (e as { response?: { status?: number } }).response?.status;
+    error.value = status === 404 ? t("admin.exports.emptyCv") : t("admin.exports.failed");
+  } finally {
+    busy.value = false;
+  }
 }
 
 function exportCerts(lang: "en" | "de"): Promise<void> {
@@ -232,6 +313,12 @@ const cards = [
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
+}
+
+.dashboard-exports__hint {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--color-fg-muted);
 }
 
 .dashboard-exports__projects {

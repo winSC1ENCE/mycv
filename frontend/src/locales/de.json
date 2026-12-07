@@ -165,6 +165,9 @@
       "designA": "A Radio-Display",
       "designB": "B Vorlage",
       "palette": "Palette",
+      "popupBlocked": "Der Browser hat den Vorschau-Tab blockiert.",
+      "personDefault": "Standard der Person",
+      "preview": "Vorschau",
       "projects": "Projekte (nur volle Version)",
       "certificates": "Zertifikate",
       "en": "EN",
@@ -219,6 +222,11 @@
       "tagline": "Kopfzeile (PDF)",
       "tagline_de": "Kopfzeile (PDF, DE)",
       "taglineHint": "Teile mit · trennen; leer nimmt den Standard",
+      "pdf_design": "PDF-Design (Standard)",
+      "pdf_variant": "PDF-Variante (Standard)",
+      "pdf_palette": "PDF-Palette (Standard)",
+      "pdfPaletteServerDefault": "Standard des Servers",
+      "pdfDefaultsHint": "Gilt für den PDF-Export, solange das Dashboard nichts anderes wählt. Die Vollversion gibt es nur als Design A.",
       "active_funny_theme": "Spass-Modus",
       "photo_normal": "Bild – normaler CV",
       "photo_funny": "Bild – Comic-CV",
@@ -257,6 +265,38 @@
       },
       "errors": {
         "pastExpiry": "Das Ablaufdatum muss in der Zukunft liegen."
+      }
+    }
+  },
+  "privacy": {
+    "title": "Datenschutz",
+    "description": "Datenschutzerklaerung von CV Radio bynico.ch",
+    "draft": "Entwurf, kein Rechtsrat.",
+    "backHome": "Zurueck zur Startseite",
+    "sections": {
+      "overview": {
+        "title": "Kurzfassung",
+        "body": "Diese Seite verwendet keine Cookies und keine Analyse- oder Tracking-Dienste. Es werden keine Daten an Dritte zu Werbezwecken weitergegeben."
+      },
+      "key": {
+        "title": "Zugangsschluessel",
+        "body": "Wer einen Link mit Zugangsschluessel erhaelt, sieht zusaetzliche Inhalte. Der Schluessel wird im lokalen Speicher (localStorage) deines Browsers abgelegt, damit du ihn nicht erneut eingeben musst, und aus der Adresszeile entfernt. Er wird nicht in Cookies gespeichert. Der lokale Speicher kann jederzeit in den Browsereinstellungen geloescht werden."
+      },
+      "logs": {
+        "title": "Server-Logs",
+        "body": "Beim Aufruf speichert der eigene Server technisch bedingt Zugriffs-Logs (zum Beispiel IP-Adresse, Zeitpunkt, aufgerufene Adresse, Statuscode). Sie dienen dem sicheren Betrieb und der Fehlersuche und werden nach kurzer Zeit geloescht."
+      },
+      "hosting": {
+        "title": "Hosting",
+        "body": "Die Seite wird auf einem eigenen Server bei der Hetzner Online GmbH in Deutschland betrieben."
+      },
+      "contact": {
+        "title": "Kontakt",
+        "body": "Fragen zum Datenschutz, Auskunft oder Loeschung: siehe Kontakt auf der Startseite."
+      },
+      "legal": {
+        "title": "Rechtsgrundlage",
+        "body": "Die Bearbeitung erfolgt nach dem Schweizer Datenschutzgesetz (DSG), soweit zum Betrieb der Seite und zur Darstellung des Lebenslaufs erforderlich (Treu und Glauben, Verhaeltnismaessigkeit)."
       }
     }
   },

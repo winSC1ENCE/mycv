@@ -22,6 +22,7 @@ Quelle der Entscheide zu `umbaukonzept.md`. Neue Entscheide werden hier nummerie
 | 14 | Zeitreise | Zeitleiste als feine Linien mit Stationspunkten, Nummer oder Buchstabe verweist auf die Station im Text (Story U4-4) | 2026-12-04 |
 | 15 | Titel | Der Titel des Radios heisst **CV Radio bynico.ch** (ersetzt "Radio bynico.ch"). Der Pilot `design/poc/` wird bei der Umsetzung in Vue angepasst (U4-1) | 2026-12-04 |
 | 16 | PDF-Fokus | Variante D entfaellt komplett, B bleibt nur als Einseiter. Standard ist der Einseiter, daneben die volle Version (nur Design A). Zuerst wird A optimiert. Motivationsschreiben und Zertifikate uebernehmen Konzept, Layout und Farben von A (goldener Schnitt, gleiche symmetrische Abstaende) | 2026-12-05 |
+| 17 | Neues Frontend und Reihenfolge | Reihenfolge: 1. PDF-Export abschliessen (#50, #48), 2. Datenmodell Stufe 1 (Kapitel, additiv, umkehrbar), 3. neues Frontend **CV Radio bynico.ch** als Start auf cv.bynico.ch, ohne Audio, DE und EN vollstaendig, Platzhalter-Design zuerst. Admin-Optik spaeter (modern, einheitlich, Erfassen sehr einfach), noetige Felder jetzt im bestehenden Layout. Nichts wird gekuerzt: alles aus der Prod-DB und von cv.bynico.ch wird umgesetzt, Termin heute Abend (2026-12-07). Projekte (Code, Holzwerk) werden Kapitel mit Art `project` (Untertyp `code` oder `woodwork`), Sport und Kindheit folgen spaeter. Sichtbarkeit: Hauptfoto, Berufs- und Ausbildungskapitel, Hobbys oeffentlich; Projekte, Zeugnisse und alle weiteren Fotos nur mit Zugangsschluessel (`key`). Kontakt nur als Links (Telefon und Adresse nur mit Schluessel), keine Analytics, kurze Datenschutzseite, cv.chlous.top bleibt mit der alten Seite bis zum Abbau und wird dann per 301 auf cv.bynico.ch umgeleitet. noindex bleibt, bis Nicolas den Inhalt freigibt. Alles Weitere im Backlog. | 2026-12-07 |
 
 ## Offene Punkte
 
@@ -30,13 +31,13 @@ Jeder Punkt wartet auf Nicolas. Der Vorschlag ist nur eine Empfehlung.
 | Nr | Frage | Vorschlag |
 |---|---|---|
 | O1 | erledigt durch Entscheid 10 und 11 | - |
-| O2 | Gestalt des Inhaltsmodells: Kapitel als zentrale Einheit mit Sprechtext, Sichtbarkeit und Medien? Bleiben die heutigen Tabellen (zum Beispiel `Experience`, `Education`) bestehen oder gehen sie im Kapitelmodell auf? | Kapitelmodell, Altdaten per Datenmigration |
+| O2 | erledigt durch Entscheid 17 und `docs/erd.md`: Kapitel, `Experience`, `Education`, `TimelineEntry` und `Project` gehen darin auf | - |
 | O3 | Admin-Technik: eigene Vue-Oberfläche neu aufbauen oder Django-Admin erweitern? Zuerst ein klickbarer Pilot der Bedienung? | Vue weiterführen, erst Pilot |
-| O4 | Endgültige Farbpalette und Display-Look des Radios? Was passiert mit Dog, Virus, Power und der bisherigen Startseite? | Pilot-Auswahl abwarten, keine Vorentscheidung |
-| O5 | Umfang der Bewerbungsprofile (Auswahl und Reihenfolge pro Bewerbung, Link mit Schlüssel)? | Zuerst nur Auswahl von Kapiteln und Fähigkeiten |
+| O4 | Palette und Display-Look des Radios offen (Standard Aqua Rosa). Startseite: erledigt durch Entscheid 17, das Radio ist der Start auf cv.bynico.ch; Dog, Virus, Power und die alte Startseite bleiben nur auf cv.chlous.top und werden mit dem alten Stack abgebaut | Palette wie bei den PDFs |
+| O5 | Umfang der Bewerbungsprofile (Auswahl und Reihenfolge pro Bewerbung, Link mit Schlüssel)? Backlog, bis dahin gilt `projects=` beim PDF-Export | Zuerst nur Auswahl von Kapiteln und Fähigkeiten |
 | O6 | Bleibt WeasyPrint die PDF-Engine, wenn der Pilot dort sauber rendert? | Ja, im Pilot prüfen |
 | O7 | Bleibt der PDF-Export staff-only, oder sollen Besucher mit Schlüssel den Einseiter laden dürfen? | Staff-only beibehalten |
 | O8 | erledigt durch Entscheid 10: `cv.bynico.ch` ist der neue Stack, `noindex` bis zur Freigabe | - |
-| O9 | Audio auch auf Englisch (Kosten, zweiter Text)? | Zuerst Deutsch |
-| O10 | Cookiefreie Statistik (gehörte Stationen und Folgen)? | Später entscheiden |
+| O9 | erledigt durch Entscheid 17: kein Audio in der Bewerbung, Texte in DE und EN vollstaendig | - |
+| O10 | erledigt durch Entscheid 17: keine Statistik, kurze Datenschutzseite | - |
 | O11 | Regelmässiger JSON-Export der Inhalte in ein privates Repo? | Später entscheiden |

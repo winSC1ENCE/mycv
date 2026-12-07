@@ -4,9 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/app-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Fallback meta — Unhead overrides these per route once Vue mounts -->
-    <meta name="description" content="Interactive CV — Nicolas Mischler, Data Engineer." />
-    <title>Nicolas Mischler — Interactive CV</title>
+    <!-- Static fallback meta for crawlers and link previews; Unhead overrides per route once Vue mounts.
+         noindex is NOT set here: it is sent as X-Robots-Tag header by Caddy (infra cv.caddy). -->
+    <meta name="referrer" content="no-referrer" />
+    <title>CV Radio bynico.ch</title>
+    <meta
+      name="description"
+      content="CV Radio: der interaktive Lebenslauf von Nicolas Mischler, Data Engineer (DE/EN)."
+    />
+    <meta property="og:title" content="CV Radio bynico.ch" />
+    <meta
+      property="og:description"
+      content="CV Radio: der interaktive Lebenslauf von Nicolas Mischler, Data Engineer (DE/EN)."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cv.bynico.ch" />
+    <meta property="og:image" content="https://cv.bynico.ch/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="app"></div>

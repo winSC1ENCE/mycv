@@ -291,3 +291,11 @@ Offen ist nur noch die Abnahme des ERD.
 | Zeugnisse und Zertifikatsdateien, alle weiteren Fotos und Medien (`ChapterMedia`) | `key` |
 
 `key` heisst: nur mit Zugangsschluessel (`?key=`) sichtbar, ohne Schluessel fehlt das Kapitel ganz (auch der Titel) und die Medien-URL ist leer. `private` bleibt fuer Eintraege, die nur im Admin sichtbar sind.
+
+### Ist-Stand Kapitelmodell (Stufe 1, Story #35)
+
+Umgesetzt: `Chapter`, `ChapterMedia` und `Certificate.chapter` (Migration 0018), Datenuebernahme (Migration 0019, `apps/cv/chapters.py`), Admin-Registrierung. Noch nicht umgesetzt: `SpokenText`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill`, API und Serializer.
+
+- `Chapter.person` ist Pflicht-FK; `start` ist per Check-Constraint nur bei `kind=hobby` leer.
+- `end` wird beim Speichern nach `end_precision` normalisiert (year: 31.12., month: letzter Tag).
+- Uebernahme: Experience -> work (month), Education -> education (year), TimelineEntry -> milestone (day), Project -> project (key; `code` nur mit `repo_url`, sonst leerer Untertyp; `start` = Anlagedatum, da Projekte kein Datum haben; `Project.media` -> ChapterMedia gallery), Hobbys aus `cv_extras.toml` (start leer).

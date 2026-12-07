@@ -77,3 +77,23 @@ class TimelineEntryAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 class MediaAssetAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = ("file", "kind", "alt_text", "order")
     list_filter = ("kind",)
+
+
+class ChapterMediaInline(admin.TabularInline):  # type: ignore[type-arg]
+    model = models.ChapterMedia
+    extra = 0
+
+
+@admin.register(models.Chapter)
+class ChapterAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("title", "kind", "subtype", "organisation", "start", "end", "visibility")
+    list_filter = ("kind", "visibility", "is_published")
+    search_fields = ("title", "title_de", "organisation")
+    filter_horizontal = ("technologies",)
+    inlines = (ChapterMediaInline,)
+
+
+@admin.register(models.ChapterMedia)
+class ChapterMediaAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("chapter", "media", "role", "order")
+    list_filter = ("role",)

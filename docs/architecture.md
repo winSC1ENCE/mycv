@@ -164,3 +164,7 @@ See [deployment.md](deployment.md) for the self-host deployment guide.
 ## Domain model
 
 See [erd.md](erd.md) for the entity-relationship diagram and conventions.
+
+### Chapter model (stage 1)
+
+`Chapter` (kinds work, education, hobby, milestone, project) and `ChapterMedia` are added next to the old tables. Migration `0019_chapter_data` copies `Experience`, `Education`, `TimelineEntry`, `Project` and the hobbies from `apps/exports/cv_extras.toml` into chapters. It is reversible and idempotent (`update_or_create` on `legacy_model` and `legacy_id`). The logic lives in `apps/cv/chapters.py` (`adopt_legacy`, `revert_legacy`) and uses `apps.get_model` only, so it can also be called outside a migration. There is no REST endpoint for chapters yet.

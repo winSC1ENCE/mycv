@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ROLL_MS } from "@/radio/core/machine";
 import { rollSteps } from "@/radio/core/roll";
 import { WARP_HOLD_MS, WARP_STEP_MS } from "@/radio/core/warp";
-import { LANE_TOKEN, axisLabels, detailBlocks, markStyle, pct } from "@/radio/time/lanes";
+import { LANE_TOKEN, axisLabels, detailBlocks, markStyle, isRing, pct } from "@/radio/time/lanes";
 import { pickTiles } from "@/radio/time/tiles";
 import type { ChapterMedia } from "@/radio/types";
 import timeDe from "@/radio/locales/time.de.json";
@@ -35,6 +35,14 @@ describe("lane geometry", () => {
     expect(point.left).toBe("20.000%");
     expect(point.width).toBeUndefined();
     expect(point.top).toBe("calc(2 * var(--rowh) + var(--rowh) / 2)");
+  });
+
+  it("draws hobby points as rings unless the chapter needs a key", () => {
+    const chapter = (visibility: "public" | "key"): never => ({ visibility }) as never;
+    expect(isRing({ lane: "hobby", point: true, chapter: chapter("public") })).toBe(true);
+    expect(isRing({ lane: "hobby", point: true, chapter: chapter("key") })).toBe(false);
+    expect(isRing({ lane: "work", point: true, chapter: chapter("public") })).toBe(false);
+    expect(isRing({ lane: "hobby", point: false, chapter: chapter("public") })).toBe(false);
   });
 
   it("maps lanes onto the colour tokens of the POC", () => {

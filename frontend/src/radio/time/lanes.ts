@@ -13,6 +13,14 @@ export function pct(fraction: number): string {
   return `${(fraction * 100).toFixed(3)}%`;
 }
 
+/**
+ * Hobby points are open rings (POC `.d.lock`, `RM.locked`: life lane without
+ * key). A hobby chapter shown with a key (visibility "key") is a filled point.
+ */
+export function isRing(e: Pick<Episode, "lane" | "point" | "chapter">): boolean {
+  return e.point && e.lane === "hobby" && e.chapter.visibility !== "key";
+}
+
 /** Style of a bar or a point of an episode on the lane box. */
 export function markStyle(e: Pick<Episode, "lane" | "point" | "geo">): Record<string, string> {
   const row = TIME_LANES.indexOf(e.lane);

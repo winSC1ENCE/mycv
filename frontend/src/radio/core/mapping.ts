@@ -230,7 +230,9 @@ export function chapterLine(chapter: Chapter, lang: Lang): string {
 
 function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now: Date): Episode {
   const chapter = draft.chapter;
-  const point = chapter.kind === "milestone" || chapter.start === null;
+  // POC `ph`: every hobby is drawn as a point, dated or not.
+  const undatedPoint = chapter.kind === "milestone" || chapter.start === null;
+  const point = undatedPoint || (draft.lane ?? "work") === "hobby";
   const title = titleOf(chapter, lang);
   const shortTitle = shortTitleOf(chapter, lang);
   const months = monthsBetween(chapter.start, chapter.end, now);
@@ -250,7 +252,7 @@ function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now:
     organisation: chapter.organisation,
     range: rangeOf(chapter, lang),
     months,
-    durationText: months === null || point ? null : durationText(months, lang),
+    durationText: months === null || undatedPoint ? null : durationText(months, lang),
     line,
     dur: durOf(line),
     geo: geometryOf(draft, point, axis),

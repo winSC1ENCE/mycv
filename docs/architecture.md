@@ -120,6 +120,16 @@ New public start page, for now under `/radio` (lazy route; the old `HomeView` st
 - Not yet: audio, warp/long-press for the flip clock, media placeholders from `ChapterMedia`.
 - Tests: `tests/unit/radio*.spec.ts` (vitest), `tests/e2e/radio.spec.ts` and `tests/e2e/radio-timeline.spec.ts` (Playwright, desktop and mobile viewport, axe in light and dark).
 
+## API types
+
+The frontend types for the REST API are generated from the backend OpenAPI schema (drf-spectacular) so both sides cannot drift apart silently.
+
+- `frontend/src/api/schema.json`: checked-in schema, written without a running server by `npm run gen:schema` (`manage.py spectacular --format openapi-json`, test settings).
+- `frontend/src/api/generated.d.ts`: types from `openapi-typescript` (devDependency), written by `npm run gen:api`. Do not edit by hand.
+- Drift check: `npm run check:api` regenerates both files and fails on `git diff`. CI runs it in the `e2e` job (uv and Node are available there). After a backend change to serializers or views run `npm run gen:schema && npm run gen:api` and commit both files.
+- The hand-written radio types (`radio/types.ts`) stay as they are. `tests/unit/apiTypes.spec.ts` proves at compile time (`vue-tsc`) that they are compatible with the generated `Chapter`, `ChapterMedia` and `ChapterTechnology`: same keys, hand-written assignable to generated, generated values fit the hand-written ones. Known, accepted widenings in the schema: `visibility` also lists `private`, `ChapterMedia.kind` is a plain `string`.
+- The generated files are excluded from Prettier (`frontend/.prettierignore`).
+
 ## i18n
 
 - `vue-i18n` provides translated UI strings via `$t("…")`.

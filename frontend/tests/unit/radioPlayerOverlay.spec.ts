@@ -166,6 +166,18 @@ describe("player overlay: dialog behaviour", () => {
     expect(live.textContent).toContain("Die Erfahrung");
     expect(document.querySelector(".pcap")?.getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("CV show: caption box keeps its place but is blank; time travel keeps the caption", async () => {
+    const { player } = await setup();
+    player.begin("cv", 2, false);
+    await nextTick();
+    expect(document.querySelector(".pcap")?.classList.contains("blank")).toBe(true);
+    player.leave();
+    await nextTick();
+    player.begin("time", 0, false);
+    await nextTick();
+    expect(document.querySelector(".pcap")?.classList.contains("blank")).toBe(false);
+  });
 });
 
 describe("player overlay: keys and taps", () => {

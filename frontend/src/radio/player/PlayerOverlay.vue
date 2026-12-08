@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
           <TimeMode v-else :key="player.shownIndex" :index="player.shownIndex" />
         </template>
       </div>
-      <div class="pcap" aria-hidden="true">
+      <div class="pcap" :class="{ blank: player.mode === 'cv' }" aria-hidden="true">
         <span>{{ line }}</span>
       </div>
       <PlayerProgress />

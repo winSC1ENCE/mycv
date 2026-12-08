@@ -222,7 +222,7 @@ describe("time travel: parts in the fixed zones", () => {
     const { player } = await setup(true, "en");
     player.begin("time", 0, false);
     await nextTick();
-    expect(q(".fl .cap").textContent).toMatch(/^Time travel podcast · Episode 1\//);
+    expect(q(".fl .cap").textContent).toMatch(/^Time Travel Podcast · Episode 1\//);
     expect(qa(".ln").map((b) => b.textContent)).toEqual(["Work", "Education", "Hobby"]);
     expect(q(".stage .chip").textContent).toBe("Education");
   });

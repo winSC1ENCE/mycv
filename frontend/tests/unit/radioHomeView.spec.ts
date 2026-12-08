@@ -105,7 +105,7 @@ describe("home view", () => {
   it("renders the POC home: brand, radio, heroes, presets with test ids", async () => {
     const { wrapper } = mountView();
     await flushPromises();
-    expect(wrapper.get("h1").text()).toBe("Radio bynico.ch");
+    expect(wrapper.get("h1").text()).toBe("CV Radio bynico.ch");
     expect(wrapper.findAll("main")).toHaveLength(0);
     expect(tid(wrapper, TID.root).attributes("data-radio-theme")).toMatch(/light|dark/);
     expect(wrapper.get(".freq").text()).toContain("87.5");
@@ -116,7 +116,7 @@ describe("home view", () => {
     expect(tid(wrapper, TID.start).text()).toContain("Start the show");
     expect(tid(wrapper, TID.start).text()).toContain("approx. 1 min");
     expect(tid(wrapper, TID.start).text()).toContain("6 stations");
-    expect(tid(wrapper, TID.heroTimeline).text()).toContain("Zeitreise Podcast");
+    expect(tid(wrapper, TID.heroTimeline).text()).toContain("Time Travel Podcast");
     expect(tid(wrapper, TID.heroTimeline).text()).toContain("15 episodes");
     expect(tid(wrapper, TID.heroTimeline).text()).toContain("1984");
     expect(tid(wrapper, TID.heroTimeline).find("svg.arr").exists()).toBe(true);

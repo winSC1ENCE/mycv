@@ -1,4 +1,4 @@
-# DevOps Guide — develop, test, merge, release
+# DevOps Guide - develop, test, merge, release
 
 End-to-end workflow for contributing to `mycv`: how to branch a feature, run and
 test the stack locally, merge via pull request, and release by merging into `main`,
@@ -64,7 +64,7 @@ git pull
 git switch -c feature/<short-description>     # bugfixes: fix/<short-description>
 ```
 
-Commit with **Conventional Commits** — `type(scope): subject`, subject ≤ 50 chars,
+Commit with **Conventional Commits** - `type(scope): subject`, subject ≤ 50 chars,
 imperative mood. Allowed types: `feat, fix, perf, refactor, docs, test, chore, ci`.
 Claude-authored commits carry the trailer:
 
@@ -93,14 +93,14 @@ make up          # docker compose up --build
 > | <http://localhost:8000/api/health/> | backend health (`{"status":"ok"}`) |
 > | <http://localhost:8000/admin/> | Django admin |
 
-Postgres is **not** exposed to the host — the backend reaches it over the Docker
+Postgres is **not** exposed to the host - the backend reaches it over the Docker
 network. Common day-to-day targets:
 
 | Command        | Does                                                                |
 | -------------- | ------------------------------------------------------------------- |
 | `make logs`    | tail backend logs                                                   |
 | `make migrate` | run Django migrations in the running container                      |
-| `make seed`    | reload curated CV seed (`load_cv_seed --flush`) — wipes admin edits |
+| `make seed`    | reload curated CV seed (`load_cv_seed --flush`) - wipes admin edits |
 | `make shell`   | Django shell in the container                                       |
 | `make down`    | stop the stack                                                      |
 
@@ -112,7 +112,7 @@ docker compose exec backend uv run python manage.py <command>
 
 ### Test & lint before pushing
 
-These mirror the CI gates — run them locally so the PR is green first time:
+These mirror the CI gates - run them locally so the PR is green first time:
 
 ```bash
 make test        # backend pytest (100% coverage gate) + frontend vitest
@@ -121,7 +121,7 @@ make lint        # ruff + black --check + mypy + bandit  |  eslint + prettier --
 pre-commit run --all-files
 ```
 
-> The backend `pytest` gate requires **100% coverage** — a drop fails CI.
+> The backend `pytest` gate requires **100% coverage** - a drop fails CI.
 
 ---
 
@@ -136,7 +136,9 @@ gh pr create --base develop --fill        # or open the PR in the GitHub UI
 
 - **Backend** - `ruff`, `black --check`, `mypy`, `bandit`, `pytest` (100% coverage), Python 3.14.
 - **Frontend** - `eslint`, `prettier --check` (`npm run format:check`), `vue-tsc` typecheck, `vitest`, `vite build`, Node 20.
-- **Playwright E2E + a11y** (gated on backend + frontend passing).
+- **Playwright E2E + a11y** - runs in parallel to the other gates, split into two jobs:
+  `e2e (app)` (project `chromium`, shared DB, 1 worker, plus the performance suite) and
+  `e2e (layout)` (project `chromium-scrollbars`, mocked API, 3 workers).
 - **Build** - both images are built, but only pushed on `main`. The deploy job never runs on a PR.
 
 Merge after review, then delete the branch.
@@ -148,10 +150,12 @@ Merge after review, then delete the branch.
 When `develop` holds a releasable set of changes:
 
 ```bash
-gh pr create --base main --head develop --title "release: vX.Y.Z" --fill
+gh pr create --base main --head develop --title "release: <short summary>" --fill
 ```
 
-Merge once CI is green. **The merge deploys to production.** `main` is always deployable
+No version tag is created; the deployed image is identified by its commit SHA.
+Merge once CI is green. Nothing enforces this technically (no branch protection or
+environment approval on `main`), so never merge a red or still-running release PR. **The merge deploys to production.** `main` is always deployable
 and only ever advances via this release PR - never a direct commit.
 
 ---
@@ -212,7 +216,7 @@ the private [`docs/deployment.md`](./deployment.md) - not duplicated here.
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Merged into `main` but no deploy | Check the run of `pipeline.yml` on `main`: a red gate (`backend`, `frontend`, `e2e`, `build`) stops the deploy job.                                               |
 | Deploy job fails right away      | Repository secrets `DEPLOY_SSH_KEY` or `DEPLOY_KNOWN_HOSTS` missing, or the variables of environment `production` are not set (Settings → Secrets and variables). |
-| `make seed` wiped admin edits    | `load_cv_seed --flush` is destructive — only run on a fresh/dev DB, never after curating content via the admin UI.                                                |
+| `make seed` wiped admin edits    | `load_cv_seed --flush` is destructive - only run on a fresh/dev DB, never after curating content via the admin UI.                                                |
 | Coverage gate fails              | Backend `pytest` requires 100%; add tests for new lines.                                                                                                          |
 
 > **Security reminders.** Never commit `.env` or any secret. Never push directly to

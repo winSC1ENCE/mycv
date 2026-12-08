@@ -1,0 +1,55 @@
+{
+  "radioplayer": {
+    "dialog": {
+      "cv": "Radiosendung: Lebenslauf",
+      "time": "Radiosendung: Zeitreise Podcast"
+    },
+    "region": {
+      "cv": "Inhalt der Station",
+      "time": "Inhalt der Folge"
+    },
+    "back": "Zurück zum Radio",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "prev": {
+      "cv": "Vorherige Station",
+      "time": "Früher"
+    },
+    "next": {
+      "cv": "Nächste Station",
+      "time": "Später"
+    },
+    "auto": "AUTO",
+    "manual": "MANUELL",
+    "sound": {
+      "on": "Ton: an. Zum Ausschalten aktivieren",
+      "off": "Ton: aus. Zum Einschalten aktivieren"
+    },
+    "rest": "Noch {time} bis zum Ende",
+    "end": {
+      "title": {
+        "cv": "Ende der Sendung",
+        "time": "Ende des Podcasts"
+      },
+      "thanks": "Danke fürs Zuhören.",
+      "again": "Nochmal"
+    },
+    "view": {
+      "years": "Jahre Berufserfahrung seit",
+      "stations": "Stationen",
+      "now": "Jetzt",
+      "since": "seit",
+      "level": {
+        "5": "Experte",
+        "4": "Solide Praxis",
+        "3": "Erste Praxis"
+      },
+      "scale": "Selbsteinschätzung: 5 = Experte, 4 = solide Praxis, 3 = erste Praxis",
+      "contact": {
+        "lead": "Offen für Gespräche zu Data Platform, Data Engineering und klinischen Datenrollen.",
+        "mail": "E-Mail",
+        "none": "Platzhalter: Kontaktangaben folgen"
+      }
+    }
+  }
+}

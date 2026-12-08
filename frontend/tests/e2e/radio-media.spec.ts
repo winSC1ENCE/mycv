@@ -1,206 +1,154 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { expectA11yClean } from "./helpers/a11y";
+import { POC_KEY, pocCvBody } from "./helpers/poc-data";
+import { preparePage, type Scenario } from "./helpers/radio-steps";
+import { TID } from "../../src/radio/testids";
 
-// Radio media, end screen and flip clock keys on /. The seed may have no media,
-// so GET /api/cv/ is mocked with the radio fixture plus media on chapter 1.
+// Chapter media in the real radio (time travel stage, two fixed tiles): cover, document,
+// failing image with one silent reload, no signed URL in storage, axe in both themes.
+// `GET /api/cv/` is mocked (no backend, no media in the seed).
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
 
-interface FixtureChapter {
+interface Media {
   id: number;
-  media: unknown[];
-  [key: string]: unknown;
-}
-const fixture = JSON.parse(
-  readFileSync(join(process.cwd(), "src/radio/fixtures/chapters.json"), "utf8"),
-) as { person: Record<string, unknown>; chapters: FixtureChapter[] };
-
-function media(id: number, role: string, kind: string, url: string | null, alt: string) {
-  return { id, role, kind, url, alt_text: alt };
+  role: string;
+  kind: string;
+  url: string | null;
+  alt_text: string;
 }
 
-/** Mock the CV endpoint; returns a counter of calls. `broken` makes images fail. */
-async function mockCv(page: Page, opts: { broken?: boolean } = {}): Promise<{ calls: number }> {
+const scenario = (theme: "light" | "dark", withKey: boolean): Scenario => ({
+  name: `media ${theme}`,
+  width: 1280,
+  height: 800,
+  theme,
+  lang: "de",
+  withKey,
+  reducedMotion: false,
+});
+
+/** Mock the CV endpoint with `media` on chapter 1; returns the call counter. */
+async function mockMedia(
+  page: Page,
+  media: (withKey: boolean) => Media[],
+): Promise<{ calls: number }> {
   const state = { calls: 0 };
-  const dir = opts.broken ? "/mock-broken" : "/mock-media";
-  const chapters = fixture.chapters.map((c) =>
-    c.id === 1
-      ? {
-          ...c,
-          media: [
-            media(901, "cover", "image", `${dir}/cover.png`, "Cover image"),
-            media(902, "gallery", "image", `${dir}/g1.png`, "Gallery one"),
-            media(903, "gallery", "image", `${dir}/g2.png`, "Gallery two"),
-            media(904, "attachment", "document", `/mock-media/cert.pdf`, "Certificate"),
-            media(905, "gallery", "image", null, "Key only"),
-          ],
-        }
-      : c,
-  );
   await page.route(/\/api\/cv\/(\?.*)?$/, async (route) => {
     state.calls += 1;
-    await route.fulfill({
-      json: {
-        ...fixture.person,
-        email: "mail@example.org",
-        social_links: [],
-        access_granted: false,
-        chapters,
-      },
-    });
+    const withKey = new URL(route.request().url()).searchParams.get("key") === POC_KEY;
+    const body = pocCvBody(withKey) as { chapters: { id: number; media: Media[] }[] };
+    const first = body.chapters.find((c) => c.id === 1);
+    if (first !== undefined) first.media = media(withKey);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
-  await page.route("**/mock-media/*.png", (route) =>
+  await page.route("**/media-e2e/ok/*", (route) =>
     route.fulfill({ body: PNG, contentType: "image/png" }),
   );
-  await page.route("**/mock-broken/*.png", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route("**/media-e2e/broken/*", (route) => route.fulfill({ status: 404, body: "" }));
   return state;
 }
 
-async function openTimeline(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.getByTestId("radio-hero-timeline").click();
-  await expect(page.getByTestId("radio-timeline")).toBeVisible();
+/** Prepare the page, then replace the CV mock with one that carries media, and reload. */
+async function load(
+  page: Page,
+  s: Scenario,
+  media: (withKey: boolean) => Media[],
+): Promise<{ calls: number }> {
+  await preparePage(page, s);
+  const state = await mockMedia(page, media);
+  await page.reload();
+  return state;
 }
 
-async function selectFirst(page: Page): Promise<void> {
-  // Chapter 1 is the first work chapter in the fixture; select it by id.
-  await page.locator('.radio-axis__station[data-station-id="1"]').click();
-  await expect(page.locator("#radio-timeline-detail-h")).toBeVisible();
+async function openTime(page: Page): Promise<void> {
+  await expect(page.getByTestId(TID.heroTimeline)).not.toHaveAttribute("aria-disabled", "true");
+  await page.getByTestId(TID.heroTimeline).click();
+  await expect(page.locator(".pl.open")).toBeVisible();
+  await page.waitForTimeout(700);
 }
 
-async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
-  const root = page.getByTestId("radio-root");
-  if ((await root.getAttribute("data-radio-theme")) !== theme) {
-    await page.getByTestId("radio-theme").click();
-  }
-  await expect(root).toHaveAttribute("data-radio-theme", theme);
-}
-
-for (const viewport of [
-  { name: "desktop", width: 1280, height: 800 },
-  { name: "mobile", width: 390, height: 844 },
-]) {
-  test.describe(`radio media (${viewport.name})`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height } });
-
-    test("renders cover, gallery, attachment and one locked line", async ({ page }) => {
-      await mockCv(page);
-      await openTimeline(page);
-      await selectFirst(page);
-      const cover = page.locator('[data-testid="radio-media-cover"] img');
-      await cover.scrollIntoViewIfNeeded();
-      await expect(cover).toHaveAttribute("alt", "Cover image");
-      await expect.poll(() => cover.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
-      await expect(page.locator('[data-testid="radio-media-gallery"] img')).toHaveCount(2);
-      await expect(
-        page.locator('[data-testid="radio-media-attachments"] a[href="/mock-media/cert.pdf"]'),
-      ).toBeVisible();
-      await expect(page.getByTestId("radio-media-locked")).toHaveCount(1);
-      // fixed aspect ratio: the cover box has its size before/after the image loads
-      const box = await page.locator('[data-testid="radio-media-cover"]').boundingBox();
-      expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
-      ).toBe(false);
-    });
-
-    test("a failing image reloads the chapters once, then shows a placeholder", async ({
-      page,
-    }) => {
-      const state = await mockCv(page, { broken: true });
-      await openTimeline(page);
-      // other parts of the app may fetch the CV too: count relative to here
-      const before = state.calls;
-      await selectFirst(page);
-      await expect(page.getByTestId("radio-media-missing")).toHaveCount(3);
-      await expect(page.getByTestId("radio-media-cover")).toContainText("Image not available.");
-      // exactly one reload for three failing images
-      await page.waitForTimeout(300);
-      expect(state.calls - before).toBe(1);
-      // the panel still works
-      await expect(page.locator("#radio-timeline-detail-h")).toBeVisible();
-      expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(
-        "mock-broken",
-      );
-    });
-
-    test("end screen: contact, privacy, language hint, restart", async ({ page }) => {
-      await mockCv(page);
-      await openTimeline(page);
-      const end = page.getByTestId("radio-end");
-      await expect(end.getByRole("heading", { name: "End of the show" })).toBeVisible();
-      await expect(page.getByTestId("radio-end-mail")).toHaveAttribute(
-        "href",
-        "mailto:mail@example.org",
-      );
-      await expect(page.getByTestId("radio-end-privacy")).toBeVisible();
-      await expect(page.getByTestId("radio-end-language")).toBeVisible();
-      await page.locator(".radio-axis__station").last().click();
-      await page.getByTestId("radio-end-restart").click();
-      await expect(page.locator(".radio-axis__station").first()).toBeFocused();
-      await expect(page.locator(".radio-axis__station").first()).toHaveAttribute(
-        "aria-current",
-        "true",
-      );
-      await page.getByTestId("radio-lang").click();
-      await expect(end.getByRole("heading", { name: "Ende der Sendung" })).toBeVisible();
-    });
-
-    test("flip clock keys: arrows step, page keys skip 5", async ({ page }) => {
-      await mockCv(page);
-      await openTimeline(page);
-      const stations = page.locator(".radio-axis__station");
-      await page.getByTestId("radio-flip-clock").focus();
-      await page.keyboard.press("ArrowDown");
-      await expect(stations.nth(0)).toHaveAttribute("aria-current", "true");
-      await page.keyboard.press("PageDown");
-      await expect(stations.nth(5)).toHaveAttribute("aria-current", "true");
-      await page.keyboard.press("ArrowUp");
-      await expect(stations.nth(4)).toHaveAttribute("aria-current", "true");
-      await expect(page.getByTestId("radio-flip-clock")).toBeFocused();
-      await expect(page.getByTestId("radio-timeline-live")).toContainText(/Selected:/);
-    });
-
-    test("holding the older button warps over several stations", async ({ page }) => {
-      await mockCv(page);
-      await openTimeline(page);
-      const next = page.getByTestId("radio-flip-next");
-      await next.hover();
-      await page.mouse.down();
-      await page.waitForTimeout(1200);
-      await page.mouse.up();
-      const index = await page
-        .locator(".radio-axis__station")
-        .evaluateAll((els) => els.findIndex((el) => el.getAttribute("aria-current") === "true"));
-      expect(index).toBeGreaterThan(3);
-      await expect(page.getByTestId("radio-timeline-live")).toContainText(/Selected:/);
-    });
-
-    for (const theme of ["light", "dark"] as const) {
-      test(`has no serious accessibility violations (${theme})`, async ({ page }) => {
-        await mockCv(page);
-        await openTimeline(page);
-        await setTheme(page, theme);
-        await selectFirst(page);
-        await page.locator('[data-testid="radio-media-cover"] img').scrollIntoViewIfNeeded();
-        await expectA11yClean(page);
-      });
-    }
+test.describe("radio media", () => {
+  test("cover and document tiles with key", async ({ page }) => {
+    await load(page, scenario("light", true), (withKey) => [
+      { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
+      {
+        id: 2,
+        role: "attachment",
+        kind: "document",
+        url: withKey ? "/media-e2e/ok/doc.pdf" : null,
+        alt_text: "Zeugnis",
+      },
+    ]);
+    await openTime(page);
+    const cover = page.getByTestId("radio-media-img-1");
+    await expect(cover).toHaveAttribute("alt", "Cover");
+    await expect.poll(() => cover.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+    await expect(page.getByTestId("radio-media-link-2")).toHaveAttribute(
+      "href",
+      "/media-e2e/ok/doc.pdf",
+    );
+    await expect(page.getByTestId("radio-media-link-2")).toHaveAttribute("rel", /noopener/);
+    // two tiles of fixed ratio exist in every state
+    expect(await page.locator(".pl .media .md").count()).toBe(2);
+    const stored = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+    );
+    expect(stored).not.toContain("media-e2e");
   });
-}
 
-test("reduced motion: holding a button does not warp", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await mockCv(page);
-  await openTimeline(page);
-  await page.getByTestId("radio-flip-next").hover();
-  await page.mouse.down();
-  await page.waitForTimeout(1000);
-  await page.mouse.up();
-  await expect(page.locator(".radio-axis__station").nth(0)).toHaveAttribute("aria-current", "true");
-  await expect(page.locator('.radio-axis__station[aria-current="true"]')).toHaveCount(1);
+  test("without key only the cover is shown", async ({ page }) => {
+    await load(page, scenario("light", false), (withKey) => [
+      { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
+      {
+        id: 2,
+        role: "gallery",
+        kind: "image",
+        url: withKey ? "/media-e2e/ok/g.png" : null,
+        alt_text: "G",
+      },
+    ]);
+    await openTime(page);
+    await expect(page.getByTestId("radio-media-img-1")).toBeVisible();
+    await expect(page.getByTestId("radio-media-img-2")).toHaveCount(0);
+    await expect(page.locator(".pl .media .md")).toHaveCount(2);
+  });
+
+  test("a failing image reloads the chapters once and keeps the frame", async ({ page }) => {
+    const state = await load(page, scenario("light", true), () => [
+      { id: 1, role: "cover", kind: "image", url: "/media-e2e/broken/c.png", alt_text: "x" },
+      { id: 2, role: "gallery", kind: "image", url: "/media-e2e/broken/g.png", alt_text: "y" },
+    ]);
+    await expect(page.getByTestId(TID.heroTimeline)).not.toHaveAttribute("aria-disabled", "true");
+    const before = state.calls;
+    await openTime(page);
+    await expect(page.getByTestId("radio-media-missing").first()).toBeVisible();
+    const box = await page.locator(".pl .media").boundingBox();
+    await page.waitForTimeout(500);
+    // one reload for any number of failing images, the frame does not move
+    expect(state.calls - before).toBe(1);
+    expect(await page.locator(".pl .media").boundingBox()).toEqual(box);
+    await expect(page.getByTestId(TID.player)).toBeVisible();
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    expect(stored).not.toContain("media-e2e");
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`has no serious accessibility violations (${theme})`, async ({ page }) => {
+      await load(page, scenario(theme, true), () => [
+        { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
+        {
+          id: 2,
+          role: "attachment",
+          kind: "document",
+          url: "/media-e2e/ok/d.pdf",
+          alt_text: "Doc",
+        },
+      ]);
+      await openTime(page);
+      await expectA11yClean(page);
+    });
+  }
 });

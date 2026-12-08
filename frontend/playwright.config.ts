@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const BACKEND_PORT = 8001; // dedicated port for e2e to avoid clashing with `manage.py runserver`
 const FRONTEND_PORT = 3001;
+const LAYOUT_SPECS = /radio-(layout-stability|poc-visual)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -10,6 +11,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // Echte Tests brauchen unter 2 s; ein Haenger soll schnell scheitern statt 30 s zu warten.
   timeout: 15_000,
+  // POC baselines live next to the spec data: toHaveScreenshot("<name>.png") -> tests/e2e/__poc__/<name>.png
+  snapshotPathTemplate: "{testDir}/__poc__/{arg}{ext}",
   globalSetup: "./tests/e2e/helpers/global-setup.ts",
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
@@ -17,7 +20,27 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: LAYOUT_SPECS,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Headless Chromium hides scrollbars by default; the layout specs must see
+      // real (classic) scrollbars to detect a width jump. Kept separate so the
+      // existing specs (and their CLS budget) behave as before.
+      name: "chromium-scrollbars",
+      testMatch: LAYOUT_SPECS,
+      // The layout specs mock the CV API and do not touch the shared DB, so their tests may
+      // spread over several workers (CI runs this project in its own job with --workers).
+      fullyParallel: true,
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },
+      },
+    },
+  ],
   webServer: [
     {
       // Django backend on a dedicated sqlite + port

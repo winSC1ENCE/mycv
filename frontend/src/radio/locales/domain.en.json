@@ -1,0 +1,68 @@
+{
+  "radiodomain": {
+    "stations": {
+      "role": "Role",
+      "stack": "Stack",
+      "exp": "Experience",
+      "edu": "Education",
+      "lang": "Languages",
+      "contact": "Contact"
+    },
+    "lane": {
+      "work": "Work",
+      "education": "Education",
+      "hobby": "Hobby"
+    },
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "unit": {
+      "year": "{n} yr | {n} yrs",
+      "month": "{n} month | {n} months"
+    },
+    "present": "present",
+    "since": "since",
+    "until": "until",
+    "placeholder": "placeholder",
+    "empty": "No data",
+    "approxMin": "approx. {n} min",
+    "episodes": "{n} episode | {n} episodes",
+    "stationCount": "{n} station | {n} stations",
+    "list": {
+      "and": " and ",
+      "sep": ", ",
+      "dots": " · "
+    },
+    "line": {
+      "role": "The role: {role}, {org}.",
+      "roleOnly": "The role: {role}.",
+      "stack": "The toolbox: {list}.",
+      "exp": "The experience: currently {role}, {org}, since {since}.",
+      "expOnly": "The experience: currently {role}, since {since}.",
+      "edu": "The education: among others {title}, {org}, {when}.",
+      "eduOnly": "The education: among others {title}, {when}.",
+      "lang": "The languages: {list}.",
+      "contact": "The contact: by e-mail or via the links.",
+      "contactNone": "The contact: placeholder, links to follow.",
+      "workAt": "{role} at {org}",
+      "whenSince": "since {from}",
+      "whenFromTo": "from {from} to {to}",
+      "whenSameYear": "from {from} to {to} {year}",
+      "whenUntil": "until {to}"
+    },
+    "speak": {
+      "and": " and "
+    }
+  }
+}

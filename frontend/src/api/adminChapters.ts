@@ -1,4 +1,4 @@
-import { http } from "./client";
+import { http } from "./http";
 import type { Page } from "./types";
 
 export type ChapterKind = "work" | "education" | "hobby" | "milestone" | "project";

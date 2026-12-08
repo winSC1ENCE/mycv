@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Call = (url: string, ...rest: unknown[]) => Promise<{ data: Blob }>;
 const { get, post } = vi.hoisted(() => ({ get: vi.fn<Call>(), post: vi.fn<Call>() }));
 
-vi.mock("@/api/client", () => ({ http: { get, post } }));
+vi.mock("@/api/http", () => ({ http: { get, post } }));
 
 import { PDF_TIMEOUT_MS, cvApi, readmeApi } from "@/api/admin";
 

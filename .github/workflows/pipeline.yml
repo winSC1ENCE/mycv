@@ -33,9 +33,23 @@ jobs:
 
   # Projektspezifisch: der E2E-Test startet das Django-Backend per uv (siehe frontend/playwright.config.ts).
   # Laeuft parallel zu den Lint-/Test-Jobs; deploy wartet auf alle.
+  # Zwei parallele Teile: "app" (Projekt chromium, gemeinsame DB, 1 Worker) und "layout"
+  # (Projekt chromium-scrollbars, gemockte API, mehrere Worker). Die Layout-Specs brauchen
+  # seriell etwa 7 min und verdoppelten sonst die Laufzeit des Jobs.
   e2e:
+    name: e2e (${{ matrix.suite }})
     # Playwright 1.60 unterstuetzt Ubuntu 26.04 (ubuntu-latest) noch nicht.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: app
+            args: --project chromium
+            perf: true
+          - suite: layout
+            args: --project chromium-scrollbars --workers 3
+            perf: false
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,16 +78,17 @@ jobs:
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
-          npm run test:e2e
+          npm run test:e2e -- ${{ matrix.args }}
       # --if-present: laeuft nur, wenn das Script test:perf auf dem Branch existiert (PR #96).
       - name: Playwright Performance
+        if: matrix.perf
         working-directory: frontend
         run: npm run --if-present test:perf
       - name: Playwright-Report bei Fehler
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.suite }}
           path: frontend/playwright-report/
           retention-days: 7
 

@@ -32,6 +32,9 @@ export default defineConfig({
       // existing specs (and their CLS budget) behave as before.
       name: "chromium-scrollbars",
       testMatch: LAYOUT_SPECS,
+      // The layout specs mock the CV API and do not touch the shared DB, so their tests may
+      // spread over several workers (CI runs this project in its own job with --workers).
+      fullyParallel: true,
       use: {
         ...devices["Desktop Chrome"],
         launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },

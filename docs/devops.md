@@ -136,7 +136,9 @@ gh pr create --base develop --fill        # or open the PR in the GitHub UI
 
 - **Backend** - `ruff`, `black --check`, `mypy`, `bandit`, `pytest` (100% coverage), Python 3.14.
 - **Frontend** - `eslint`, `prettier --check` (`npm run format:check`), `vue-tsc` typecheck, `vitest`, `vite build`, Node 20.
-- **Playwright E2E + a11y** (gated on backend + frontend passing).
+- **Playwright E2E + a11y** - runs in parallel to the other gates, split into two jobs:
+  `e2e (app)` (project `chromium`, shared DB, 1 worker, plus the performance suite) and
+  `e2e (layout)` (project `chromium-scrollbars`, mocked API, 3 workers).
 - **Build** - both images are built, but only pushed on `main`. The deploy job never runs on a PR.
 
 Merge after review, then delete the branch.

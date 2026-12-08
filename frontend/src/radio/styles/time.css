@@ -322,6 +322,10 @@
   text-decoration: none;
   min-width: 0;
 }
+/* Tile without media: space reserved, nothing visible. */
+.pl .md.empty {
+  visibility: hidden;
+}
 .pl .md svg {
   width: 26px;
   height: 26px;

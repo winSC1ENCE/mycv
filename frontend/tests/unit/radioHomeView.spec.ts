@@ -32,7 +32,8 @@ function cv(granted: boolean): Record<string, unknown> {
     title_de: poc.person.title_de,
     tagline: poc.person.tagline,
     tagline_de: poc.person.tagline_de,
-    email: poc.person.email,
+    email: "***@***.***",
+    public_email: poc.person.email,
     social_links: [],
     access_granted: granted,
     chapters: poc.chapters.filter((c) => granted || c.visibility === "public"),
@@ -104,7 +105,7 @@ describe("home view", () => {
   it("renders the POC home: brand, radio, heroes, presets with test ids", async () => {
     const { wrapper } = mountView();
     await flushPromises();
-    expect(wrapper.get("h1").text()).toBe("Radio bynico.ch");
+    expect(wrapper.get("h1").text()).toBe("CV Radio bynico.ch");
     expect(wrapper.findAll("main")).toHaveLength(0);
     expect(tid(wrapper, TID.root).attributes("data-radio-theme")).toMatch(/light|dark/);
     expect(wrapper.get(".freq").text()).toContain("87.5");
@@ -115,7 +116,7 @@ describe("home view", () => {
     expect(tid(wrapper, TID.start).text()).toContain("Start the show");
     expect(tid(wrapper, TID.start).text()).toContain("approx. 1 min");
     expect(tid(wrapper, TID.start).text()).toContain("6 stations");
-    expect(tid(wrapper, TID.heroTimeline).text()).toContain("Zeitreise Podcast");
+    expect(tid(wrapper, TID.heroTimeline).text()).toContain("Time Travel Podcast");
     expect(tid(wrapper, TID.heroTimeline).text()).toContain("15 episodes");
     expect(tid(wrapper, TID.heroTimeline).text()).toContain("1984");
     expect(tid(wrapper, TID.heroTimeline).find("svg.arr").exists()).toBe(true);
@@ -129,6 +130,9 @@ describe("home view", () => {
     for (const id of [TID.lang, TID.theme, TID.sound, TID.keyOpen, TID.footer]) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(true);
     }
+    // The key button lives in the header tools group, not in the presets label row.
+    expect(wrapper.find(`.tools [data-testid="${TID.keyOpen}"]`).exists()).toBe(true);
+    expect(wrapper.find(`.lbl [data-testid="${TID.keyOpen}"]`).exists()).toBe(false);
     expect(wrapper.html()).not.toContain("v-html");
     wrapper.unmount();
   });
@@ -299,11 +303,11 @@ describe("home view", () => {
     wrapper.unmount();
   });
 
-  it("has the mandatory links: privacy, classic, mail", async () => {
+  it("footer has privacy and mail links, no classic link", async () => {
     const { wrapper } = mountView();
     await flushPromises();
     expect(tid(wrapper, TID.footerPrivacy).attributes("href")).toBe("/datenschutz");
-    expect(tid(wrapper, TID.footerClassic).attributes("href")).toBe("/classic");
+    expect(wrapper.find(`[data-testid="${TID.footerClassic}"]`).exists()).toBe(false);
     expect(tid(wrapper, TID.footerMail).attributes("href")).toBe(`mailto:${poc.person.email}`);
     wrapper.unmount();
   });

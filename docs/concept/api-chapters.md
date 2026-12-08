@@ -34,10 +34,13 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 | `visibility` | `"public"`, `"key"` | im API nie `private` |
 | `technologies` | `[{"slug": string, "name": string}]` | |
 | `media` | `[{"id": int, "role": "cover"/"attachment"/"gallery", "kind": "image"/"document"/"video", "url": string oder null, "alt_text": string}]` | |
+| `certificates` | `[{"id": int, "name": string, "name_de": string, "issuer": string, "issue_date": "YYYY-MM-DD", "url": string oder null}]` | veroeffentlichte Zertifikate des Kapitels (Additiv). Sichtbarkeit wie das Kapitel; `url` ist die Zertifikatsdatei mit signierter URL wie bei `ChapterMedia` (Stufe `key`, im privaten Kapitel `private`): ohne Zugangsschluessel oder ohne Datei null |
 | `url`, `repo_url` | string | nur Projekte, sonst leer |
 | `order` | int | |
 
-`Person` liefert zusaetzlich `tagline` und `tagline_de` (bereits vorhanden).
+`start` wird wie `end` nach Genauigkeit normalisiert: bei `year` gespeichert als 1.1., bei `month` als 1. des Monats.
+
+`Person` liefert zusaetzlich `public_email` (Kontaktadresse, immer unmaskiert, auch ohne Schluessel, leer = nicht anzeigen; `email` bleibt ohne Schluessel maskiert) sowie `tagline` und `tagline_de` (bereits vorhanden).
 
 ## Beispiel
 

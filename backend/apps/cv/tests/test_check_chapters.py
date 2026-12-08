@@ -61,7 +61,7 @@ def test_not_adopted_reports_deviation() -> None:
     assert code == 1
     assert "DEVIATION" in out
     assert _failed("work: chapters") and _failed("work: legacy_id missing")
-    assert _failed("certificates linked")
+    assert _failed("certificates with legacy link")
 
 
 def test_orphaned_legacy_id() -> None:
@@ -131,3 +131,22 @@ def test_read_only_without_adopt() -> None:
     _legacy_set()
     _run()
     assert models.Chapter.objects.count() == 0
+
+
+def test_linked_certificate_is_fine() -> None:
+    person = _legacy_set()
+    chapters.adopt_legacy(apps, extras={})
+    chapter = models.Chapter.objects.filter(person=person).first()
+    factories.CertificateFactory(person=person, chapter=chapter)
+    assert not _failed("certificates")
+
+
+def test_certificate_of_foreign_chapter_deviates() -> None:
+    person = _legacy_set()
+    chapters.adopt_legacy(apps, extras={})
+    other = factories.PersonFactory()
+    foreign = models.Chapter.objects.create(
+        person=other, kind="hobby", title="h", start=None, start_precision="year"
+    )
+    factories.CertificateFactory(person=person, chapter=foreign)
+    assert _failed("another person")

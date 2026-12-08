@@ -92,6 +92,28 @@ describe("media tiles", () => {
     expect(pickTiles(media, false)).toEqual({ first: media[0], second: null });
   });
 
+  it("uses a certificate as tile 2 when there is no document", () => {
+    const media = [item(1, "cover", "image"), item(2, "gallery", "image")];
+    const cert = {
+      id: 7,
+      name: "Certificate",
+      name_de: "Zertifikat",
+      issuer: "Issuer",
+      issue_date: "2024-01-01",
+      url: "/media/c.pdf?sig=x",
+    };
+    const doc = { id: -7, role: "attachment", kind: "document", url: cert.url };
+    expect(pickTiles(media, true, [cert], "de").second).toEqual({ ...doc, alt_text: "Zertifikat" });
+    expect(pickTiles(media, true, [cert], "en").second).toEqual({
+      ...doc,
+      alt_text: "Certificate",
+    });
+    expect(pickTiles(media, true, [{ ...cert, url: null }]).second).toEqual(media[1]);
+    expect(pickTiles(media, false, [cert]).second).toBeNull();
+    const withDoc = [...media, item(3, "attachment", "document")];
+    expect(pickTiles(withDoc, true, [cert]).second).toEqual(withDoc[2]);
+  });
+
   it("drops items without a safe URL", () => {
     const media = [
       item(1, "cover", "image", null),

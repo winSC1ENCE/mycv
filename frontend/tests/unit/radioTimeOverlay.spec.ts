@@ -222,7 +222,7 @@ describe("time travel: parts in the fixed zones", () => {
     const { player } = await setup(true, "en");
     player.begin("time", 0, false);
     await nextTick();
-    expect(q(".fl .cap").textContent).toMatch(/^Time travel podcast · Episode 1\//);
+    expect(q(".fl .cap").textContent).toMatch(/^Time Travel Podcast · Episode 1\//);
     expect(qa(".ln").map((b) => b.textContent)).toEqual(["Work", "Education", "Hobby"]);
     expect(q(".stage .chip").textContent).toBe("Education");
   });
@@ -444,7 +444,7 @@ describe("time travel: stage and media tiles", () => {
     expect(qa(".stage ul.bl li").map((l) => l.textContent)).toEqual(["eins", "zwei"]);
   });
 
-  it("always two tiles; placeholders by lane; images only when safe", async () => {
+  it("always two tiles; empty ones invisible; images only when safe", async () => {
     const { player } = await setup(true, "de", (c) => {
       const first = c[0];
       if (first === undefined) return;
@@ -469,13 +469,16 @@ describe("time travel: stage and media tiles", () => {
     expect(qa(".stage .md")).toHaveLength(2);
     player.dispatch({ type: "SHOW", index: 1, instant: true, quiet: true });
     await nextTick();
-    expect(qa(".stage .md").map((t) => t.textContent?.trim())).toEqual(["Foto 1", "Foto 2"]);
+    expect(qa(".stage .md").map((t) => t.textContent?.trim())).toEqual(["", ""]);
     player.dispatch({ type: "SHOW", index: 2, instant: true, quiet: true });
     await nextTick();
-    expect(qa(".stage .md").map((t) => t.textContent?.trim())).toEqual([
-      "Foto 1",
-      "Zeugnis / DiplomPDF",
-    ]);
+    expect(qa(".stage .md").map((t) => t.textContent?.trim())).toEqual(["", ""]);
+    // Tiles without media are invisible reserved frames: hidden from assistive tech, no icon.
+    for (const tile of qa(".stage .md.empty")) {
+      expect(tile.getAttribute("aria-hidden")).toBe("true");
+      expect(tile.querySelector("svg")).toBeNull();
+    }
+    expect(qa(".stage .md.empty")).toHaveLength(2);
   });
 
   it("without key only the cover is shown; no URL leaves the DOM", async () => {

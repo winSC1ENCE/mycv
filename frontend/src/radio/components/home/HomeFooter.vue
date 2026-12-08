@@ -12,9 +12,6 @@ defineProps<{
     <router-link :to="{ name: 'privacy' }" :data-testid="TID.footerPrivacy">
       {{ $t("radiohome.footer.privacy") }}
     </router-link>
-    <router-link :to="{ name: 'classic' }" :data-testid="TID.footerClassic">
-      {{ $t("radiohome.footer.classic") }}
-    </router-link>
     <a v-if="email" :href="`mailto:${email}`" :data-testid="TID.footerMail">
       {{ $t("radiohome.footer.mail") }}
     </a>

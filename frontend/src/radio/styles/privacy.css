@@ -1,0 +1,90 @@
+/* Radio privacy page. The radio-root frame is fixed and never scrolls the document; the text
+   scrolls inside .pv-scroll with a stable gutter, so the layout never jumps (no document
+   scrollbar, same width with and without overflow). Tokens come from tokens.css. */
+.radio-root .pv-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.radio-root .pv-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 18px 40px;
+}
+.radio-root .pv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.radio-root .pv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 10px;
+}
+.radio-root .pv-brand:hover .pv-brand__text {
+  text-decoration: underline;
+}
+.radio-root .pv-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.radio-root .pv-back svg {
+  width: 20px;
+  height: 20px;
+}
+.radio-root .pv-brand__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.radio-root .pv-main {
+  margin-top: 20px;
+  color: var(--ink);
+  padding: 24px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.radio-root .pv-title {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.radio-root .pv-draft {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-style: italic;
+}
+.radio-root .pv-sec {
+  margin-top: 22px;
+}
+.radio-root .pv-sec h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  color: var(--accent-text);
+}
+.radio-root .pv-sec p {
+  margin: 0;
+  color: var(--ink);
+  max-width: 70ch;
+  line-height: 1.55;
+}

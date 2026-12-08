@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { pageScrollState } from "./helpers/geometry";
 import { VIEWPORTS, preparePage, type Scenario } from "./helpers/radio-steps";
 import { TID, laneId, presetId } from "../../src/radio/testids";
+import { WARP_HOLD_MS, WARP_STEP_MS } from "../../src/radio/core/warp";
 
 // Layout stability (plan sections 6 and 7): every UI step leaves the fixed boxes at the same
 // place (0 px, unrounded getBoundingClientRect), the page never scrolls and the scrollbar
@@ -20,7 +21,12 @@ const PLAYER_BOXES = [
   ".pl .pctl",
 ];
 const TIME_BOXES = [...PLAYER_BOXES, ".pl .tlbox"];
-const SETTLE_MS = 750; // slide .36 s, hand-over .23 s, flip 380 ms
+// The page counts as settled when no finite animation or transition runs and the probe
+// (boxes, needle, player state) stays unchanged for QUIET_FRAMES animation frames in a row.
+// 18 frames are about 300 ms at 60 Hz: longer than the hand-over timer (.23 s), which starts
+// without a visible change; slower frames only make the window longer.
+const QUIET_FRAMES = 18;
+const NEEDLE = `${ROOT} .nd`;
 
 type Boxes = Record<string, number[] | null>;
 
@@ -43,6 +49,44 @@ async function frame(page: Page, selectors: string[]): Promise<Boxes> {
     }
     return out;
   }, selectors);
+}
+
+/**
+ * Waits until the page is settled (see QUIET_FRAMES): replaces fixed sleeps, so a step takes
+ * as long as its animations and not a worst-case constant.
+ */
+async function settle(page: Page, selectors: string[], token: number): Promise<void> {
+  await page.waitForFunction(
+    ({ sels, needle, frames, tok }) => {
+      const w = window as unknown as { __settle?: { tok: number; key: string; n: number } };
+      // Animations of at most one frame (16 ms) do not count: under reduced motion the
+      // progress fills get a new 1 ms width transition on every tick of the show.
+      const busy = document.getAnimations().some((a) => {
+        const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
+        return (a.pending || a.playState === "running") && Number.isFinite(end) && end > 16;
+      });
+      const pl = document.querySelector(".pl");
+      const parts: unknown[] = [
+        pl?.classList.contains("open") ?? null,
+        pl?.getAttribute("data-mode") ?? null,
+        document.querySelector<HTMLElement>(needle)?.style.transform ?? null,
+      ];
+      for (const s of sels) {
+        const r = document.querySelector(s)?.getBoundingClientRect();
+        parts.push(r ? [r.x, r.y, r.width, r.height] : null);
+      }
+      const key = JSON.stringify(parts);
+      const st = w.__settle;
+      if (busy || st === undefined || st.tok !== tok || st.key !== key) {
+        w.__settle = { tok, key, n: 0 };
+        return false;
+      }
+      st.n += 1;
+      return st.n >= frames;
+    },
+    { sels: selectors, needle: NEEDLE, frames: QUIET_FRAMES, tok: token },
+    { polling: "raf" },
+  );
 }
 
 /** Left edge and width of the first content column in the body (`.cx`), null when absent. */
@@ -113,10 +157,12 @@ for (const { scenario } of runs()) {
     test.use({ viewport: { width: scenario.width, height: scenario.height } });
 
     test("fixed boxes stay put over all steps", async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(90_000);
       await preparePage(page, scenario);
       await expect(page.getByTestId(TID.start)).not.toHaveAttribute("aria-disabled", "true");
-      await page.waitForTimeout(400);
+      const probe = [...HOME_BOXES, ...TIME_BOXES];
+      let token = 0;
+      await settle(page, probe, token);
 
       const home = await frame(page, HOME_BOXES);
       for (const [sel, box] of Object.entries(home)) expect(box, `${sel} exists`).not.toBeNull();
@@ -126,16 +172,9 @@ for (const { scenario } of runs()) {
 
       /** Check page scroll, then the boxes of the visible layer against their baseline. */
       async function check(name: string): Promise<void> {
-        await page.waitForTimeout(SETTLE_MS);
-        // Needle sweep (520 ms) and slide-in (.36 s) may still run: wait until two samples agree.
-        const probe = [...HOME_BOXES, ...TIME_BOXES];
-        let last = JSON.stringify(await frame(page, probe));
-        for (let i = 0; i < 20; i += 1) {
-          await page.waitForTimeout(100);
-          const now = JSON.stringify(await frame(page, probe));
-          if (now === last) break;
-          last = now;
-        }
+        // Needle sweep (520 ms), slide-in (.36 s) and hand-over (.23 s) end before measuring.
+        token += 1;
+        await settle(page, probe, token);
         const scroll = await pageScrollState(page);
         expect(scroll.docOverflow, `${name}: document scrolls`).toBe(0);
         expect(scroll.scrollbarWidth, `${name}: scrollbar width`).toBe(0);
@@ -199,7 +238,8 @@ for (const { scenario } of runs()) {
             if (box === null) throw new Error("no next button");
             await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
             await page.mouse.down();
-            await page.waitForTimeout(900);
+            // Hold past the warp threshold and a few warp steps (years), then release.
+            await page.waitForTimeout(WARP_HOLD_MS + 8 * WARP_STEP_MS);
             await page.mouse.up();
           },
         ],

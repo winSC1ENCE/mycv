@@ -87,6 +87,19 @@ def normalize_starts(apps: Any) -> int:
     return changed
 
 
+def clear_milestone_ends(apps: Any) -> int:
+    """Clear ``end`` of all milestones (data migration 0023): a milestone is a date.
+
+    Args:
+        apps: Model registry offering ``get_model``.
+
+    Returns:
+        Number of milestones whose ``end`` was set before.
+    """
+    stale = apps.get_model("cv", "Chapter").objects.filter(kind="milestone").exclude(end=None)
+    return int(stale.update(end=None, end_precision="month"))
+
+
 SLUG_MAX_LENGTH = 160
 
 

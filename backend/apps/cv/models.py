@@ -432,6 +432,7 @@ class Chapter(Orderable):
     (the old tables stay as fallback, see ``docs/erd.md``). ``start`` is only
     nullable for hobbies. ``end`` is stored as the last day of the period named
     by ``end_precision`` (year: 31 December, month: last day of the month).
+    A milestone is a date, not a range: ``save()`` forces ``end = None``.
     """
 
     class Kind(models.TextChoices):
@@ -510,11 +511,21 @@ class Chapter(Orderable):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.start = start_for_precision(self.start, self.start_precision)
-        self.end = end_for_precision(self.end, self.end_precision)
+        if self.kind == self.Kind.MILESTONE:
+            # A milestone is a date, not a range: no end, default end precision.
+            self.end = None
+            self.end_precision = self.Precision.MONTH
+        else:
+            self.end = end_for_precision(self.end, self.end_precision)
         if self.kind == self.Kind.PROJECT and not self.slug:
             taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)
             self.slug = unique_slug(self.title, set(taken.values_list("slug", flat=True)))
         super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        """Validate that a milestone has no end (Django admin forms call this)."""
+        if self.kind == self.Kind.MILESTONE and self.end is not None:
+            raise ValidationError({"end": "A milestone is a date and has no end."})
 
 
 class ChapterMedia(Orderable):

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from django.apps import apps as global_apps
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
@@ -429,3 +430,57 @@ def test_normalize_starts_data_migration_helper() -> None:
     ch.refresh_from_db()
     assert ch.start == dt.date(2020, 1, 1)
     assert chapters.normalize_starts(global_apps) == 0
+
+
+def test_milestone_save_forces_no_end() -> None:
+    person = factories.PersonFactory()
+    ms = models.Chapter.objects.create(
+        person=person,
+        kind="milestone",
+        title="Prize",
+        start=dt.date(1976, 11, 11),
+        start_precision="day",
+        end=dt.date(1980, 1, 31),
+        end_precision="year",
+    )
+    ms.refresh_from_db()
+    assert ms.end is None
+    assert ms.end_precision == "month"
+    assert ms.start == dt.date(1976, 11, 11)
+    work = models.Chapter.objects.create(
+        person=person, kind="work", title="Job", start=dt.date(2020, 1, 1), end=dt.date(2021, 2, 3)
+    )
+    assert work.end == dt.date(2021, 2, 28)
+
+
+def test_milestone_clean_rejects_an_end() -> None:
+    person = factories.PersonFactory()
+    ms = models.Chapter(
+        person=person,
+        kind="milestone",
+        title="x",
+        start=dt.date(2000, 1, 1),
+        end=dt.date(2001, 1, 1),
+    )
+    with pytest.raises(ValidationError) as exc:
+        ms.clean()
+    assert "end" in exc.value.message_dict
+    ms.end = None
+    ms.clean()
+
+
+def test_clear_milestone_ends_data_migration_helper() -> None:
+    person = factories.PersonFactory()
+    ms = models.Chapter.objects.create(
+        person=person, kind="milestone", title="x", start=dt.date(2000, 1, 1)
+    )
+    other = models.Chapter.objects.create(
+        person=person, kind="work", title="y", start=dt.date(2000, 1, 1), end=dt.date(2001, 12, 31)
+    )
+    models.Chapter.objects.filter(pk=ms.pk).update(end=dt.date(2005, 6, 30), end_precision="year")
+    assert chapters.clear_milestone_ends(global_apps) == 1
+    ms.refresh_from_db()
+    other.refresh_from_db()
+    assert (ms.end, ms.end_precision) == (None, "month")
+    assert other.end == dt.date(2001, 12, 31)
+    assert chapters.clear_milestone_ends(global_apps) == 0

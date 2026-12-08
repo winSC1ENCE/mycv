@@ -27,7 +27,7 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 | `location` | string | |
 | `start` | `"YYYY-MM-DD"` oder null | null nur bei Hobbys ohne bekannten Beginn |
 | `start_precision` | `"year"`, `"month"`, `"day"` | Anzeige: `1998`, `03/1998`, `04.03.1998` |
-| `end` | `"YYYY-MM-DD"` oder null | null = bis heute. Bei `year` gespeichert als 31.12., bei `month` als letzter Tag des Monats |
+| `end` | `"YYYY-MM-DD"` oder null | null = bis heute. Bei `kind=milestone` immer null (ein Meilenstein ist ein Datum, kein Bereich; `save()` erzwingt das, `end_precision` ist dann `month`). Bei `year` gespeichert als 31.12., bei `month` als letzter Tag des Monats |
 | `end_precision` | `"year"`, `"month"`, `"day"` | |
 | `summary`, `summary_de` | string | Kurztext (Markdown ohne Formatierung zulaessig) |
 | `details`, `details_de` | string | Langtext |

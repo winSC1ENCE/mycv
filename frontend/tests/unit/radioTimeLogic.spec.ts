@@ -37,6 +37,13 @@ describe("lane geometry", () => {
     expect(point.top).toBe("calc(2 * var(--rowh) + var(--rowh) / 2)");
   });
 
+  it("puts a milestone as a point on the fourth row with its own colour", () => {
+    const mile = markStyle({ lane: "milestone", point: true, geo });
+    expect(mile.width).toBeUndefined();
+    expect(mile.top).toBe("calc(3 * var(--rowh) + var(--rowh) / 2)");
+    expect(mile["--kc"]).toBe("var(--c-mile)");
+  });
+
   it("draws hobby points as rings unless the chapter needs a key", () => {
     const chapter = (visibility: "public" | "key"): never => ({ visibility }) as never;
     expect(isRing({ lane: "hobby", point: true, chapter: chapter("public") })).toBe(true);
@@ -46,7 +53,12 @@ describe("lane geometry", () => {
   });
 
   it("maps lanes onto the colour tokens of the POC", () => {
-    expect(LANE_TOKEN).toEqual({ work: "work", education: "school", hobby: "life" });
+    expect(LANE_TOKEN).toEqual({
+      work: "work",
+      education: "school",
+      hobby: "life",
+      milestone: "mile",
+    });
   });
 
   it("labels the decades from the axis", () => {
@@ -149,9 +161,16 @@ describe("time travel files", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none/);
   });
 
-  it("fixes the height of the lanes box (3 rows plus 22 px plus 4 px padding)", () => {
-    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 3 \+ 22px \+ 4px\)/);
-    expect(css).toMatch(/--rowh: 38px/);
+  it("keeps the lanes box height: 4 rows of 3/4 POC pitch plus 22 px plus 4 px padding", () => {
+    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 4 \+ 22px \+ 4px\)/);
+    // 4 * 24 = 3 * 32 (mobile) and 4 * 28.5 = 3 * 38 (desktop): the box stays 122 / 140 px.
+    expect(css).toMatch(/--rowh: 24px/);
+    expect(css).toMatch(/--rowh: 28\.5px/);
+  });
+
+  it("draws the bars as thin capsules, the active one thicker and opaque", () => {
+    expect(css).toMatch(/--bh: 5px/);
+    expect(css).toMatch(/\.pl \.bar\.cur \{[^}]*transform: scaleY\(1\.8\)[^}]*opacity: 1/);
   });
 
   it("has the same keys in German and English and only ASCII hyphens", () => {

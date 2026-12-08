@@ -91,6 +91,7 @@ class ChapterAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     search_fields = ("title", "title_de", "organisation")
     filter_horizontal = ("technologies",)
     inlines = (ChapterMediaInline,)
+    # A milestone is a date: Chapter.clean() rejects an end for it, save() clears it.
 
 
 @admin.register(models.ChapterMedia)

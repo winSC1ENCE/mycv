@@ -116,8 +116,13 @@ describe("time travel: parts in the fixed zones", () => {
     await nextTick();
     expect(flipText()).toBe("1984");
     expect(q(".fl .cap").textContent).toBe(`Zeitreise Podcast · Folge 1/${player.count}`);
-    expect(qa(".ln").map((b) => b.textContent)).toEqual(["Beruf", "Ausbildung", "Hobby"]);
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(3);
+    expect(qa(".ln").map((b) => b.textContent)).toEqual([
+      "Beruf",
+      "Ausbildung",
+      "Hobby",
+      "Meilensteine",
+    ]);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
     const slider = q('[role="slider"]');
     expect(slider.getAttribute("aria-valuemin")).toBe("1984");
     expect(slider.getAttribute("aria-valuemax")).toBe(String(player.model.axis.y1 - 1));
@@ -223,7 +228,12 @@ describe("time travel: parts in the fixed zones", () => {
     player.begin("time", 0, false);
     await nextTick();
     expect(q(".fl .cap").textContent).toMatch(/^Time Travel Podcast · Episode 1\//);
-    expect(qa(".ln").map((b) => b.textContent)).toEqual(["Work", "Education", "Hobby"]);
+    expect(qa(".ln").map((b) => b.textContent)).toEqual([
+      "Work",
+      "Education",
+      "Hobby",
+      "Milestones",
+    ]);
     expect(q(".stage .chip").textContent).toBe("Education");
   });
 });
@@ -254,7 +264,7 @@ describe("time travel: filter", () => {
     expect(player.count).toBe(all);
     await settle(clock);
     expect(title()).toBe("Kindheit");
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(3);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
   });
 
   it("follows the automaton: all -> one, add, remove, last -> all", async () => {
@@ -268,7 +278,7 @@ describe("time travel: filter", () => {
     time.toggle("work");
     expect([...time.active]).toEqual(["hobby"]);
     time.toggle("hobby");
-    expect(time.active.size).toBe(3);
+    expect(time.active.size).toBe(4);
   });
 
   it("ignores a lane without episodes (no key: no hobbies)", async () => {
@@ -278,7 +288,7 @@ describe("time travel: filter", () => {
     const count = player.count;
     chip("hobby").click();
     await nextTick();
-    expect(time.active.size).toBe(3);
+    expect(time.active.size).toBe(4);
     expect(player.count).toBe(count);
   });
 
@@ -291,7 +301,7 @@ describe("time travel: filter", () => {
     player.leave();
     player.begin("time", 0, false);
     await nextTick();
-    expect(time.active.size).toBe(3);
+    expect(time.active.size).toBe(4);
     expect(player.count).toBe(player.model.episodes.length);
   });
 
@@ -344,10 +354,10 @@ describe("time travel: scrub and keys", () => {
     expect(player.out).toBe(false);
     expect(title()).toBe(time.current?.title);
     // drag to the hobby row, left
-    root.dispatchEvent(pointer("pointermove", 20, 100));
+    root.dispatchEvent(pointer("pointermove", 20, 60));
     await nextTick();
     expect(time.current?.lane).toBe("hobby");
-    root.dispatchEvent(pointer("pointerup", 20, 100));
+    root.dispatchEvent(pointer("pointerup", 20, 60));
   });
 
   it("ignores moves without a pressed pointer and presses on a chip", async () => {

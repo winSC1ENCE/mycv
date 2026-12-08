@@ -14,7 +14,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 - POC-eigene Layout-Spruenge werden behoben (0 px Verschiebung).
 - Rauschen auch bei reduced motion wie im POC (Ton-Schalter, Default an, nicht persistiert).
 - Datenschutz, Classic und Mail als kleine feste Zeile unten im Home.
-- `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt in der Bahn des zeitlich naechsten Kapitels.
+- `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
 - Hobby ohne `start`: Punkt am Bahnende, deterministisch.
 - Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
 - Entschieden (Home-Strang): `theme-color` entspricht dem Seitenhintergrund, hell `#f4f6f1`, dunkel `#131717` (POC-Code `#dfe3e9`/`#0b0c0f` und POC-index.html sind untereinander inkonsistent).
@@ -83,6 +83,8 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Player "Sendung starten" (CV): keine Caption `.pcap`; die Zone behaelt ihre feste Hoehe (`visibility: hidden`, 0 px Layoutverschiebung), die Live-Region fuer Screenreader bleibt. In der Zeitreise bleibt die Caption.
 - Zeitreise: Kachel 2 hat immer das Dokument-Verhaeltnis. Kacheln ohne Foto/Dokument zeigen keinen Platzhalter (kein Icon, kein Label, kein Rahmen); der Platz bleibt reserviert, die Kachel ist unsichtbar und `aria-hidden` (0 px Verschiebung). Fehlgeschlagene Bilder zeigen weiter den Hinweis. Ohne Dokument-Medium zeigt Kachel 2 mit Schluessel das erste Zertifikat des Kapitels (#117). Die Sperransicht des POC entfaellt (siehe oben, ohne Schluessel fehlen key-Kapitel).
 - Integration: Der Player oeffnet erst nach der Nadelfahrt (520 ms) und nachdem sein Chunk geladen ist (erster Pointer-Kontakt); der Home-Zustand folgt dem Player ueber `radioPlayer.lastStation`.
+- Zeitreise-Bahnen (U4-17, #119): vier Bahnen statt drei (Beruf, Ausbildung, Hobby, neu "Meilensteine"/"Milestones"). Meilensteine sind Punkte auf der eigenen Bahn, nie Balken. Die Box bleibt gleich hoch (mobil 122 px, Desktop 140 px, 0 px Verschiebung); der Zeilenabstand ist deshalb 3/4 des POC (24 statt 32 px mobil, 28,5 statt 38 px Desktop). Die Balken sind duenne Kapseln (5 bzw. 6 px statt 22 bzw. 26 px), die anderen gedaempft (Deckkraft 0,55), die aktive Folge voll deckend und etwas dicker (`scaleY(1.8)`); Punkte 9 px statt 15 px. Im Pixelvergleich bleibt `.tlbox` maskiert (die Geometrie wird in `radio-time.spec.ts` geprueft).
+- Meilenstein = Datum, kein Bereich (U4-17, #119): Stage und Caption zeigen nur das Startdatum (Genauigkeit Jahr/Monat/Tag), nie "bis heute" oder "seit ...". Backend: `Chapter.save()` setzt bei `kind=milestone` immer `end = null` und `end_precision = month`, Datenmigration `0023_clear_milestone_end` leert bestehende Enden, `Chapter.clean()` (Django-Admin) lehnt ein Ende ab. Vue-Admin: kein Ende-Feld, Beginn heisst "Datum".
 - Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
 
 ## Baselines und Testharness

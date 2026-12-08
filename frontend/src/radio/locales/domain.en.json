@@ -11,7 +11,8 @@
     "lane": {
       "work": "Work",
       "education": "Education",
-      "hobby": "Hobby"
+      "hobby": "Hobby",
+      "milestone": "Milestones"
     },
     "months": [
       "January",

@@ -6,6 +6,7 @@ import en from "@/locales/en.json";
 import {
   draftFromChapter,
   draftToPayload,
+  hasEnd,
   newDraft,
   toIso,
   validateDraft,
@@ -92,6 +93,29 @@ describe("chapterForm helpers", () => {
     expect(validateDraft(d).url).toBe("url");
   });
 
+  it("treats a milestone as a date: no end validated, payload without end", () => {
+    const m = newDraft("milestone");
+    m.title = "x";
+    m.start = { year: "1976", month: "11", day: "11" };
+    m.start_precision = "day";
+    expect(hasEnd("milestone")).toBe(false);
+    expect(hasEnd("work")).toBe(true);
+    // A stale end (e.g. kind switched from work) is neither validated nor sent.
+    m.ongoing = false;
+    m.end = { year: "1970", month: "1", day: "" };
+    m.end_precision = "year";
+    expect(validateDraft(m)).toEqual({});
+    const p = draftToPayload(m);
+    expect(p.start).toBe("1976-11-11");
+    expect(p.end).toBeNull();
+    expect(p.end_precision).toBe("month");
+    const loaded = draftFromChapter(
+      chapter({ kind: "milestone", start: "1976-11-11", end: "1980-01-31" }),
+    );
+    expect(loaded.ongoing).toBe(true);
+    expect(draftToPayload(loaded).end).toBeNull();
+  });
+
   it("round-trips a chapter to a payload", () => {
     const d = draftFromChapter(chapter({ subtype: "bogus" }));
     expect(d.ongoing).toBe(true);
@@ -152,6 +176,37 @@ describe("AdminChaptersView", () => {
       visibility: "public",
     });
     expect(w.find("form").exists()).toBe(false);
+    w.unmount();
+  });
+
+  it("shows only a date for a milestone: no end fields, start precision stays", async () => {
+    api.create.mockResolvedValue(chapter());
+    const w = mountView();
+    await flushPromises();
+    await w.find(".admin-page__header button").trigger("click");
+    expect(w.findAll("fieldset legend").map((l) => l.text())).toEqual(["Start", "End"]);
+    await w.find("form select").setValue("milestone");
+    expect(w.findAll("fieldset legend").map((l) => l.text())).toEqual(["Date"]);
+    expect(w.find("input[aria-label^='End']").exists()).toBe(false);
+    const precision = w.find("fieldset select");
+    expect(precision.findAll("option").map((o) => o.element.value)).toEqual([
+      "year",
+      "month",
+      "day",
+    ]);
+    await w.find("form input[required]").setValue("Prize");
+    await precision.setValue("day");
+    await w.find("input[aria-label='Date Year']").setValue("1976");
+    await w.find("input[aria-label='Date Month']").setValue("11");
+    await w.find("input[aria-label='Date Day']").setValue("11");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.create.mock.calls[0][0]).toMatchObject({
+      kind: "milestone",
+      start: "1976-11-11",
+      start_precision: "day",
+      end: null,
+    });
     w.unmount();
   });
 

@@ -33,7 +33,7 @@ export const PROJECT_LANE: Readonly<Record<string, TimeLane>> = {
   code: "work",
 };
 
-/** Lane of the other kinds. `milestone` and `project` are resolved separately. */
+/** Lane of the kinds work, education, hobby. `project` goes by subtype, `milestone` has its own lane. */
 export const KIND_LANE: Readonly<Record<"work" | "education" | "hobby", TimeLane>> = {
   work: "work",
   education: "education",
@@ -87,42 +87,15 @@ export function buildAxis(chapters: readonly Chapter[], now: Date): TimeAxis {
 
 interface Draft {
   chapter: Chapter;
-  lane: TimeLane | null;
+  lane: TimeLane;
   ord: number;
   /** Start and end position on the axis [years]. */
   from: number;
   to: number;
 }
 
-const LANE_RANK: Record<TimeLane, number> = { work: 0, education: 1, hobby: 2 };
-
-function distance(draft: Draft, other: Draft): number {
-  if (draft.ord < other.from) return other.from - draft.ord;
-  if (draft.ord > other.to) return draft.ord - other.to;
-  return 0;
-}
-
-/**
- * Lane of a milestone: the lane of the chapter that is nearest in time (0 when
- * the milestone falls inside its range); ties go to the lane that comes first
- * (work, education, hobby). Without any other chapter: work.
- */
-function milestoneLane(draft: Draft, others: readonly Draft[]): TimeLane {
-  let best: TimeLane = "work";
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const other of others) {
-    if (other.lane === null) continue;
-    const dist = distance(draft, other);
-    if (dist < bestDistance || (dist === bestDistance && LANE_RANK[other.lane] < LANE_RANK[best])) {
-      best = other.lane;
-      bestDistance = dist;
-    }
-  }
-  return best;
-}
-
-/** Lane of a chapter that is not a milestone; `null` for milestones. */
-export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane | null {
+/** Lane of a chapter: milestones have their own lane, projects go by subtype. */
+export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane {
   switch (chapter.kind) {
     case "work":
     case "education":
@@ -131,7 +104,7 @@ export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane
     case "project":
       return PROJECT_LANE[chapter.subtype] ?? "work";
     default:
-      return null;
+      return "milestone";
   }
 }
 
@@ -152,14 +125,11 @@ function draftsOf(chapters: readonly Chapter[], axis: TimeAxis): Draft[] {
     if (start === null) {
       const k = undated.indexOf(chapter);
       const ord = Math.max(axis.y0, axis.y1 - UNDATED_FIRST_OFFSET - k * UNDATED_STEP);
-      return { chapter, lane: directLane(chapter) ?? "hobby", ord, from: ord, to: ord };
+      return { chapter, lane: directLane(chapter), ord, from: ord, to: ord };
     }
     const to = chapter.kind === "milestone" ? start : Math.max(start, endOrd(chapter, axis.y1));
     return { chapter, lane: directLane(chapter), ord: start, from: start, to };
   });
-  for (const draft of drafts) {
-    if (draft.lane === null) draft.lane = milestoneLane(draft, drafts);
-  }
   return drafts.sort(compareDrafts);
 }
 
@@ -180,6 +150,10 @@ function geometryOf(draft: Draft, point: boolean, axis: TimeAxis): Geometry {
 
 /** Spoken or caption time part of a chapter (POC `spWhen`). */
 function whenPart(chapter: Chapter, lang: Lang): string {
+  // A milestone is a date, not a range: only the start, never "seit ..." or an end.
+  if (chapter.kind === "milestone") {
+    return chapter.start === null ? "" : formatDate(chapter.start, chapter.start_precision, lang);
+  }
   const start = parseIso(chapter.start);
   const end = parseIso(chapter.end);
   if (start === null) {
@@ -200,8 +174,14 @@ function whenPart(chapter: Chapter, lang: Lang): string {
   return msg(lang, "line.whenFromTo", { from: start.year, to: end.year });
 }
 
-/** Display range, e.g. `August 1984 - Juli 1993`, `November 2023 - heute`. */
+/**
+ * Display range, e.g. `August 1984 - Juli 1993`, `November 2023 - heute`; a
+ * milestone shows only its start date.
+ */
 function rangeOf(chapter: Chapter, lang: Lang): string {
+  if (chapter.kind === "milestone" && chapter.start !== null) {
+    return formatDate(chapter.start, chapter.start_precision, lang);
+  }
   const present = msg(lang, "present");
   const end = chapter.end === null ? present : formatDate(chapter.end, chapter.end_precision, lang);
   if (chapter.start === null) {
@@ -232,7 +212,7 @@ function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now:
   const chapter = draft.chapter;
   // POC `ph`: every hobby is drawn as a point, dated or not.
   const undatedPoint = chapter.kind === "milestone" || chapter.start === null;
-  const point = undatedPoint || (draft.lane ?? "work") === "hobby";
+  const point = undatedPoint || draft.lane === "hobby";
   const title = titleOf(chapter, lang);
   const shortTitle = shortTitleOf(chapter, lang);
   const months = monthsBetween(chapter.start, chapter.end, now);
@@ -240,7 +220,7 @@ function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now:
   return {
     id: chapter.id,
     chapter,
-    lane: draft.lane ?? "work",
+    lane: draft.lane,
     ord: draft.ord,
     year: Math.floor(draft.ord),
     point,

@@ -6,7 +6,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 
 - Palette: Salbei wie POC (Radio). Das PDF bleibt bei seiner Palette.
 - Ohne Schluessel fehlen `key`-Kapitel ganz (Entscheid 17), keine gesperrten Platzhalter.
-- Stack-Stufen, Sprachen (CEFR), Zusammenfassung: vorerst statisch DE/EN im Frontend.
+- Stack-Stufen, Sprachen (CEFR), Zusammenfassung: vorerst statisch DE/EN im Frontend. Aktualisiert 2026-12-08 (#121): Stack und Sprachen kommen aus dem Admin, der statische Stand ist nur noch Fallback (Zusammenfassung bleibt statisch).
 - Lauftext: RADIO BYNICO.CH.
 
 ## Annahmen (Defaults ohne Gegenstimme, bei Widerspruch aendern)
@@ -48,7 +48,8 @@ Strang 0 besitzt nur die im Auftrag genannten Dateien. Nicht in S0, aber abzusti
 | `short` | `short_title`, `short_title_de` |
 | `notes` | `summary` |
 | `bul[]` | `details` (Markdown-Liste) |
-| `PUB` Stationen, Stack, Sprachen, Summary | Frontend-Konstanten, statisch DE/EN (siehe Entscheide) |
+| `PUB` Stationen, Summary | Frontend-Konstanten, statisch DE/EN (siehe Entscheide) |
+| `CV.skills` (Stack), `CV.lang` | `skill_categories` der API (`Technology.show_in_radio`, Kategorie "Languages"), Fallback `core/profile.ts` (#121) |
 | `CV.headline` | `tagline` |
 | Zeitreise `hue=(i*47)%360`, `num=i+1` | im Frontend aus der Reihenfolge abgeleitet |
 
@@ -85,6 +86,8 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Integration: Der Player oeffnet erst nach der Nadelfahrt (520 ms) und nachdem sein Chunk geladen ist (erster Pointer-Kontakt); der Home-Zustand folgt dem Player ueber `radioPlayer.lastStation`.
 - Zeitreise-Bahnen (U4-17, #119): vier Bahnen statt drei (Beruf, Ausbildung, Hobby, neu "Meilensteine"/"Milestones"). Meilensteine sind Punkte auf der eigenen Bahn, nie Balken. Die Box bleibt gleich hoch (mobil 122 px, Desktop 140 px, 0 px Verschiebung); der Zeilenabstand ist deshalb 3/4 des POC (24 statt 32 px mobil, 28,5 statt 38 px Desktop). Die Balken sind duenne Kapseln (5 bzw. 6 px statt 22 bzw. 26 px), die anderen gedaempft (Deckkraft 0,55), die aktive Folge voll deckend und etwas dicker (`scaleY(1.8)`); Punkte 9 px statt 15 px. Im Pixelvergleich bleibt `.tlbox` maskiert (die Geometrie wird in `radio-time.spec.ts` geprueft).
 - Meilenstein = Datum, kein Bereich (U4-17, #119): Stage und Caption zeigen nur das Startdatum (Genauigkeit Jahr/Monat/Tag), nie "bis heute" oder "seit ...". Backend: `Chapter.save()` setzt bei `kind=milestone` immer `end = null` und `end_precision = month`, Datenmigration `0023_clear_milestone_end` leert bestehende Enden, `Chapter.clean()` (Django-Admin) lehnt ein Ende ab. Vue-Admin: kein Ende-Feld, Beginn heisst "Datum".
+- Player Grossbildschirm (U4-19, #121): ab 1200 px Breite zweispaltig pro Station (Titel/Kennzahlen links, Liste/Details rechts; Rolle 1:1, sonst 5:7), Schrift und Abstaende ueber `--cxs` (1,0 ab 1200 px, 1,3 ab 1500 px, 1,7 ab 2000 px). Die Zone `.plw` waechst nur im Show-Modus (`data-mode="cv"`) auf 1320 px (ab 1500 px) bzw. 1700 px (ab 2000 px); die Zeitreise und alles unter 1500 px (inkl. die 1280-px-Baselines von Kopf, Fortschritt, Steuerung) bleiben unveraendert. Kopf, Fortschritt, Caption und Steuerung behalten ihre festen Zonen, der Inhalt bleibt oben verankert (0 px). Mobil unveraendert. In `radio-poc-visual.spec.ts` ist keine Anpassung noetig: bei 1280 px aendert sich nur der maskierte `.pbody`.
+- Stack und Sprachen aus dem Admin (U4-19, #121): `Technology.show_in_radio` (Default False, Migration `0024_technology_show_in_radio`, im Vue-Admin "Technologien" und im Django-Admin pflegbar, in der API additiv). Die Station Stack zeigt nur Technologien mit Flag aus `skill_categories` (alle Kategorien ausser "Languages"); Stufe = `Skill.level` (1-5, bei mehreren Skills die hoechste), Reihenfolge: Stufe absteigend, dann Reihenfolge wie im Admin (Kategorie, Skill, Technologie). Sprachen = Skills der Kategorie "Languages" (`name` oder `name_de` gleich "Languages", ohne Beachtung der Gross-/Kleinschreibung): Name aus `name`/`name_de`, Stufe aus `level`, CEFR abgeleitet (1 A1, 2 A2, 3 B1, 4 B2, 5 C2; die API hat kein CEFR-Feld), Kuerzel aus einer kleinen Tabelle (German DE, English EN, French FR, Italian IT, Spanish ES, sonst die ersten zwei Buchstaben). Fehlt ein Teil (kein Flag gesetzt bzw. keine Kategorie "Languages"), gilt dafuer der statische Stand aus `core/profile.ts`. Der Untertitel der Stack-Preset-Taste auf der Startseite folgt denselben Daten (die ersten drei Technologien mit der hoechsten Stufe). `skill_categories` liefert nur veroeffentlichte Kategorien, Skills und Technologien. Stufen 1 und 2 heissen "Grundlagen"/"Kenntnisse" (EN "Basics"/"Awareness"); der Skalenhinweis unter der Liste bleibt unveraendert.
 - Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
 
 ## Baselines und Testharness

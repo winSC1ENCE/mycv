@@ -76,3 +76,7 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
   ]
 }
 ```
+
+## Stack und Sprachen: `skill_categories` (U4-19, #121)
+
+`GET /api/cv/` liefert wie bisher `skill_categories` (nur veroeffentlichte Kategorien, Skills und Technologien, Reihenfolge `order`). Additiv neu: `Technology.show_in_radio` (bool, Default `false`) in jeder Technologie von `skill_categories[].skills[].technologies[]` und in `/api/technologies/`. Der Radio-Player liest daraus die Station Stack (nur Technologien mit `show_in_radio`, Stufe = `skills[].level`) und die Station Sprachen (Kategorie mit `name` oder `name_de` "Languages"); Regeln und Fallback siehe `radio-poc-port.md`, Abschnitt Abweichungen.

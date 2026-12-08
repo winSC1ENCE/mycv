@@ -20,7 +20,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from .chapters import end_for_precision, unique_slug
+from .chapters import end_for_precision, start_for_precision, unique_slug
 
 
 def _generate_access_token() -> str:
@@ -99,6 +99,10 @@ class Person(Orderable):
     title = models.CharField(max_length=160)
     title_de = models.CharField(max_length=160, blank=True)
     email = models.EmailField()
+    public_email = models.EmailField(
+        blank=True,
+        help_text="Contact address shown to everyone (not masked); empty hides it.",
+    )
     phone = models.CharField(max_length=40, blank=True)
     location = models.CharField(max_length=160, blank=True)
     address = models.CharField(max_length=200, blank=True)
@@ -505,6 +509,7 @@ class Chapter(Orderable):
         return f"{self.kind}: {self.title}"
 
     def save(self, *args: Any, **kwargs: Any) -> None:
+        self.start = start_for_precision(self.start, self.start_precision)
         self.end = end_for_precision(self.end, self.end_precision)
         if self.kind == self.Kind.PROJECT and not self.slug:
             taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)

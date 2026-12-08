@@ -148,10 +148,12 @@ Merge after review, then delete the branch.
 When `develop` holds a releasable set of changes:
 
 ```bash
-gh pr create --base main --head develop --title "release: vX.Y.Z" --fill
+gh pr create --base main --head develop --title "release: <short summary>" --fill
 ```
 
-Merge once CI is green. **The merge deploys to production.** `main` is always deployable
+No version tag is created; the deployed image is identified by its commit SHA.
+Merge once CI is green. Nothing enforces this technically (no branch protection or
+environment approval on `main`), so never merge a red or still-running release PR. **The merge deploys to production.** `main` is always deployable
 and only ever advances via this release PR - never a direct commit.
 
 ---

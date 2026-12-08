@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django.db.models import F, Prefetch, QuerySet
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import media_access, models
@@ -60,31 +61,70 @@ class ChapterTechnologySerializer(serializers.ModelSerializer[models.Technology]
         fields = ["slug", "name"]
 
 
+class ChapterMediaVariantSerializer(serializers.Serializer[Any]):
+    """One scaled WebP variant of an image (for ``srcset``)."""
+
+    width = serializers.IntegerField(help_text="Width in pixels.")
+    url = serializers.CharField()
+
+
 class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
     """Media of a chapter; ``url`` is null when the role needs a key and none was given."""
 
     id = serializers.IntegerField(source="media_id", read_only=True)
     kind = serializers.CharField(source="media.kind", read_only=True)
     alt_text = serializers.CharField(source="media.alt_text", read_only=True)
+    fit = serializers.CharField(source="media.effective_fit", read_only=True)
+    focal_x = serializers.FloatField(source="media.focal_x", read_only=True)
+    focal_y = serializers.FloatField(source="media.focal_y", read_only=True)
+    width = serializers.IntegerField(source="media.width", read_only=True, allow_null=True)
+    height = serializers.IntegerField(source="media.height", read_only=True, allow_null=True)
     url = serializers.SerializerMethodField()
+    preview_url = serializers.SerializerMethodField()
+    variants = serializers.SerializerMethodField()
 
     class Meta:
         model = models.ChapterMedia
-        fields = ["id", "role", "kind", "url", "alt_text"]
+        fields = [
+            "id",
+            "role",
+            "kind",
+            "url",
+            "preview_url",
+            "variants",
+            "width",
+            "height",
+            "fit",
+            "focal_x",
+            "focal_y",
+            "alt_text",
+        ]
 
-    def get_url(self, obj: models.ChapterMedia) -> str | None:
-        granted: bool = self.context.get("access_granted", False)
+    def _level(self, obj: models.ChapterMedia) -> str:
         chapter = obj.chapter
         if (
             obj.role == models.ChapterMedia.Role.COVER
             and chapter.visibility == models.Chapter.Visibility.PUBLIC
         ):
-            level = media_access.PUBLIC
-        elif chapter.visibility == models.Chapter.Visibility.PRIVATE:
-            level = media_access.PRIVATE
-        else:
-            level = media_access.KEY
-        return media_access.media_url(obj.media, access_granted=granted, level=level)
+            return media_access.PUBLIC
+        if chapter.visibility == models.Chapter.Visibility.PRIVATE:
+            return media_access.PRIVATE
+        return media_access.KEY
+
+    def get_url(self, obj: models.ChapterMedia) -> str | None:
+        granted: bool = self.context.get("access_granted", False)
+        return media_access.media_url(obj.media, access_granted=granted, level=self._level(obj))
+
+    def get_preview_url(self, obj: models.ChapterMedia) -> str | None:
+        """First-page preview of a PDF; same access rules as ``url``."""
+        granted: bool = self.context.get("access_granted", False)
+        return media_access.preview_url(obj.media, access_granted=granted, level=self._level(obj))
+
+    @extend_schema_field(ChapterMediaVariantSerializer(many=True))
+    def get_variants(self, obj: models.ChapterMedia) -> list[dict[str, Any]]:
+        """WebP width variants for ``srcset``; empty when not allowed; same rules as ``url``."""
+        granted: bool = self.context.get("access_granted", False)
+        return media_access.variant_urls(obj.media, access_granted=granted, level=self._level(obj))
 
 
 class ChapterCertificateSerializer(serializers.ModelSerializer[models.Certificate]):
@@ -96,18 +136,38 @@ class ChapterCertificateSerializer(serializers.ModelSerializer[models.Certificat
     """
 
     url = serializers.SerializerMethodField()
+    preview_url = serializers.SerializerMethodField()
+    has_file = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Certificate
-        fields = ["id", "name", "name_de", "issuer", "issue_date", "url"]
+        fields = ["id", "name", "name_de", "issuer", "issue_date", "url", "preview_url", "has_file"]
 
-    def get_url(self, obj: models.Certificate) -> str | None:
+    def _file_level(self, obj: models.Certificate) -> str | None:
+        """Access level of the certificate file, None without a published file."""
         if obj.media is None or not obj.media.is_published or obj.chapter is None:
             return None
-        granted: bool = self.context.get("access_granted", False)
         private = obj.chapter.visibility == models.Chapter.Visibility.PRIVATE
-        level = media_access.PRIVATE if private else media_access.KEY
+        return media_access.PRIVATE if private else media_access.KEY
+
+    def get_has_file(self, obj: models.Certificate) -> bool:
+        """True if a file exists (the radio shows a locked tile when ``url`` is null)."""
+        return obj.media is not None and obj.media.is_published and bool(obj.media.file)
+
+    def get_url(self, obj: models.Certificate) -> str | None:
+        level = self._file_level(obj)
+        if level is None or obj.media is None:
+            return None
+        granted: bool = self.context.get("access_granted", False)
         return media_access.media_url(obj.media, access_granted=granted, level=level)
+
+    def get_preview_url(self, obj: models.Certificate) -> str | None:
+        """First-page preview of the certificate PDF; same access rules as ``url``."""
+        level = self._file_level(obj)
+        if level is None or obj.media is None:
+            return None
+        granted: bool = self.context.get("access_granted", False)
+        return media_access.preview_url(obj.media, access_granted=granted, level=level)
 
 
 class ChapterSerializer(serializers.ModelSerializer[models.Chapter]):

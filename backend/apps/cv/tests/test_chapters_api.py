@@ -80,7 +80,20 @@ def test_media_matrix(person: models.Person, token: str) -> None:
     assert all(m["url"].count("?sig=") == 1 for m in granted["p"] if m["role"] != "cover")
     assert not any("key=" in m["url"] for m in granted["p"] + granted["k"])
     assert [m["role"] for m in granted["k"]] == ["cover", "attachment", "gallery"]
-    assert set(granted["k"][0]) == {"id", "role", "kind", "url", "alt_text"}
+    assert set(granted["k"][0]) == {
+        "id",
+        "role",
+        "kind",
+        "url",
+        "preview_url",
+        "variants",
+        "width",
+        "height",
+        "fit",
+        "focal_x",
+        "focal_y",
+        "alt_text",
+    }
 
 
 def test_private_chapter_media_url_is_signed_for_admin_only(person: models.Person) -> None:
@@ -214,7 +227,17 @@ def test_chapter_certificates_published_only_with_signed_url(
     granted = {c["name"]: c for c in get({"key": token})["chapters"][0]["certificates"]}
     assert "?sig=" in granted["shown"]["url"]
     assert granted["nofile"]["url"] is None
-    assert set(granted["shown"]) == {"id", "name", "name_de", "issuer", "issue_date", "url"}
+    assert set(granted["shown"]) == {
+        "id",
+        "name",
+        "name_de",
+        "issuer",
+        "issue_date",
+        "url",
+        "preview_url",
+        "has_file",
+    }
+    assert [anon[n]["has_file"] for n in ("shown", "nofile")] == [True, False]
 
 
 def test_certificates_follow_chapter_visibility(person: models.Person, token: str) -> None:

@@ -184,3 +184,20 @@ def test_patch_role_only_keeps_order(chapter: models.Chapter, staff: APIClient) 
     link = staff.post(url(chapter), {"file": upload(), "order": 3}, format="multipart").json()
     resp = staff.patch(url(chapter, link["id"]), {"role": "gallery"}, format="json")
     assert resp.json()["order"] == 3
+
+
+def test_patch_fit_and_focal_point(chapter: models.Chapter, staff: APIClient) -> None:
+    link = staff.post(url(chapter), {"file": upload()}, format="multipart").json()
+    assert (link["media"]["fit"], link["media"]["effective_fit"]) == ("auto", "cover")
+    resp = staff.patch(
+        url(chapter, link["id"]), {"fit": "contain", "focal_x": 0.25, "focal_y": 1}, format="json"
+    )
+    media = resp.json()["media"]
+    assert (media["fit"], media["effective_fit"], media["focal_x"], media["focal_y"]) == (
+        "contain",
+        "contain",
+        0.25,
+        1.0,
+    )
+    for bad in ({"fit": "stretch"}, {"focal_x": 1.5}, {"focal_y": -0.1}):
+        assert staff.patch(url(chapter, link["id"]), bad, format="json").status_code == 400

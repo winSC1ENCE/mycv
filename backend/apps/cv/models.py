@@ -17,9 +17,11 @@ import uuid
 from typing import Any
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from . import media_derive
 from .chapters import end_for_precision, start_for_precision, unique_slug
 
 
@@ -66,12 +68,61 @@ class MediaAsset(Orderable):
         DOCUMENT = "document", "Document"
         VIDEO = "video", "Video"
 
+    class Fit(models.TextChoices):
+        AUTO = "auto", "Auto"
+        COVER = "cover", "Cover (fill)"
+        CONTAIN = "contain", "Contain (fit)"
+
     file = models.FileField(upload_to=upload_to_random)
     alt_text = models.CharField(max_length=255, blank=True)
     kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.IMAGE)
+    fit = models.CharField(
+        max_length=8,
+        choices=Fit.choices,
+        default=Fit.AUTO,
+        help_text="auto: contain for transparent or very wide/tall images, else cover.",
+    )
+    focal_x = models.FloatField(
+        default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+    )
+    focal_y = models.FloatField(
+        default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+    )
+    # Derived files (see media_derive); same access level and signing as ``file``.
+    preview = models.CharField(max_length=255, blank=True, editable=False)
+    variants = models.JSONField(default=list, blank=True, editable=False)
+    width = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    auto_fit = models.CharField(
+        max_length=8, choices=Fit.choices[1:], default=Fit.COVER, editable=False
+    )
+    derived_for = models.CharField(max_length=255, blank=True, editable=False)
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.file.name}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save; (re)generate derived files when the file is new or was replaced."""
+        super().save(*args, **kwargs)
+        if kwargs.get("update_fields") is None and self.file and self.derived_for != self.file.name:
+            self.refresh_derived()
+
+    def refresh_derived(self) -> None:
+        """Regenerate previews and variants and store them (also marks the file as done)."""
+        media_derive.generate(self)
+        self.derived_for = str(self.file.name)
+        fields = ("preview", "variants", "width", "height", "auto_fit", "derived_for")
+        type(self).objects.filter(pk=self.pk).update(**{f: getattr(self, f) for f in fields})
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        """Delete the row and its derived files."""
+        media_derive.remove_derived(self)
+        return super().delete(*args, **kwargs)
+
+    @property
+    def effective_fit(self) -> str:
+        """``cover`` or ``contain``: the chosen fit, or the automatic one for ``auto``."""
+        return self.auto_fit if self.fit == self.Fit.AUTO else self.fit
 
 
 class Technology(Orderable):

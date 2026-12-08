@@ -158,7 +158,7 @@ The frontend types for the REST API are generated from the backend OpenAPI schem
 Session-based, browser-native:
 
 1. `POST /api/auth/login/` → Django sets `sessionid` (HttpOnly) and `csrftoken` (readable) cookies.
-2. axios request interceptor reads `csrftoken` from `document.cookie` and sets `X-CSRFToken` on all non-GET requests.
+2. The client reads `csrftoken` from `document.cookie` and sets `X-CSRFToken` on all non-GET requests: `frontend/src/api/request.ts` (fetch, used by the start page for CV, session and login/logout) and the axios interceptor in `frontend/src/api/http.ts` (admin area only, so axios is not in the initial bundle).
 3. `django-axes` locks an IP+user pair after 5 failed attempts (1-hour cooldown).
 4. `LoginRateThrottle` adds a 5-req/min DRF throttle on the login endpoint.
 
@@ -198,7 +198,7 @@ Radio performance and accessibility gates (frontend, `npm run test:perf`; not ye
 
 | Gate | Where | Threshold |
 |---|---|---|
-| Bundle budget of the `/` entry | `frontend/scripts/check-bundle.mjs` (reads `dist/.vite/manifest.json`, `build.manifest` in `vite.config.ts`) | Initial JS + CSS gzip <= 135.6 kB (budget measured 117.9 kB on 2026-12-07, plus 15 %, not raised; 131.4 kB after the POC port). Chunks the radio imports on mount (audio engine) are counted; the lazy player chunk is listed, not counted: the perf spec proves it is not requested at start. Also fails if HomeView, Admin, mermaid, katex, RichText or marked chunks are part of the entry. |
+| Bundle budget of the `/` entry | `frontend/scripts/check-bundle.mjs` (reads `dist/.vite/manifest.json`, `build.manifest` in `vite.config.ts`) | Initial JS + CSS gzip <= 135.6 kB (budget measured 117.9 kB on 2026-12-07, plus 15 %, not raised; 131.4 kB after the POC port, 115.5 kB on 2026-12-08 after moving axios out of the entry). Chunks the radio imports on mount (audio engine) are counted; the lazy player chunk is listed, not counted: the perf spec proves it is not requested at start. Also fails if HomeView, Admin, mermaid, katex, RichText or marked chunks are part of the entry. |
 | axe (WCAG 2 A/AA) | `tests/e2e/radio-a11y-perf.spec.ts` | 0 serious/critical, light and dark, desktop and mobile 390 px; home, player, time travel, key dialog, 200 percent zoom |
 | Keyboard | same spec | one h1, one main landmark, every Tab stop has a visible focus ring and is on screen |
 | `prefers-reduced-motion` | same spec | no running CSS animations |

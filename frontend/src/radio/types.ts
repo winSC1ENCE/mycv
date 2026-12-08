@@ -21,6 +21,17 @@ export interface ChapterMedia {
   alt_text: string;
 }
 
+/** Certificate of a chapter; `url` is null without access key or without file. */
+export interface ChapterCertificate {
+  id: number;
+  name: string;
+  name_de?: string;
+  issuer: string;
+  /** ISO `YYYY-MM-DD`. */
+  issue_date: string;
+  url: string | null;
+}
+
 export interface Chapter {
   id: number;
   kind: ChapterKind;
@@ -47,6 +58,7 @@ export interface Chapter {
   visibility: ChapterVisibility;
   technologies: ChapterTechnology[];
   media: ChapterMedia[];
+  certificates: ChapterCertificate[];
   url: string;
   repo_url: string;
   order: number;

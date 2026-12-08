@@ -396,3 +396,36 @@ def test_fill_project_slugs_respects_existing_slugs() -> None:
     assert chapters.fill_project_slugs(global_apps) == 1
     assert models.Chapter.objects.get(title="Tool").slug == "tool-2"
     assert chapters.fill_project_slugs(global_apps) == 0
+
+
+@pytest.mark.parametrize(
+    ("precision", "expected"),
+    [("year", dt.date(2020, 1, 1)), ("month", dt.date(2020, 5, 1)), ("day", dt.date(2020, 5, 17))],
+)
+def test_start_for_precision(precision: str, expected: dt.date) -> None:
+    assert chapters.start_for_precision(dt.date(2020, 5, 17), precision) == expected
+    assert chapters.start_for_precision(None, precision) is None
+
+
+def test_save_normalises_start() -> None:
+    person = factories.PersonFactory()
+    ch = models.Chapter.objects.create(
+        person=person,
+        kind="work",
+        title="x",
+        start=dt.date(2020, 5, 17),
+        start_precision="year",
+    )
+    assert ch.start == dt.date(2020, 1, 1)
+
+
+def test_normalize_starts_data_migration_helper() -> None:
+    person = factories.PersonFactory()
+    ch = models.Chapter.objects.create(
+        person=person, kind="work", title="x", start=dt.date(2020, 1, 1), start_precision="year"
+    )
+    models.Chapter.objects.filter(pk=ch.pk).update(start=dt.date(2020, 7, 9))
+    assert chapters.normalize_starts(global_apps) == 1
+    ch.refresh_from_db()
+    assert ch.start == dt.date(2020, 1, 1)
+    assert chapters.normalize_starts(global_apps) == 0

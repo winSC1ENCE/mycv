@@ -14,7 +14,7 @@ from rest_framework.test import APIClient
 
 from apps.cv import models
 
-from .factories import MediaAssetFactory, PersonFactory, TechnologyFactory
+from .factories import CertificateFactory, MediaAssetFactory, PersonFactory, TechnologyFactory
 
 P = models.Chapter.Visibility
 R = models.ChapterMedia.Role
@@ -131,7 +131,7 @@ def test_fields_precision_and_null(person: models.Person) -> None:
         "id", "kind", "subtype", "slug", "title", "title_de", "short_title", "short_title_de",
         "organisation", "location", "start", "start_precision", "end", "end_precision",
         "summary", "summary_de", "details", "details_de", "visibility", "technologies",
-        "media", "url", "repo_url", "order",
+        "media", "certificates", "url", "repo_url", "order",
     }  # fmt: skip
 
 
@@ -194,3 +194,57 @@ def test_slug_is_delivered_for_projects(person: models.Person) -> None:
     chapter(person, "Job", order=1)
     data = get()["chapters"]
     assert [c["slug"] for c in data] == ["my-tool", ""]
+
+
+def cert(ch: models.Chapter, **kw: Any) -> models.Certificate:
+    kw.setdefault("media", MediaAssetFactory())
+    return CertificateFactory(person=ch.person, chapter=ch, **kw)
+
+
+def test_chapter_certificates_published_only_with_signed_url(
+    person: models.Person, token: str
+) -> None:
+    ch = chapter(person, "pub", visibility=P.PUBLIC)
+    cert(ch, name="shown")
+    cert(ch, name="draft", is_published=False)
+    cert(ch, name="nofile", media=None)
+    anon = {c["name"]: c for c in get()["chapters"][0]["certificates"]}
+    assert set(anon) == {"shown", "nofile"}
+    assert anon["shown"]["url"] is None
+    granted = {c["name"]: c for c in get({"key": token})["chapters"][0]["certificates"]}
+    assert "?sig=" in granted["shown"]["url"]
+    assert granted["nofile"]["url"] is None
+    assert set(granted["shown"]) == {"id", "name", "name_de", "issuer", "issue_date", "url"}
+
+
+def test_certificates_follow_chapter_visibility(person: models.Person, token: str) -> None:
+    cert(chapter(person, "key", visibility=P.KEY), name="k")
+    cert(chapter(person, "priv", visibility=P.PRIVATE), name="p")
+    assert get()["chapters"] == []
+    data = get({"key": token})
+    assert [c["title"] for c in data["chapters"]] == ["key"]
+    assert data["chapters"][0]["certificates"][0]["name"] == "k"
+
+
+def test_certificates_query_count_constant(person: models.Person, token: str) -> None:
+    from apps.cv.chapters_api import serialize_chapters
+
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            serialize_chapters(person, {"access_granted": True})
+        return len(ctx)
+
+    cert(chapter(person, "first"))
+    baseline = count()
+    for i in range(5):
+        cert(chapter(person, f"c{i}"))
+    assert count() == baseline
+
+
+def test_public_email_unmasked_email_masked(person: models.Person, token: str) -> None:
+    person.public_email = "info@example.org"
+    person.save()
+    anon = get()
+    assert anon["public_email"] == "info@example.org"
+    assert anon["email"] == "***@***.***"
+    assert get({"key": token})["email"] == person.email

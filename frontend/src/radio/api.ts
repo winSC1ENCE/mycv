@@ -22,6 +22,7 @@ async function fixtureResult(): Promise<RadioData> {
     person: data.person,
     chapters: data.chapters,
     accessGranted: data.access_granted,
+    skillCategories: [],
     source: "fixture",
   };
 }
@@ -50,6 +51,7 @@ export async function loadRadioData(): Promise<RadioData> {
         },
         chapters: cv.chapters,
         accessGranted: cv.access_granted,
+        skillCategories: cv.skill_categories ?? [],
         source: "api",
       };
     }

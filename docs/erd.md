@@ -96,6 +96,7 @@ erDiagram
         string slug PK
         string name
         string category
+        bool show_in_radio
     }
 
     AccessKey {

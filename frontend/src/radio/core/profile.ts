@@ -1,9 +1,13 @@
+import type { SkillCategory } from "@/api/types";
 import type { Lang } from "./text";
 
-/** Skill with a self-rated level (5 = expert, 4 = solid practice, 3 = first practice). */
+/** Skill level on the 1..5 scale of the admin (5 = expert, 4 = solid practice, 3 = first practice). */
+export type SkillScale = 1 | 2 | 3 | 4 | 5;
+
+/** Technology with its self-rated level. */
 export interface ProfileSkill {
   name: string;
-  level: 3 | 4 | 5;
+  level: SkillScale;
 }
 
 /** Language with CEFR level and a 1..5 pip count. */
@@ -17,9 +21,10 @@ export interface ProfileLanguage {
 }
 
 /**
- * Profile data the API does not deliver yet (stack levels, languages, summary).
- * Static for now (decision Nicolas 2026-12-07); a later additive backend field
- * replaces this source behind the same interface.
+ * Profile data of the stations Stack, Sprachen and the summary. Stack and
+ * languages come from the API `skill_categories` (`profileFromSkillCategories`,
+ * #121); the static `DEFAULT_PROFILE` is the fallback when the API delivers
+ * none. The summary stays static (decision Nicolas 2026-12-07).
  */
 export interface StaticProfile {
   skills: readonly ProfileSkill[];
@@ -50,3 +55,89 @@ export const DEFAULT_PROFILE: StaticProfile = {
     en: "Senior data platform engineer with a background in medical technology, software development and an MAS in Data Science. Builds and operates clinical and public-sector data platforms with Python, .NET C# and open-source tooling on Kubernetes.",
   },
 };
+
+/** Name of the skill category (English `name` or German `name_de`) that holds the languages. */
+export const LANGUAGES_CATEGORY = "languages";
+
+const LANGUAGE_CODES: Record<string, string> = {
+  german: "DE",
+  deutsch: "DE",
+  english: "EN",
+  englisch: "EN",
+  french: "FR",
+  franzoesisch: "FR",
+  französisch: "FR",
+  italian: "IT",
+  italienisch: "IT",
+  spanish: "ES",
+  spanisch: "ES",
+};
+
+/** CEFR label per 1..5 level; 5, 4, 3 equal the POC (C2, B2, B1). */
+const CEFR_BY_LEVEL: Record<SkillScale, string> = { 1: "A1", 2: "A2", 3: "B1", 4: "B2", 5: "C2" };
+
+function clampLevel(level: number): SkillScale {
+  return Math.min(5, Math.max(1, Math.round(level))) as SkillScale;
+}
+
+function isLanguagesCategory(c: SkillCategory): boolean {
+  return [c.name, c.name_de].some((n) => n.trim().toLowerCase() === LANGUAGES_CATEGORY);
+}
+
+/**
+ * Stack and languages from the API `skill_categories`.
+ *
+ * - Stack: every technology with `show_in_radio` of every category except the
+ *   languages category. Level = level of the skill that carries it (the
+ *   highest when it sits in several skills). Order as in the admin: level
+ *   descending, then category, skill and technology order of the API.
+ * - Languages: the skills of the category named "Languages" (or "languages"
+ *   in `name_de`). Name from `name` / `name_de`, level from the skill; the CEFR
+ *   label is derived from the level (1 A1, 2 A2, 3 B1, 4 B2, 5 C2) because the
+ *   API carries no CEFR field.
+ *
+ * A part without data (no flagged technology, no languages category) keeps the
+ * `fallback` value, so an empty admin shows the static profile.
+ */
+export function profileFromSkillCategories(
+  categories: readonly SkillCategory[] | undefined,
+  fallback: StaticProfile = DEFAULT_PROFILE,
+): StaticProfile {
+  const list = categories ?? [];
+  const best = new Map<string, ProfileSkill>();
+  for (const category of list.filter((c) => !isLanguagesCategory(c))) {
+    for (const skill of category.skills) {
+      for (const tech of skill.technologies) {
+        if (!tech.show_in_radio) continue;
+        const level = clampLevel(skill.level);
+        const known = best.get(tech.slug);
+        if (known === undefined) best.set(tech.slug, { name: tech.name, level });
+        else if (level > known.level) known.level = level;
+      }
+    }
+  }
+  const skills = [...best.values()]
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => b.s.level - a.s.level || a.i - b.i)
+    .map(({ s }) => s);
+  const languages: ProfileLanguage[] = list
+    .filter(isLanguagesCategory)
+    .flatMap((c) => c.skills)
+    .map((skill) => {
+      const level = clampLevel(skill.level);
+      const en = skill.name;
+      const de = skill.name_de || skill.name;
+      return {
+        code: LANGUAGE_CODES[en.trim().toLowerCase()] ?? en.trim().slice(0, 2).toUpperCase(),
+        de,
+        en,
+        level,
+        cefr: CEFR_BY_LEVEL[level],
+      };
+    });
+  return {
+    skills: skills.length > 0 ? skills : fallback.skills,
+    languages: languages.length > 0 ? languages : fallback.languages,
+    summary: fallback.summary,
+  };
+}

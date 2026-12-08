@@ -42,7 +42,9 @@
       "level": {
         "5": "Expert",
         "4": "Solid practice",
-        "3": "First practice"
+        "3": "First practice",
+        "2": "Basics",
+        "1": "Awareness"
       },
       "scale": "Self-rated: 5 = expert, 4 = solid practice, 3 = first practice",
       "contact": {

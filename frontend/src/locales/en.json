@@ -228,6 +228,7 @@
       "url": "URL",
       "repo_url": "Repository URL",
       "published": "Published",
+      "showInRadio": "Show in radio (Stack station)",
       "showInPdf": "Show in PDF",
       "mediaFile": "Attachment",
       "email": "Email",

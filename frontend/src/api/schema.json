@@ -7049,6 +7049,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 }
             },
@@ -8458,6 +8462,10 @@
                         "maximum": 9223372036854775807,
                         "minimum": 0,
                         "format": "int64"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [
@@ -8494,6 +8502,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [
@@ -8528,6 +8540,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [

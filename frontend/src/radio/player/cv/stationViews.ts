@@ -9,6 +9,7 @@ import {
   DEFAULT_PROFILE,
   type ProfileLanguage,
   type ProfileSkill,
+  type SkillScale,
   type StaticProfile,
 } from "../../core/profile";
 import { msg, type Lang } from "../../core/text";
@@ -60,7 +61,7 @@ export interface RoleView {
 }
 
 export interface SkillLevel {
-  level: 3 | 4 | 5;
+  level: SkillScale;
   skills: ProfileSkill[];
 }
 
@@ -185,9 +186,9 @@ export function roleView(
   };
 }
 
-/** Skills grouped by level 5, 4, 3 (empty levels omitted). */
+/** Skills grouped by level 5 down to 1 (empty levels omitted; admin order inside a level). */
 export function skillLevels(profile: StaticProfile = DEFAULT_PROFILE): SkillLevel[] {
-  return ([5, 4, 3] as const)
+  return ([5, 4, 3, 2, 1] as const)
     .map((level) => ({ level, skills: profile.skills.filter((s) => s.level === level) }))
     .filter((l) => l.skills.length > 0);
 }

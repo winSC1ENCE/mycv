@@ -11,7 +11,8 @@ class PersonAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.Technology)
 class TechnologyAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("name", "category", "order", "is_published")
+    list_display = ("name", "category", "order", "show_in_radio", "is_published")
+    list_filter = ("show_in_radio",)
     search_fields = ("name", "category")
     prepopulated_fields = {"slug": ("name",)}
 

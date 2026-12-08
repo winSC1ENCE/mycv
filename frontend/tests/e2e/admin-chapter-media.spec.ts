@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Response } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,7 +57,7 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   await expect(items.first().locator("img")).toBeVisible();
 
   // Set the second as cover, change its alt text, move it up.
-  const patched = (): Promise<unknown> =>
+  const patched = (): Promise<Response> =>
     page.waitForResponse(
       (r) => /\/media\/\d+\/$/.test(r.url()) && r.request().method() === "PATCH",
     );

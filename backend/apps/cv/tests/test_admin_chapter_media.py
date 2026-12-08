@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import datetime as dt
+import io
 from pathlib import Path
 from typing import Any
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework.test import APIClient
 
 from apps.cv import admin_chapter_media, models
@@ -186,8 +188,17 @@ def test_patch_role_only_keeps_order(chapter: models.Chapter, staff: APIClient) 
     assert resp.json()["order"] == 3
 
 
+def _opaque_png() -> bytes:
+    """Opaque 4x3 RGB PNG: auto fit is ``cover`` regardless of PNG plugins loaded."""
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 3), (200, 10, 10)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def test_patch_fit_and_focal_point(chapter: models.Chapter, staff: APIClient) -> None:
-    link = staff.post(url(chapter), {"file": upload()}, format="multipart").json()
+    link = staff.post(
+        url(chapter), {"file": upload(content=_opaque_png())}, format="multipart"
+    ).json()
     assert (link["media"]["fit"], link["media"]["effective_fit"]) == ("auto", "cover")
     resp = staff.patch(
         url(chapter, link["id"]), {"fit": "contain", "focal_x": 0.25, "focal_y": 1}, format="json"

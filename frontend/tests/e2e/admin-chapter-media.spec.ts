@@ -72,6 +72,23 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   await items.nth(1).locator("[data-test=media-up]").click();
   await expect(items.first().locator("[data-test=media-alt]")).toHaveValue("Zweites Bild");
 
+  // Image fit and focal point (story #120): choose "contain", click into the thumbnail.
+  const fitSaved = patched();
+  await items.first().locator("[data-test=media-fit]").selectOption("contain");
+  expect((await fitSaved).status()).toBe(200);
+  await expect(items.first().locator("[data-test=media-fit]")).toHaveValue("contain");
+  const focalSaved = patched();
+  await items
+    .first()
+    .locator("[data-test=media-focal]")
+    .click({ position: { x: 16, y: 48 } });
+  const focalBody = (await (await focalSaved).json()) as {
+    media: { focal_x: number; focal_y: number };
+  };
+  expect(focalBody.media.focal_x).toBeCloseTo(0.25, 1);
+  expect(focalBody.media.focal_y).toBeCloseTo(0.75, 1);
+  await expect(items.first().locator("img")).toHaveCSS("object-fit", "contain");
+
   // Remove one (confirm dialog); the other stays.
   page.once("dialog", (d) => void d.accept());
   await items.first().locator("[data-test=media-remove]").click();

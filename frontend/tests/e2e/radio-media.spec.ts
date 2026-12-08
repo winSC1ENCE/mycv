@@ -135,6 +135,89 @@ test.describe("radio media", () => {
     expect(stored).not.toContain("media-e2e");
   });
 
+  const lockedDoc = (withKey: boolean): Media[] => [
+    { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
+    {
+      id: 2,
+      role: "attachment",
+      kind: "document",
+      url: withKey ? "/media-e2e/ok/doc.pdf" : null,
+      alt_text: "Zeugnis",
+    },
+  ];
+
+  test("locked document tile opens the key dialog and tunes in after unlocking", async ({
+    page,
+  }) => {
+    await load(page, scenario("light", false), lockedDoc);
+    await openTime(page);
+    const locked = page.getByTestId("radio-media-locked-2");
+    await expect(locked).toBeVisible();
+    await expect(locked).toContainText("Mit Schluessel sichtbar");
+    await expect(page.getByTestId("radio-media-link-2")).toHaveCount(0);
+    const box = await page.locator(".pl .media").boundingBox();
+    // Enter on the focused tile opens the existing dialog
+    await locked.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId(TID.keyDialog)).toBeVisible();
+    await page.fill("#radio-key-input", POC_KEY);
+    await page.keyboard.press("Enter");
+    const link = page.getByTestId("radio-media-link-2");
+    await expect(link).toBeVisible();
+    await expect(link).toHaveClass(/tuning/);
+    await expect(page.getByTestId("radio-media-locked-2")).toHaveCount(0);
+    await expect(link).not.toHaveClass(/tuning/);
+    // fixed frame: nothing moved
+    expect(await page.locator(".pl .media").boundingBox()).toEqual(box);
+  });
+
+  test("tuning in is not animated under reduced motion", async ({ page }) => {
+    await load(page, { ...scenario("light", false), reducedMotion: true }, lockedDoc);
+    await openTime(page);
+    await page.getByTestId("radio-media-locked-2").click();
+    await page.fill("#radio-key-input", POC_KEY);
+    await page.keyboard.press("Enter");
+    const link = page.getByTestId("radio-media-link-2");
+    await expect(link).toBeVisible();
+    await expect(link).not.toHaveClass(/tuning/);
+  });
+
+  test("shows the PDF preview with key and the focal point of an image", async ({ page }) => {
+    await load(page, scenario("light", true), () => [
+      {
+        id: 1,
+        role: "cover",
+        kind: "image",
+        url: "/media-e2e/ok/cover.png",
+        alt_text: "Cover",
+        fit: "contain",
+        focal_x: 0.2,
+        focal_y: 0.8,
+      } as Media,
+      {
+        id: 2,
+        role: "attachment",
+        kind: "document",
+        url: "/media-e2e/ok/doc.pdf",
+        preview_url: "/media-e2e/ok/preview.png",
+        alt_text: "Zeugnis",
+      } as Media,
+    ]);
+    await openTime(page);
+    await expect(page.getByTestId("radio-media-preview-2")).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .getByTestId("radio-media-preview-2")
+          .evaluate((el: HTMLImageElement) => el.naturalWidth),
+      )
+      .toBe(1);
+    const cover = page.getByTestId("radio-media-img-1");
+    await expect(cover).toHaveClass(/fit-contain/);
+    await expect(cover).toHaveCSS("object-fit", "contain");
+    await expect(cover).toHaveCSS("object-position", /20%|\d+(\.\d+)?px/);
+  });
+
   for (const theme of ["light", "dark"] as const) {
     test(`has no serious accessibility violations (${theme})`, async ({ page }) => {
       await load(page, scenario(theme, true), () => [
@@ -148,6 +231,13 @@ test.describe("radio media", () => {
         },
       ]);
       await openTime(page);
+      await expectA11yClean(page);
+    });
+
+    test(`locked tile has no serious accessibility violations (${theme})`, async ({ page }) => {
+      await load(page, scenario(theme, false), lockedDoc);
+      await openTime(page);
+      await expect(page.getByTestId("radio-media-locked-2")).toBeVisible();
       await expectA11yClean(page);
     });
   }

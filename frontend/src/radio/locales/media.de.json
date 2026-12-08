@@ -29,7 +29,8 @@
       "reference": "Arbeitszeugnis",
       "certificate": "Zeugnis / Diplom",
       "document": "Dokument",
-      "pdf": "PDF"
+      "pdf": "PDF",
+      "locked": "Mit Schluessel sichtbar"
     }
   }
 }

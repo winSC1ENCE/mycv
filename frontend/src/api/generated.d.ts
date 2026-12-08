@@ -921,6 +921,7 @@ export interface components {
             visibility?: components["schemas"]["VisibilityEnum"];
             readonly technologies: components["schemas"]["ChapterTechnology"][];
             readonly media: components["schemas"]["ChapterMedia"][];
+            readonly certificates: components["schemas"]["ChapterCertificate"][];
             /** Format: uri */
             url?: string;
             /** Format: uri */
@@ -1058,12 +1059,43 @@ export interface components {
             visibility?: components["schemas"]["VisibilityEnum"];
             readonly technologies: components["schemas"]["ChapterTechnology"][];
             readonly media: components["schemas"]["ChapterMedia"][];
+            readonly certificates: components["schemas"]["ChapterCertificate"][];
             /** Format: uri */
             url?: string;
             /** Format: uri */
             repo_url?: string;
             /** Format: int64 */
             order?: number;
+        };
+        /**
+         * @description Certificate of a chapter; it inherits the visibility of the chapter.
+         *
+         *     ``url`` is the certificate file: a signed URL with a valid access key
+         *     (certificate files are ``key``, ``private`` in a private chapter), null
+         *     without key or without file.
+         */
+        ChapterCertificate: {
+            readonly id: number;
+            name: string;
+            name_de?: string;
+            issuer: string;
+            /** Format: date */
+            issue_date: string;
+            readonly url: string | null;
+        };
+        /**
+         * @description Certificate of a chapter; it inherits the visibility of the chapter.
+         *
+         *     ``url`` is the certificate file: a signed URL with a valid access key
+         *     (certificate files are ``key``, ``private`` in a private chapter), null
+         *     without key or without file.
+         */
+        ChapterCertificateRequest: {
+            name: string;
+            name_de?: string;
+            issuer: string;
+            /** Format: date */
+            issue_date: string;
         };
         /**
          * @description * `work` - Work
@@ -1642,6 +1674,11 @@ export interface components {
             title_de?: string;
             /** Format: email */
             email?: string;
+            /**
+             * Format: email
+             * @description Contact address shown to everyone (not masked); empty hides it.
+             */
+            public_email?: string;
             phone?: string;
             location?: string;
             address?: string;
@@ -1801,6 +1838,11 @@ export interface components {
             title_de?: string;
             /** Format: email */
             email: string;
+            /**
+             * Format: email
+             * @description Contact address shown to everyone (not masked); empty hides it.
+             */
+            public_email?: string;
             phone?: string;
             location?: string;
             address?: string;
@@ -1858,6 +1900,11 @@ export interface components {
             title_de?: string;
             /** Format: email */
             email: string;
+            /**
+             * Format: email
+             * @description Contact address shown to everyone (not masked); empty hides it.
+             */
+            public_email?: string;
             phone?: string;
             location?: string;
             address?: string;
@@ -1910,6 +1957,11 @@ export interface components {
             title_de?: string;
             /** Format: email */
             email: string;
+            /**
+             * Format: email
+             * @description Contact address shown to everyone (not masked); empty hides it.
+             */
+            public_email?: string;
             phone?: string;
             location?: string;
             address?: string;

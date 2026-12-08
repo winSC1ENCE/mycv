@@ -4337,6 +4337,13 @@
                         },
                         "readOnly": true
                     },
+                    "certificates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChapterCertificate"
+                        },
+                        "readOnly": true
+                    },
                     "url": {
                         "type": "string",
                         "format": "uri",
@@ -4376,6 +4383,7 @@
                     }
                 },
                 "required": [
+                    "certificates",
                     "id",
                     "kind",
                     "legacy_id",
@@ -4792,6 +4800,13 @@
                         },
                         "readOnly": true
                     },
+                    "certificates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChapterCertificate"
+                        },
+                        "readOnly": true
+                    },
                     "url": {
                         "type": "string",
                         "format": "uri",
@@ -4810,11 +4825,79 @@
                     }
                 },
                 "required": [
+                    "certificates",
                     "id",
                     "kind",
                     "media",
                     "technologies",
                     "title"
+                ]
+            },
+            "ChapterCertificate": {
+                "type": "object",
+                "description": "Certificate of a chapter; it inherits the visibility of the chapter.\n\n``url`` is the certificate file: a signed URL with a valid access key\n(certificate files are ``key``, ``private`` in a private chapter), null\nwithout key or without file.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "issuer": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "issue_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "url": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "issue_date",
+                    "issuer",
+                    "name",
+                    "url"
+                ]
+            },
+            "ChapterCertificateRequest": {
+                "type": "object",
+                "description": "Certificate of a chapter; it inherits the visibility of the chapter.\n\n``url`` is the certificate file: a signed URL with a valid access key\n(certificate files are ``key``, ``private`` in a private chapter), null\nwithout key or without file.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "issuer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                    },
+                    "issue_date": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "issue_date",
+                    "issuer",
+                    "name"
                 ]
             },
             "ChapterKindEnum": {
@@ -6429,6 +6512,12 @@
                         "minLength": 1,
                         "maxLength": 254
                     },
+                    "public_email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Contact address shown to everyone (not masked); empty hides it.",
+                        "maxLength": 254
+                    },
                     "phone": {
                         "type": "string",
                         "maxLength": 40
@@ -6867,6 +6956,12 @@
                         "format": "email",
                         "maxLength": 254
                     },
+                    "public_email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Contact address shown to everyone (not masked); empty hides it.",
+                        "maxLength": 254
+                    },
                     "phone": {
                         "type": "string",
                         "maxLength": 40
@@ -7060,6 +7155,12 @@
                         "format": "email",
                         "maxLength": 254
                     },
+                    "public_email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Contact address shown to everyone (not masked); empty hides it.",
+                        "maxLength": 254
+                    },
                     "phone": {
                         "type": "string",
                         "maxLength": 40
@@ -7189,6 +7290,12 @@
                         "type": "string",
                         "format": "email",
                         "minLength": 1,
+                        "maxLength": 254
+                    },
+                    "public_email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Contact address shown to everyone (not masked); empty hides it.",
                         "maxLength": 254
                     },
                     "phone": {

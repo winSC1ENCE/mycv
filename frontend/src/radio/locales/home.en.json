@@ -1,6 +1,6 @@
 {
   "radiohome": {
-    "brand": "Radio bynico.ch",
+    "brand": "CV Radio bynico.ch",
     "tools": {
       "language": "Sprache / Language",
       "toLight": "Switch to light mode",
@@ -19,7 +19,7 @@
     },
     "hero": {
       "start": "Start the show",
-      "time": "Zeitreise Podcast"
+      "time": "Time Travel Podcast"
     },
     "presets": {
       "label": "Or jump straight to a station",

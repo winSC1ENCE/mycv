@@ -1,6 +1,6 @@
 {
   "radiotime": {
-    "caption": "Time travel podcast · Episode {n}/{total}",
+    "caption": "Time Travel Podcast · Episode {n}/{total}",
     "slider": "Time travel: choose an episode",
     "sliderText": "Episode {n} of {total}: {title}, {year}",
     "filter": "Show and hide lanes",

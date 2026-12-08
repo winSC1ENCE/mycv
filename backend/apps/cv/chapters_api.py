@@ -44,6 +44,12 @@ def visible_chapters(
         .prefetch_related(
             "technologies",
             Prefetch("chapter_media", queryset=media.select_related("media")),
+            Prefetch(
+                "certificates",
+                queryset=models.Certificate.objects.filter(is_published=True).select_related(
+                    "media"
+                ),
+            ),
         )
     )
 
@@ -81,11 +87,35 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
         return media_access.media_url(obj.media, access_granted=granted, level=level)
 
 
+class ChapterCertificateSerializer(serializers.ModelSerializer[models.Certificate]):
+    """Certificate of a chapter; it inherits the visibility of the chapter.
+
+    ``url`` is the certificate file: a signed URL with a valid access key
+    (certificate files are ``key``, ``private`` in a private chapter), null
+    without key or without file.
+    """
+
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = models.Certificate
+        fields = ["id", "name", "name_de", "issuer", "issue_date", "url"]
+
+    def get_url(self, obj: models.Certificate) -> str | None:
+        if obj.media is None or not obj.media.is_published or obj.chapter is None:
+            return None
+        granted: bool = self.context.get("access_granted", False)
+        private = obj.chapter.visibility == models.Chapter.Visibility.PRIVATE
+        level = media_access.PRIVATE if private else media_access.KEY
+        return media_access.media_url(obj.media, access_granted=granted, level=level)
+
+
 class ChapterSerializer(serializers.ModelSerializer[models.Chapter]):
     """One chapter exactly as frozen in docs/concept/api-chapters.md."""
 
     technologies = ChapterTechnologySerializer(many=True, read_only=True)
     media = ChapterMediaSerializer(source="chapter_media", many=True, read_only=True)
+    certificates = ChapterCertificateSerializer(many=True, read_only=True)
 
     class Meta:
         model = models.Chapter
@@ -111,6 +141,7 @@ class ChapterSerializer(serializers.ModelSerializer[models.Chapter]):
             "visibility",
             "technologies",
             "media",
+            "certificates",
             "url",
             "repo_url",
             "order",

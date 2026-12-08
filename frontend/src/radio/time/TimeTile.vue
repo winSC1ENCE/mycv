@@ -6,12 +6,12 @@ import { useRadioChaptersStore } from "../stores/chapters";
 import type { ChapterMedia } from "../types";
 
 /**
- * One of the two fixed media tiles. The frame is always there (placeholder,
- * loading, error), so nothing moves when an image arrives or fails. Signed URLs
- * stay in the props and in the DOM; nothing is stored.
+ * One of the two fixed media tiles. The frame is always there (invisible when
+ * empty, otherwise loading, error), so nothing moves when an image arrives or fails.
+ * Signed URLs stay in the props and in the DOM; nothing is stored.
  */
 const props = defineProps<{
-  /** Content of the tile; null shows the placeholder. */
+  /** Content of the tile; null: invisible reserved frame. */
   item: ChapterMedia | null;
   /** Placeholder label (already translated). */
   label: string;
@@ -84,6 +84,14 @@ function onError(): void {
     <em v-if="item.kind === 'document'">{{ t("radiomedia.tile.pdf") }}</em>
     <span class="sr">{{ t("radiomedia.media.opens") }}</span>
   </a>
+  <!-- No media: the frame keeps its space but is invisible (no placeholder, no layout shift). -->
+  <div
+    v-else-if="item === null"
+    class="md ph empty"
+    :class="doc ? 'doc' : 'photo'"
+    aria-hidden="true"
+    :data-testid="`${MEDIA_PREFIX}tile-${n}`"
+  ></div>
   <div
     v-else
     class="md ph"

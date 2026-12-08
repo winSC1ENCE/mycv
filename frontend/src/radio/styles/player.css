@@ -214,6 +214,10 @@
   align-items: center;
   box-shadow: var(--shadow);
 }
+/* CV show: the caption is not shown, the zone keeps its box (0 px layout shift). */
+.pl .pcap.blank {
+  visibility: hidden;
+}
 .pl .pcap span {
   display: -webkit-box;
   -webkit-box-orient: vertical;

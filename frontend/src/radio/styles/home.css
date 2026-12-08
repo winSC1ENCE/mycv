@@ -340,38 +340,6 @@
   text-transform: uppercase;
   margin: 2px 4px -4px;
 }
-/* Access key: 24 px target (WCAG 2.5.8) in the free right end of the label row; wider hit area. */
-.radio-root .lbl .keyb {
-  position: absolute;
-  right: -4px;
-  top: 50%;
-  width: 24px;
-  height: 24px;
-  margin-top: -12px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  letter-spacing: 0;
-}
-.radio-root .lbl .keyb::after {
-  content: "";
-  position: absolute;
-  inset: 0 -10px;
-}
-.radio-root .lbl .keyb:hover {
-  color: var(--ink);
-}
-.radio-root .lbl .keyb[aria-pressed="true"] {
-  color: var(--accent-text);
-}
-.radio-root .lbl .keyb svg {
-  width: 16px;
-  height: 16px;
-}
 .radio-root .presets {
   flex: 1 0 auto;
   display: grid;

@@ -79,8 +79,9 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Ohne Schluessel fehlen `key`-Kapitel (POC: gesperrt sichtbar): Nummerierung, Dauer, Bahnen und "Folge i/n" weichen ohne Schluessel vom POC-Bild ab. Parity-Tests mit Schluessel.
 - A11y-Ergaenzungen: Dialog-Name, `inert` bei offenem Player, Fokus-Rueckgabe, Fokus-Trap.
 - Burst-Timer wird von `level(0)`/`stop` abgebrochen; Burst ist von der Sprache entkoppelt.
-- Home: Schluessel-Button als 24-px-Icon am Ende der Preset-Zeile (in der Tool-Zeile ist auf dem Handy kein Platz), Datenschutz/Classic/Mail in der Fusszeile, Marke ohne Untertitel, `--accent-text`, dunkleres `.pri` und deckende Hero-Untertitel fuer WCAG AA.
-- Zeitreise: Kachel 2 hat immer das Dokument-Verhaeltnis, Hobby-Platzhalter statt der Sperransicht.
+- Home: Schluessel-Button als weitere `.hb`-Taste oben rechts in der Tool-Gruppe (Sprache, Theme, Ton, Schluessel; Schluessel-Icon im gleichen Strich-Stil, DE/EN-aria-label, `data-testid` unveraendert), nicht mehr als 24-px-Icon in der Preset-Zeile (dort abgeschnitten, kaum sichtbar). Fusszeile nur noch mit Mail-Link: die Links "Klassisch" und "Datenschutz" entfallen (die Routen bleiben). Marke ohne Untertitel, `--accent-text`, dunkleres `.pri` und deckende Hero-Untertitel fuer WCAG AA.
+- Player "Sendung starten" (CV): keine Caption `.pcap`; die Zone behaelt ihre feste Hoehe (`visibility: hidden`, 0 px Layoutverschiebung), die Live-Region fuer Screenreader bleibt. In der Zeitreise bleibt die Caption.
+- Zeitreise: Kachel 2 hat immer das Dokument-Verhaeltnis. Kacheln ohne Foto/Dokument zeigen keinen Platzhalter (kein Icon, kein Label, kein Rahmen); der Platz bleibt reserviert, die Kachel ist unsichtbar und `aria-hidden` (0 px Verschiebung). Fehlgeschlagene Bilder zeigen weiter den Hinweis. Die Sperransicht des POC entfaellt (siehe oben, ohne Schluessel fehlen key-Kapitel).
 - Integration: Der Player oeffnet erst nach der Nadelfahrt (520 ms) und nachdem sein Chunk geladen ist (erster Pointer-Kontakt); der Home-Zustand folgt dem Player ueber `radioPlayer.lastStation`.
 - Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
 

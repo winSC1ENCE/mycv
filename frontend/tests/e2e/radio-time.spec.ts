@@ -337,7 +337,9 @@ test.describe("time travel variants", () => {
     await expect(page.locator(".pl.open")).toBeVisible();
     await expect(page.getByTestId("radio-media-img-1")).toBeVisible();
     await expect(page.getByTestId("radio-media-img-2")).toHaveCount(0);
-    await expect(page.getByTestId("radio-media-tile-2")).toBeVisible();
+    // No media for tile 2: the frame is reserved but invisible (no placeholder).
+    await expect(page.getByTestId("radio-media-tile-2")).toBeAttached();
+    await expect(page.getByTestId("radio-media-tile-2")).toBeHidden();
     const stored = await page.evaluate(() =>
       JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
     );

@@ -75,13 +75,16 @@
   max-width: 100%;
 }
 
-/* ---------- lanes (fixed height: 3 rows + 22 px axis + 4 px) ---------- */
+/* ---------- lanes (fixed height: 4 rows + 22 px axis + 4 px) ----------
+   Deliberate deviation from the POC: four lanes (own milestone lane) in the same
+   box, so the row pitch is 3/4 of the POC row (24 px instead of 32 px, 28.5 px
+   instead of 38 px); bars are thin capsules. The box height is unchanged. */
 .pl .tlbox {
-  --rowh: 32px;
-  --bh: 22px;
+  --rowh: 24px;
+  --bh: 5px;
   flex: none;
   position: relative;
-  height: calc(var(--rowh) * 3 + 22px + 4px);
+  height: calc(var(--rowh) * 4 + 22px + 4px);
   padding: 0 18px 4px;
   outline: none;
   touch-action: none;
@@ -90,7 +93,7 @@
 }
 .pl .tl.lanes {
   position: relative;
-  height: calc(var(--rowh) * 3 + 22px);
+  height: calc(var(--rowh) * 4 + 22px);
   padding-left: 112px;
 }
 .pl .lnl {
@@ -142,10 +145,10 @@
 .pl .bar {
   position: absolute;
   height: var(--bh);
-  min-width: 8px;
-  border-radius: 11px;
+  min-width: 6px;
+  border-radius: 3px;
   background: var(--kc);
-  opacity: 0.92;
+  opacity: 0.55;
   transition:
     opacity 0.2s,
     box-shadow 0.2s;
@@ -153,18 +156,24 @@
 .pl .bar.off {
   opacity: 0.12;
 }
-.pl .bar.cur,
+/* Active episode: full opacity and a thicker capsule (scaleY keeps the layout). */
+.pl .bar.cur {
+  transform: scaleY(1.8);
+  box-shadow: 0 0 0 1.5px var(--bg);
+  z-index: 3;
+  opacity: 1;
+}
 .pl .d.cur {
   box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 5px var(--kc);
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--kc);
   z-index: 3;
   opacity: 1;
 }
 .pl .d {
   position: absolute;
-  width: 15px;
-  height: 15px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--kc);
   transform: translate(-50%, -50%);
@@ -175,7 +184,7 @@
 }
 .pl .d.lock {
   background: var(--bg);
-  border: 2px solid var(--kc);
+  border: 1.5px solid var(--kc);
 }
 .pl .band {
   position: absolute;
@@ -248,6 +257,9 @@
 }
 .pl .cx.k-life {
   --tint: var(--c-life);
+}
+.pl .cx.k-mile {
+  --tint: var(--c-mile);
 }
 .pl .cx .chip {
   display: inline-block;
@@ -377,11 +389,8 @@
     align-items: start;
   }
   .pl .tlbox {
-    --rowh: 38px;
-    --bh: 26px;
-  }
-  .pl .bar {
-    border-radius: 13px;
+    --rowh: 28.5px;
+    --bh: 6px;
   }
 }
 @media (max-height: 720px) {

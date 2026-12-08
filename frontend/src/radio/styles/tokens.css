@@ -13,9 +13,11 @@
   --k-work: #5d7f98;
   --k-school: #6b8f71;
   --k-life: #c79563;
+  --k-mile: #a1688f;
   --c-work: var(--k-work);
   --c-school: var(--k-school);
   --c-life: var(--k-life);
+  --c-mile: var(--k-mile);
   --c-pub: var(--accent);
   --shadow:
     0 8px 24px color-mix(in srgb, var(--ink) 8%, transparent),
@@ -44,6 +46,7 @@
   --c-work: color-mix(in srgb, var(--k-work) 70%, #fff);
   --c-school: color-mix(in srgb, var(--k-school) 70%, #fff);
   --c-life: color-mix(in srgb, var(--k-life) 70%, #fff);
+  --c-mile: color-mix(in srgb, var(--k-mile) 70%, #fff);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
   --accent-text: color-mix(in srgb, var(--accent) 70%, #fff);
   --accent-lang: var(--accent-text);

@@ -2,7 +2,7 @@ import { clamp } from "./math";
 import { TIME_LANES, type Episode, type TimeLane } from "./types";
 
 /** Default row height of a lane [px] when it cannot be measured. */
-export const DEFAULT_ROW_HEIGHT = 32;
+export const DEFAULT_ROW_HEIGHT = 24;
 
 /** Pointer position relative to the bars box. */
 export interface PickInput {

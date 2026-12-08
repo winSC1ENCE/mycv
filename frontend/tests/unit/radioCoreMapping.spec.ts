@@ -69,7 +69,7 @@ describe("parity fixture with 22 POC chapters", () => {
     expect(pocChapters.filter((c) => c.visibility === "key")).toHaveLength(7);
   });
 
-  it("with key: 22 episodes, numbered 1..22, three lanes, hue (i * 47) % 360", () => {
+  it("with key: 22 episodes, numbered 1..22, four lanes, hue (i * 47) % 360", () => {
     const m = model(pocChapters, true, "de", pocPerson);
     expect(m.episodes).toHaveLength(22);
     expect(m.episodes.map((e) => e.num)).toEqual(Array.from({ length: 22 }, (_, i) => i + 1));
@@ -182,6 +182,8 @@ describe("lanes: milestone and project table", () => {
     [{ kind: "project", subtype: "code" }, "work"],
     [{ kind: "project", subtype: "other" }, "work"],
     [{ kind: "project", subtype: "" }, "work"],
+    [{ kind: "milestone", subtype: "award" }, "milestone"],
+    [{ kind: "milestone" }, "milestone"],
   ];
   it.each(rows)("%j -> %s", (over, lane) => {
     expect(directLane(mk(over) as Chapter)).toBe(lane);
@@ -191,33 +193,41 @@ describe("lanes: milestone and project table", () => {
   it("exports the tables", () => {
     expect(PROJECT_LANE).toEqual({ woodwork: "hobby", code: "work" });
     expect(KIND_LANE.education).toBe("education");
-    expect(directLane({ kind: "milestone", subtype: "award" })).toBeNull();
+    expect(directLane({ kind: "milestone", subtype: "award" })).toBe("milestone");
   });
 
-  it("puts a milestone in the lane of the nearest chapter", () => {
+  it("puts every milestone on its own lane, whatever chapters are nearby", () => {
     const chapters = [
       mk({ id: 1, kind: "work", start: "2010-01-01", end: "2012-12-31" }),
       mk({ id: 2, kind: "education", start: "2015-01-01", end: "2018-12-31" }),
-      mk({ id: 3, kind: "hobby", start: "2020-01-01", end: "2021-12-31" }),
       mk({ id: 10, kind: "milestone", subtype: "award", start: "2017-06-01", end: null }),
-      mk({ id: 11, kind: "milestone", start: "2013-06-01", end: null }),
-      mk({ id: 12, kind: "milestone", start: "2019-10-01", end: null }),
+      mk({ id: 11, kind: "milestone", start: "2011-06-01", end: null }),
+      mk({ id: 12, kind: "milestone" }),
     ];
-    const lane = (id: number): string | undefined =>
-      model(chapters).episodes.find((e) => e.id === id)?.lane;
-    expect(lane(10)).toBe("education");
-    expect(lane(11)).toBe("work");
-    expect(lane(12)).toBe("hobby");
+    const eps = model(chapters).episodes;
+    for (const id of [10, 11, 12]) {
+      const e = eps.find((x) => x.id === id);
+      expect(e?.lane).toBe("milestone");
+      expect(e?.point).toBe(true);
+    }
+    expect(eps.find((x) => x.id === 1)?.lane).toBe("work");
+    expect(model(chapters).lanes).toEqual(["work", "education", "milestone"]);
   });
 
-  it("breaks ties towards the earlier lane and defaults to work", () => {
-    const chapters = [
-      mk({ id: 1, kind: "hobby", start: "2010-01-01", end: "2012-12-31" }),
-      mk({ id: 2, kind: "education", start: "2010-01-01", end: "2012-12-31" }),
-      mk({ id: 3, kind: "milestone", start: "2011-01-01", end: null }),
-    ];
-    expect(model(chapters).episodes.find((e) => e.id === 3)?.lane).toBe("education");
-    expect(model([mk({ id: 3, kind: "milestone" })]).episodes[0]?.lane).toBe("work");
+  it("shows only the start date of a milestone, even with a stale end", () => {
+    const base = { id: 3, kind: "milestone" as const, subtype: "award" };
+    const day = { start_precision: "day" as const };
+    const open = model([mk({ ...base, ...day, start: "1976-11-11", end: null })]).episodes[0];
+    expect(open?.range).toBe("11. November 1976");
+    expect(open?.line).not.toMatch(/seit|heute/);
+    expect(open?.line).toContain("11. November 1976");
+    expect(open?.durationText).toBeNull();
+    const stale = model([mk({ ...base, ...day, start: "1976-11-11", end: "1980-01-31" })])
+      .episodes[0];
+    expect(stale?.range).toBe("11. November 1976");
+    expect(stale?.line).not.toContain("1980");
+    const year = model([mk({ ...base, start: "1976-01-01", start_precision: "year" })]).episodes[0];
+    expect(year?.range).toBe("1976");
   });
 
   it("draws milestones as points and keeps bars at least 1.2 percent wide", () => {

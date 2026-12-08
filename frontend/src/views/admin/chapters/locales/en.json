@@ -48,6 +48,7 @@
       "visibility": "Visibility"
     },
     "start": "Start",
+    "date": "Date",
     "end": "End",
     "ongoing": "until today",
     "precision": {

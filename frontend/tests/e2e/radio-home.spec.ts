@@ -326,7 +326,8 @@ test.describe("scroll lock", () => {
     await preparePage(page, scenario(1280, 800, "light"));
     await waitReady(page);
     await expect(page.locator("html")).toHaveClass(/radio-lock/);
-    await page.getByTestId(TID.footerClassic).click();
+    // The footer no longer links to /classic: navigate directly.
+    await page.goto("/classic");
     await expect(page).toHaveURL(/\/classic$/);
     await expect(page.locator("html")).not.toHaveClass(/radio-lock/);
     await expect(page.locator("body")).not.toHaveClass(/radio-lock/);

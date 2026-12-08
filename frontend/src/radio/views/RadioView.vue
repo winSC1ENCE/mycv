@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
       @pointerdown.capture="preloadPlayer"
     >
       <div class="page">
-        <HomeTop />
+        <HomeTop :key-active="accessGranted" @key="openKey" />
         <HomeRadio
           :frequency="home.frequency.value"
           :station-name="home.stationName.value"
@@ -243,9 +243,7 @@ onBeforeUnmount(() => {
           :frequencies="frequencies"
           :loading="!ready"
           :disabled="!ready"
-          :key-active="accessGranted"
           @select="selectStation"
-          @key="openKey"
         />
       </div>
       <HomeFooter :email="person.email" />

@@ -129,6 +129,9 @@ describe("home view", () => {
     for (const id of [TID.lang, TID.theme, TID.sound, TID.keyOpen, TID.footer]) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(true);
     }
+    // The key button lives in the header tools group, not in the presets label row.
+    expect(wrapper.find(`.tools [data-testid="${TID.keyOpen}"]`).exists()).toBe(true);
+    expect(wrapper.find(`.lbl [data-testid="${TID.keyOpen}"]`).exists()).toBe(false);
     expect(wrapper.html()).not.toContain("v-html");
     wrapper.unmount();
   });
@@ -299,11 +302,11 @@ describe("home view", () => {
     wrapper.unmount();
   });
 
-  it("has the mandatory links: privacy, classic, mail", async () => {
+  it("footer has only the mail link (privacy and classic links removed)", async () => {
     const { wrapper } = mountView();
     await flushPromises();
-    expect(tid(wrapper, TID.footerPrivacy).attributes("href")).toBe("/datenschutz");
-    expect(tid(wrapper, TID.footerClassic).attributes("href")).toBe("/classic");
+    expect(wrapper.find(`[data-testid="${TID.footerPrivacy}"]`).exists()).toBe(false);
+    expect(wrapper.find(`[data-testid="${TID.footerClassic}"]`).exists()).toBe(false);
     expect(tid(wrapper, TID.footerMail).attributes("href")).toBe(`mailto:${poc.person.email}`);
     wrapper.unmount();
   });

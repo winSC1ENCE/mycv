@@ -75,8 +75,8 @@ class TimelineEntryAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.MediaAsset)
 class MediaAssetAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("file", "kind", "alt_text", "order")
-    list_filter = ("kind",)
+    list_display = ("file", "kind", "fit", "alt_text", "order")
+    list_filter = ("kind", "fit")
 
 
 class ChapterMediaInline(admin.TabularInline):  # type: ignore[type-arg]

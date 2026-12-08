@@ -15,6 +15,7 @@ vi.mock("@/api/adminChapters", async (orig) => ({
   chapterMediaApi: api,
 }));
 
+import { ADMIN_EXTRA } from "./helpers-media";
 import ChapterMediaSection from "@/views/admin/chapters/ChapterMediaSection.vue";
 import chEn from "@/views/admin/chapters/locales/en.json";
 
@@ -23,7 +24,13 @@ function link(id: number, order: number, over: Partial<ChapterMediaLink> = {}): 
     id,
     role: "gallery",
     order,
-    media: { id: id + 100, kind: "image", url: `/media/${id}.png?sig=x`, alt_text: `alt${id}` },
+    media: {
+      id: id + 100,
+      kind: "image",
+      url: `/media/${id}.png?sig=x`,
+      alt_text: `alt${id}`,
+      ...ADMIN_EXTRA,
+    },
     ...over,
   };
 }
@@ -58,7 +65,9 @@ describe("ChapterMediaSection", () => {
   it("lists media with thumbnail and document fallback", async () => {
     api.list.mockResolvedValue([
       link(1, 0),
-      link(2, 1, { media: { id: 9, kind: "document", url: "/media/a.pdf", alt_text: "" } }),
+      link(2, 1, {
+        media: { id: 9, kind: "document", url: "/media/a.pdf", alt_text: "", ...ADMIN_EXTRA },
+      }),
     ]);
     const w = mountSection(5);
     await flushPromises();
@@ -130,9 +139,30 @@ describe("ChapterMediaSection", () => {
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
+  it("saves the fit and the focal point (click on the thumbnail)", async () => {
+    api.update.mockImplementation((_c: number, id: number, patch: Record<string, unknown>) =>
+      Promise.resolve(
+        link(id, 0, {
+          media: { ...link(id, 0).media, ...(patch as object), effective_fit: "contain" },
+        }),
+      ),
+    );
+    const w = mountSection(5);
+    await flushPromises();
+    await w.findAll("[data-test=media-fit]")[0].setValue("contain");
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(5, 1, { fit: "contain" });
+    const focal = w.findAll("[data-test=media-focal]")[0];
+    focal.element.getBoundingClientRect = () =>
+      ({ left: 10, top: 20, width: 100, height: 50 }) as DOMRect;
+    await focal.trigger("click", { clientX: 35, clientY: 70 });
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(5, 1, { focal_x: 0.25, focal_y: 1 });
+  });
+
   it("saves the alt text", async () => {
     api.update.mockResolvedValue(
-      link(1, 0, { media: { id: 101, kind: "image", url: null, alt_text: "neu" } }),
+      link(1, 0, { media: { id: 101, kind: "image", url: null, alt_text: "neu", ...ADMIN_EXTRA } }),
     );
     const w = mountSection(5);
     await flushPromises();

@@ -7,6 +7,7 @@ import { WARP_HOLD_MS, WARP_STEP_MS } from "@/radio/core/warp";
 import { LANE_TOKEN, axisLabels, detailBlocks, markStyle, isRing, pct } from "@/radio/time/lanes";
 import { pickTiles } from "@/radio/time/tiles";
 import type { ChapterMedia } from "@/radio/types";
+import { MEDIA_EXTRA } from "./helpers-media";
 import timeDe from "@/radio/locales/time.de.json";
 import timeEn from "@/radio/locales/time.en.json";
 import mediaDe from "@/radio/locales/media.de.json";
@@ -86,7 +87,7 @@ describe("media tiles", () => {
     role: ChapterMedia["role"],
     kind: ChapterMedia["kind"],
     url: string | null = `/m/${id}`,
-  ): ChapterMedia => ({ id, role, kind, url, alt_text: "" });
+  ): ChapterMedia => ({ id, role, kind, url, alt_text: "", ...MEDIA_EXTRA });
 
   it("takes the cover, then the first document, else the first gallery item", () => {
     const media = [
@@ -113,8 +114,16 @@ describe("media tiles", () => {
       issuer: "Issuer",
       issue_date: "2024-01-01",
       url: "/media/c.pdf?sig=x",
+      preview_url: null,
+      has_file: true,
     };
-    const doc = { id: -7, role: "attachment", kind: "document", url: cert.url };
+    const doc = {
+      id: -7,
+      role: "attachment",
+      kind: "document",
+      url: cert.url,
+      ...MEDIA_EXTRA,
+    };
     expect(pickTiles(media, true, [cert], "de").second).toEqual({ ...doc, alt_text: "Zertifikat" });
     expect(pickTiles(media, true, [cert], "en").second).toEqual({
       ...doc,

@@ -29,7 +29,8 @@
       "reference": "Reference letter",
       "certificate": "Certificate",
       "document": "Document",
-      "pdf": "PDF"
+      "pdf": "PDF",
+      "locked": "Visible with key"
     }
   }
 }

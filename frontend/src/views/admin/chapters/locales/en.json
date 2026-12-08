@@ -85,6 +85,13 @@
         "attachment": "Attachment",
         "gallery": "Gallery"
       },
+      "fit": "Image fit",
+      "fits": {
+        "auto": "Auto",
+        "cover": "Fill (photo)",
+        "contain": "Fit (logo)"
+      },
+      "focalHint": "Click the image to set the focal point",
       "altText": "Alt text",
       "up": "Move up",
       "down": "Move down",

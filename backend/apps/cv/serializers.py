@@ -39,7 +39,17 @@ class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
 class MediaAssetWriteSerializer(serializers.ModelSerializer[models.MediaAsset]):
     class Meta:
         model = models.MediaAsset
-        fields = ["id", "file", "alt_text", "kind", "order", "is_published"]
+        fields = [
+            "id",
+            "file",
+            "alt_text",
+            "kind",
+            "fit",
+            "focal_x",
+            "focal_y",
+            "order",
+            "is_published",
+        ]
 
 
 class TechnologySerializer(serializers.ModelSerializer[models.Technology]):

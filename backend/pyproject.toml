@@ -24,6 +24,7 @@ dependencies = [
     "django-csp>=3.8",
     "sentry-sdk[django]>=2.18",
     "python-json-logger>=2.0",
+    "pypdfium2>=5.15.2",
 ]
 
 [dependency-groups]

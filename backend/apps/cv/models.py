@@ -78,6 +78,10 @@ class Technology(Orderable):
     name = models.CharField(max_length=80, unique=True, db_index=True)
     slug = models.SlugField(max_length=80, unique=True, db_index=True)
     category = models.CharField(max_length=64, blank=True)
+    show_in_radio = models.BooleanField(
+        default=False,
+        help_text="List this technology in the Stack station of the radio player.",
+    )
 
     class Meta(Orderable.Meta):
         verbose_name_plural = "technologies"

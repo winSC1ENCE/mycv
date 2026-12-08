@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Prefetch
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -45,7 +46,7 @@ class MediaAssetWriteSerializer(serializers.ModelSerializer[models.MediaAsset]):
 class TechnologySerializer(serializers.ModelSerializer[models.Technology]):
     class Meta:
         model = models.Technology
-        fields = ["id", "name", "slug", "category", "order"]
+        fields = ["id", "name", "slug", "category", "order", "show_in_radio"]
 
 
 class SkillSerializer(serializers.ModelSerializer[models.Skill]):
@@ -273,7 +274,13 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     def get_skill_categories(self, _obj: models.Person) -> list[Any]:
         qs = (
             models.SkillCategory.objects.filter(is_published=True)
-            .prefetch_related("skills__technologies")
+            .prefetch_related(
+                Prefetch("skills", queryset=models.Skill.objects.filter(is_published=True)),
+                Prefetch(
+                    "skills__technologies",
+                    queryset=models.Technology.objects.filter(is_published=True),
+                ),
+            )
             .order_by("order", "id")
         )
         return SkillCategorySerializer(qs, many=True).data  # type: ignore[return-value]
@@ -446,7 +453,7 @@ class ReadmeWriteSerializer(serializers.ModelSerializer[models.Readme]):
 class TechnologyWriteSerializer(serializers.ModelSerializer[models.Technology]):
     class Meta:
         model = models.Technology
-        fields = ["id", "name", "slug", "category", "order", "is_published"]
+        fields = ["id", "name", "slug", "category", "order", "is_published", "show_in_radio"]
 
 
 class SkillCategoryWriteSerializer(serializers.ModelSerializer[models.SkillCategory]):

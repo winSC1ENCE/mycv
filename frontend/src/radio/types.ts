@@ -1,3 +1,5 @@
+import type { SkillCategory } from "@/api/types";
+
 /**
  * Types for the Radio start page. `Chapter` mirrors the frozen API contract in
  * docs/concept/api-chapters.md (field `chapters` of `GET /api/cv/`).
@@ -89,6 +91,8 @@ export interface RadioData {
   person: RadioPerson;
   chapters: Chapter[];
   accessGranted: boolean;
+  /** API `skill_categories` (stack and languages); empty from the fixture. */
+  skillCategories: SkillCategory[];
   /** `fixture` when the development fallback was used instead of the API. */
   source: "api" | "fixture";
 }

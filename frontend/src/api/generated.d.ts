@@ -1801,6 +1801,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         PatchedTimelineEntryWriteRequest: {
             person?: number | null;
@@ -2277,6 +2279,8 @@ export interface components {
             category?: string;
             /** Format: int64 */
             order?: number;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TechnologyWrite: {
             readonly id: number;
@@ -2286,6 +2290,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TechnologyWriteRequest: {
             name: string;
@@ -2294,6 +2300,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TimelineEntry: {
             readonly id: number;

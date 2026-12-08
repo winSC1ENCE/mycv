@@ -187,6 +187,32 @@ def test_technology_detail_by_slug(api_client: APIClient) -> None:
     assert resp.status_code == status.HTTP_200_OK
 
 
+def test_technology_show_in_radio_defaults_false_and_is_exposed(api_client: APIClient) -> None:
+    tech = TechnologyFactory(slug="go")
+    assert tech.show_in_radio is False
+    shown = TechnologyFactory(slug="rust", show_in_radio=True)
+    assert api_client.get(f"/api/technologies/{tech.slug}/").json()["show_in_radio"] is False
+    assert api_client.get(f"/api/technologies/{shown.slug}/").json()["show_in_radio"] is True
+
+
+def test_cv_skill_categories_only_published_skills_and_technologies(
+    api_client: APIClient,
+) -> None:
+    PersonFactory()
+    category = SkillCategoryFactory()
+    skill = SkillFactory(category=category, level=5)
+    hidden_skill = SkillFactory(category=category, is_published=False)
+    visible = TechnologyFactory(slug="py", show_in_radio=True)
+    hidden = TechnologyFactory(slug="draft", is_published=False)
+    skill.technologies.set([visible, hidden])
+    hidden_skill.technologies.set([visible])
+    body = api_client.get("/api/cv/").json()
+    skills = body["skill_categories"][0]["skills"]
+    assert [s["id"] for s in skills] == [skill.id]
+    techs = skills[0]["technologies"]
+    assert [(t["slug"], t["show_in_radio"]) for t in techs] == [("py", True)]
+
+
 def test_skill_category_detail_by_slug(api_client: APIClient) -> None:
     cat = SkillCategoryFactory(slug="backend")
     resp = api_client.get(f"/api/skill-categories/{cat.slug}/")

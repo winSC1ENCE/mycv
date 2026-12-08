@@ -42,7 +42,9 @@
       "level": {
         "5": "Experte",
         "4": "Solide Praxis",
-        "3": "Erste Praxis"
+        "3": "Erste Praxis",
+        "2": "Grundlagen",
+        "1": "Kenntnisse"
       },
       "scale": "Selbsteinschätzung: 5 = Experte, 4 = solide Praxis, 3 = erste Praxis",
       "contact": {

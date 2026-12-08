@@ -29,8 +29,8 @@ const station = computed(() => model.value.stations[props.index]);
 const role = computed(() => roleView(model.value, chapters.person, lang.value, new Date()));
 const exp = computed(() => expRows(model.value, lang.value));
 const edu = computed(() => eduRows(model.value));
-const languages = computed(() => languageRows(lang.value));
-const levels = computed(() => skillLevels());
+const languages = computed(() => languageRows(lang.value, chapters.profile));
+const levels = computed(() => skillLevels(chapters.profile));
 const contact = computed(() => contactView(chapters.person, t("radioplayer.view.contact.mail")));
 </script>
 

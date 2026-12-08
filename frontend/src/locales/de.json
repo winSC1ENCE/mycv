@@ -233,6 +233,7 @@
       "url": "URL",
       "repo_url": "Repository-URL",
       "published": "Veröffentlicht",
+      "showInRadio": "Im Radio zeigen (Station Stack)",
       "showInPdf": "Im PDF anzeigen",
       "mediaFile": "Anhang",
       "email": "E-Mail",

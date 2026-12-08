@@ -215,6 +215,8 @@ export interface Cv {
   title: string;
   title_de: string;
   email: string;
+  /** Public contact e-mail, never masked (empty: not shown). */
+  public_email?: string;
   phone: string;
   location: string;
   address: string;

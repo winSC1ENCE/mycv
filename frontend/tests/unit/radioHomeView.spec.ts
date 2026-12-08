@@ -32,7 +32,8 @@ function cv(granted: boolean): Record<string, unknown> {
     title_de: poc.person.title_de,
     tagline: poc.person.tagline,
     tagline_de: poc.person.tagline_de,
-    email: poc.person.email,
+    email: "***@***.***",
+    public_email: poc.person.email,
     social_links: [],
     access_granted: granted,
     chapters: poc.chapters.filter((c) => granted || c.visibility === "public"),
@@ -302,10 +303,10 @@ describe("home view", () => {
     wrapper.unmount();
   });
 
-  it("footer has only the mail link (privacy and classic links removed)", async () => {
+  it("footer has privacy and mail links, no classic link", async () => {
     const { wrapper } = mountView();
     await flushPromises();
-    expect(wrapper.find(`[data-testid="${TID.footerPrivacy}"]`).exists()).toBe(false);
+    expect(tid(wrapper, TID.footerPrivacy).attributes("href")).toBe("/datenschutz");
     expect(wrapper.find(`[data-testid="${TID.footerClassic}"]`).exists()).toBe(false);
     expect(tid(wrapper, TID.footerMail).attributes("href")).toBe(`mailto:${poc.person.email}`);
     wrapper.unmount();

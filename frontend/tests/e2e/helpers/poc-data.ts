@@ -41,7 +41,9 @@ export function pocCvBody(withKey: boolean): Record<string, unknown> {
     full_name: person.full_name,
     title: person.title,
     title_de: person.title_de,
-    email: person.email,
+    // The API masks `email` without key; the radio shows only `public_email`.
+    email: withKey ? person.email : "***@***.***",
+    public_email: person.email,
     phone: "",
     location: "",
     address: "",

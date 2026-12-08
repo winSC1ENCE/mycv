@@ -74,7 +74,7 @@ export interface RadioPerson {
   title_de: string;
   tagline: string;
   tagline_de: string;
-  /** Public contact e-mail (rendered as mailto: link). */
+  /** Public contact e-mail from `public_email` (rendered as mailto: link). */
   email?: string;
   /** Public profile links from the API (no phone, no address). */
   links?: RadioLink[];

@@ -15,16 +15,20 @@ export const useAdminChaptersStore = defineStore("adminChapters", () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
   const filter = ref<ChapterFilter>({ kind: "", visibility: "" });
+  // Only the newest load may write: a quick filter change must not be overwritten by an older reply.
+  let latest = 0;
 
   async function load(): Promise<void> {
+    const token = ++latest;
     loading.value = true;
     error.value = null;
     try {
-      items.value = await adminChapterApi.list(filter.value);
+      const result = await adminChapterApi.list({ ...filter.value });
+      if (token === latest) items.value = result;
     } catch (err) {
-      error.value = extractApiError(err, "Failed to load.");
+      if (token === latest) error.value = extractApiError(err, "Failed to load.");
     } finally {
-      loading.value = false;
+      if (token === latest) loading.value = false;
     }
   }
 

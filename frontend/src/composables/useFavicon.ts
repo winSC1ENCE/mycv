@@ -1,7 +1,5 @@
-import { watch } from "vue";
-import { storeToRefs } from "pinia";
-import { useThemeStore } from "@/stores/theme";
-import { packFor } from "@/themes/registry";
+import { watch, type Ref } from "vue";
+import { packFor, type ThemeId } from "@/themes/registry";
 
 const DEFAULT_FAVICON = "/app-icon.png";
 const DEFAULT_TYPE = "image/png";
@@ -13,11 +11,10 @@ function mimeFor(href: string): string {
 /**
  * Swaps the browser-tab favicon for themes that declare a `favicon` in their
  * `ThemePack` (e.g. Comic Mode's bolt badge); falls back to the default
- * `/app-icon.png` for every other theme.
+ * `/app-icon.png` for every other theme. `theme` is the theme in effect on the current
+ * route (App passes "normal" on radio routes).
  */
-export function useFavicon(): void {
-  const { theme } = storeToRefs(useThemeStore());
-
+export function useFavicon(theme: Readonly<Ref<ThemeId>>): void {
   watch(
     theme,
     (value) => {

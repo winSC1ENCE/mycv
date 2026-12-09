@@ -167,7 +167,7 @@ describe("player overlay: dialog behaviour", () => {
     expect(document.querySelector(".pcap")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("CV show: caption box keeps its place but is blank; time travel keeps the caption", async () => {
+  it("CV show: caption box is blank; time travel shows the skills of the stage episode", async () => {
     const { player } = await setup();
     player.begin("cv", 2, false);
     await nextTick();
@@ -176,7 +176,13 @@ describe("player overlay: dialog behaviour", () => {
     await nextTick();
     player.begin("time", 0, false);
     await nextTick();
-    expect(document.querySelector(".pcap")?.classList.contains("blank")).toBe(false);
+    const box = document.querySelector(".pcap");
+    expect(box?.classList.contains("tags")).toBe(true);
+    const episode = player.model.episodes[0];
+    const names = episode.chapter.technologies.map((t) => t.name);
+    const shown = [...document.querySelectorAll(".ptags li")].map((li) => li.textContent);
+    expect(shown).toEqual(names);
+    expect(box?.classList.contains("blank")).toBe(names.length === 0);
   });
 });
 

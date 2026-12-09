@@ -47,6 +47,13 @@ html.radio-lock body {
   color: inherit;
   cursor: pointer;
 }
+/* Paragraphs take the radio text colour (as in the POC), not the muted colour of the old
+   site (`p` in src/styles/app.css). Without this a fun theme of the old site colours radio
+   text, e.g. dark blue on the dark player. :where keeps the specificity of `p`, so classes
+   like .note or .when still set their own colour. */
+:where(.radio-root) p {
+  color: inherit;
+}
 .radio-root :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;

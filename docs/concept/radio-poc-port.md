@@ -14,7 +14,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 - POC-eigene Layout-Spruenge werden behoben (0 px Verschiebung).
 - Rauschen auch bei reduced motion wie im POC (Ton-Schalter, Default an, nicht persistiert).
 - Datenschutz, Classic und Mail als kleine feste Zeile unten im Home.
-- `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
+- `project` auf eigener Bahn "Projekte" als Punkt am Startdatum (#138, ersetzt woodwork -> Hobby, code -> Beruf), `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
 - Hobby ohne `start`: Punkt am Bahnende, deterministisch.
 - Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
 - Entschieden (Home-Strang): `theme-color` entspricht dem Seitenhintergrund, hell `#f4f6f1`, dunkel `#131717` (POC-Code `#dfe3e9`/`#0b0c0f` und POC-index.html sind untereinander inkonsistent).

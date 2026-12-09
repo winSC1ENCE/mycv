@@ -28,7 +28,20 @@ const showChrome = computed(() => route.meta.layout !== "radio");
 // Active pack's optional header-brand glyph (e.g. Comic Mode's bolt).
 const pack = computed(() => packFor(theme.value));
 
-useFavicon();
+// Fun themes belong to the classic layout only: on radio routes nothing of them shows
+// (no easter egg, no bubbles, no data-theme styles, default favicon), see #124.
+const effectiveTheme = computed(() => (showChrome.value ? theme.value : "normal"));
+watch(
+  [theme, effectiveTheme],
+  () => {
+    document.documentElement.dataset.theme = effectiveTheme.value;
+  },
+  // Runs after the theme store's own watcher (flush "pre"), which writes the stored theme
+  // on every change, so the effective value wins on radio routes.
+  { immediate: true, flush: "post" },
+);
+
+useFavicon(effectiveTheme);
 
 // The funny theme the public site exposes is admin-controlled (server value).
 watch(
@@ -95,6 +108,6 @@ onMounted(() => {
     </div>
   </footer>
 
-  <FunBubbles v-if="theme !== 'normal'" />
-  <EasterEggButton v-if="theme !== 'normal'" :theme="theme" />
+  <FunBubbles v-if="effectiveTheme !== 'normal'" />
+  <EasterEggButton v-if="effectiveTheme !== 'normal'" :theme="effectiveTheme" />
 </template>

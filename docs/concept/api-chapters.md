@@ -11,7 +11,7 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 - `public`: immer enthalten.
 - `key`: nur enthalten, wenn `access_granted` true ist (gueltiger Zugangsschluessel). Ohne Schluessel fehlt das Kapitel ganz, auch der Titel.
 - `private`: nie enthalten (nur Admin-Endpunkt `/api/admin/cv/`).
-- Medien eines Kapitels: Rolle `cover` folgt der Sichtbarkeit des Kapitels, Rollen `attachment` und `gallery` sind `key`: ohne Schluessel ist `url` null.
+- Medien eines Kapitels: Rollen `cover` und `gallery` folgen der Sichtbarkeit des Kapitels (Galerie seit #140), Rolle `attachment` ist `key`: ohne Schluessel ist `url` null.
 
 ## Kapitel
 

@@ -103,7 +103,7 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
     def _level(self, obj: models.ChapterMedia) -> str:
         chapter = obj.chapter
         if (
-            obj.role == models.ChapterMedia.Role.COVER
+            obj.role in media_access.PUBLIC_ROLES
             and chapter.visibility == models.Chapter.Visibility.PUBLIC
         ):
             return media_access.PUBLIC

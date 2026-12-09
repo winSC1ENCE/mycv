@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { storeToRefs } from "pinia";
+import { useHead } from "@unhead/vue";
+import { useI18n } from "vue-i18n";
+import { usePageMeta } from "@/composables/usePageMeta";
+import { useLocaleStore } from "@/stores/locale";
+import PrivacyHeader from "../privacy/PrivacyHeader.vue";
+import { registerPrivacyMessages } from "../privacy/i18n";
+import { useRadioThemeStore } from "../stores/theme";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/privacy.css";
+
+const i18n = useI18n();
+const { t } = i18n;
+registerPrivacyMessages(i18n);
+
+const { locale } = storeToRefs(useLocaleStore());
+const { theme } = storeToRefs(useRadioThemeStore());
+
+const SECTIONS = ["overview", "key", "logs", "hosting", "contact", "legal"] as const;
+
+usePageMeta({
+  title: () => `${t("radioprivacy.title")} - ${t("radioprivacy.brand")}`,
+  description: () => t("radioprivacy.description"),
+});
+useHead({
+  htmlAttrs: { lang: () => locale.value },
+  meta: [{ name: "theme-color", content: () => (theme.value === "dark" ? "#131717" : "#f4f6f1") }],
+});
+</script>
+
+<template>
+  <div class="radio-root" :data-radio-theme="theme" data-testid="radio-privacy">
+    <div class="pv-scroll">
+      <div class="pv-page">
+        <PrivacyHeader />
+        <main class="pv-main">
+          <h1 class="pv-title">{{ t("radioprivacy.title") }}</h1>
+          <p class="pv-draft">{{ t("radioprivacy.draft") }}</p>
+          <section v-for="id in SECTIONS" :key="id" class="pv-sec" :aria-labelledby="`pv-${id}`">
+            <h2 :id="`pv-${id}`">{{ t(`radioprivacy.sections.${id}.title`) }}</h2>
+            <p>{{ t(`radioprivacy.sections.${id}.body`) }}</p>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+</template>

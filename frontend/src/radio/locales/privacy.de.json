@@ -1,0 +1,38 @@
+{
+  "radioprivacy": {
+    "title": "Datenschutz",
+    "description": "Datenschutzerklärung von CV Radio bynico.ch",
+    "draft": "Entwurf, kein Rechtsrat.",
+    "back": "Zurück zur Startseite",
+    "brand": "CV Radio",
+    "language": "Sprache",
+    "toLight": "Zum hellen Design wechseln",
+    "toDark": "Zum dunklen Design wechseln",
+    "sections": {
+      "overview": {
+        "title": "Kurzfassung",
+        "body": "Diese Seite verwendet keine Cookies und keine Analyse- oder Tracking-Dienste. Es werden keine Daten an Dritte zu Werbezwecken weitergegeben."
+      },
+      "key": {
+        "title": "Zugangsschlüssel",
+        "body": "Wer einen Link mit Zugangsschlüssel erhält, sieht zusätzliche Inhalte. Der Schlüssel wird im lokalen Speicher (localStorage) deines Browsers abgelegt, damit du ihn nicht erneut eingeben musst, und aus der Adresszeile entfernt. Er wird nicht in Cookies gespeichert. Der lokale Speicher kann jederzeit in den Browsereinstellungen gelöscht werden."
+      },
+      "logs": {
+        "title": "Server-Logs",
+        "body": "Beim Aufruf speichert der eigene Server technisch bedingt Zugriffs-Logs (zum Beispiel IP-Adresse, Zeitpunkt, aufgerufene Adresse, Statuscode). Sie dienen dem sicheren Betrieb und der Fehlersuche und werden nach kurzer Zeit gelöscht."
+      },
+      "hosting": {
+        "title": "Hosting",
+        "body": "Die Seite wird auf einem eigenen Server bei der Hetzner Online GmbH in Deutschland betrieben."
+      },
+      "contact": {
+        "title": "Kontakt",
+        "body": "Fragen zum Datenschutz, Auskunft oder Löschung: siehe Kontakt auf der Startseite."
+      },
+      "legal": {
+        "title": "Rechtsgrundlage",
+        "body": "Die Bearbeitung erfolgt nach dem Schweizer Datenschutzgesetz (DSG), soweit zum Betrieb der Seite und zur Darstellung des Lebenslaufs erforderlich (Treu und Glauben, Verhältnismässigkeit)."
+      }
+    }
+  }
+}

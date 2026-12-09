@@ -6,6 +6,7 @@ import { registerDomainMessages, registerPlayerMessages } from "../i18n";
 import { useRadioPlayerStore } from "../stores/player";
 import { useRadioSoundStore } from "../stores/sound";
 import { TID } from "../testids";
+import { LANE_TOKEN } from "../time/lanes";
 import CvMode from "./modes/CvMode.vue";
 import TimeMode from "./modes/TimeMode.vue";
 import PlayerControls from "./PlayerControls.vue";
@@ -53,12 +54,11 @@ const current = computed(() => {
 });
 const line = computed(() => (player.ended || !current.value ? "" : current.value.line));
 
-const LANE_COLOR = { work: "work", education: "school", hobby: "life" } as const;
 /** Tint of the background: station hue, or the colour of the lane of the episode. */
 const tint = computed(() => {
   const c = current.value;
   if (c === undefined) return undefined;
-  if ("lane" in c) return `var(--c-${LANE_COLOR[c.lane]})`;
+  if ("lane" in c) return `var(--c-${LANE_TOKEN[c.lane]})`;
   return `hsl(${c.hue} 45% 55%)`;
 });
 
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
           <TimeMode v-else :key="player.shownIndex" :index="player.shownIndex" />
         </template>
       </div>
-      <div class="pcap" aria-hidden="true">
+      <div class="pcap" :class="{ blank: player.mode === 'cv' }" aria-hidden="true">
         <span>{{ line }}</span>
       </div>
       <PlayerProgress />

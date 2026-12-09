@@ -32,7 +32,14 @@ const blocks = computed(() => {
   const c = props.episode.chapter;
   return detailBlocks(lang.value === "de" && c.details_de ? c.details_de : c.details);
 });
-const tiles = computed(() => pickTiles(props.episode.chapter.media, chapters.accessGranted));
+const tiles = computed(() =>
+  pickTiles(
+    props.episode.chapter.media,
+    chapters.accessGranted,
+    props.episode.chapter.certificates ?? [],
+    lang.value,
+  ),
+);
 const secondLabel = computed(() => {
   if (props.episode.lane === "work") return t("radiomedia.tile.reference");
   if (props.episode.lane === "education") return t("radiomedia.tile.certificate");

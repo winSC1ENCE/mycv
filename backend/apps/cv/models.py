@@ -17,10 +17,12 @@ import uuid
 from typing import Any
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from .chapters import end_for_precision, unique_slug
+from . import media_derive
+from .chapters import end_for_precision, start_for_precision, unique_slug
 
 
 def _generate_access_token() -> str:
@@ -66,18 +68,71 @@ class MediaAsset(Orderable):
         DOCUMENT = "document", "Document"
         VIDEO = "video", "Video"
 
+    class Fit(models.TextChoices):
+        AUTO = "auto", "Auto"
+        COVER = "cover", "Cover (fill)"
+        CONTAIN = "contain", "Contain (fit)"
+
     file = models.FileField(upload_to=upload_to_random)
     alt_text = models.CharField(max_length=255, blank=True)
     kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.IMAGE)
+    fit = models.CharField(
+        max_length=8,
+        choices=Fit.choices,
+        default=Fit.AUTO,
+        help_text="auto: contain for transparent or very wide/tall images, else cover.",
+    )
+    focal_x = models.FloatField(
+        default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+    )
+    focal_y = models.FloatField(
+        default=0.5, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+    )
+    # Derived files (see media_derive); same access level and signing as ``file``.
+    preview = models.CharField(max_length=255, blank=True, editable=False)
+    variants = models.JSONField(default=list, blank=True, editable=False)
+    width = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    auto_fit = models.CharField(
+        max_length=8, choices=Fit.choices[1:], default=Fit.COVER, editable=False
+    )
+    derived_for = models.CharField(max_length=255, blank=True, editable=False)
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.file.name}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save; (re)generate derived files when the file is new or was replaced."""
+        super().save(*args, **kwargs)
+        if kwargs.get("update_fields") is None and self.file and self.derived_for != self.file.name:
+            self.refresh_derived()
+
+    def refresh_derived(self) -> None:
+        """Regenerate previews and variants and store them (also marks the file as done)."""
+        media_derive.generate(self)
+        self.derived_for = str(self.file.name)
+        fields = ("preview", "variants", "width", "height", "auto_fit", "derived_for")
+        type(self).objects.filter(pk=self.pk).update(**{f: getattr(self, f) for f in fields})
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        """Delete the row and its derived files."""
+        media_derive.remove_derived(self)
+        return super().delete(*args, **kwargs)
+
+    @property
+    def effective_fit(self) -> str:
+        """``cover`` or ``contain``: the chosen fit, or the automatic one for ``auto``."""
+        return self.auto_fit if self.fit == self.Fit.AUTO else self.fit
 
 
 class Technology(Orderable):
     name = models.CharField(max_length=80, unique=True, db_index=True)
     slug = models.SlugField(max_length=80, unique=True, db_index=True)
     category = models.CharField(max_length=64, blank=True)
+    show_in_radio = models.BooleanField(
+        default=False,
+        help_text="List this technology in the Stack station of the radio player.",
+    )
 
     class Meta(Orderable.Meta):
         verbose_name_plural = "technologies"
@@ -99,6 +154,10 @@ class Person(Orderable):
     title = models.CharField(max_length=160)
     title_de = models.CharField(max_length=160, blank=True)
     email = models.EmailField()
+    public_email = models.EmailField(
+        blank=True,
+        help_text="Contact address shown to everyone (not masked); empty hides it.",
+    )
     phone = models.CharField(max_length=40, blank=True)
     location = models.CharField(max_length=160, blank=True)
     address = models.CharField(max_length=200, blank=True)
@@ -428,6 +487,7 @@ class Chapter(Orderable):
     (the old tables stay as fallback, see ``docs/erd.md``). ``start`` is only
     nullable for hobbies. ``end`` is stored as the last day of the period named
     by ``end_precision`` (year: 31 December, month: last day of the month).
+    A milestone is a date, not a range: ``save()`` forces ``end = None``.
     """
 
     class Kind(models.TextChoices):
@@ -505,11 +565,22 @@ class Chapter(Orderable):
         return f"{self.kind}: {self.title}"
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        self.end = end_for_precision(self.end, self.end_precision)
+        self.start = start_for_precision(self.start, self.start_precision)
+        if self.kind == self.Kind.MILESTONE:
+            # A milestone is a date, not a range: no end, default end precision.
+            self.end = None
+            self.end_precision = self.Precision.MONTH
+        else:
+            self.end = end_for_precision(self.end, self.end_precision)
         if self.kind == self.Kind.PROJECT and not self.slug:
             taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)
             self.slug = unique_slug(self.title, set(taken.values_list("slug", flat=True)))
         super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        """Validate that a milestone has no end (Django admin forms call this)."""
+        if self.kind == self.Kind.MILESTONE and self.end is not None:
+            raise ValidationError({"end": "A milestone is a date and has no end."})
 
 
 class ChapterMedia(Orderable):

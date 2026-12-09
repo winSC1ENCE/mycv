@@ -113,9 +113,19 @@ def run_checks() -> list[Check]:
         add("media links: gallery", gallery, rows.filter(role="gallery").count())
         add("chapter media without file on storage", 0, _media_missing(rows))
 
-        linked = Certificate.objects.filter(person=person)
-        wanted = linked.exclude(experience=None, education=None).count()
-        add("certificates linked to a chapter", wanted, linked.exclude(chapter=None).count())
+        # Certificates may link to a chapter freely; legacy links must be carried over,
+        # and a linked certificate must belong to a chapter of the same person.
+        certs = Certificate.objects.filter(person=person)
+        add(
+            "certificates with legacy link but no chapter",
+            0,
+            certs.filter(chapter=None).exclude(experience=None, education=None).count(),
+        )
+        add(
+            "certificates linked to a chapter of another person",
+            0,
+            certs.exclude(chapter=None).exclude(chapter__person=person).count(),
+        )
 
         for kind, visibility in chapters.VISIBILITY.items():
             kind_rows = own.filter(kind=kind)

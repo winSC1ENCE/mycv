@@ -8,6 +8,12 @@ import { useRadioThemeStore } from "../../stores/theme";
 import { TID } from "../../testids";
 import RadioIcon from "../icons/RadioIcon.vue";
 
+defineProps<{
+  /** True when an access key is active. */
+  keyActive: boolean;
+}>();
+const emit = defineEmits<{ (e: "key"): void }>();
+
 const { t, locale: i18nLocale } = useI18n();
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
@@ -70,6 +76,16 @@ const soundLabel = computed(() =>
       @click="sound.toggle()"
     >
       <RadioIcon :name="soundOn ? 'spk' : 'spkoff'" />
+    </button>
+    <button
+      type="button"
+      class="hb"
+      :aria-pressed="keyActive"
+      :aria-label="t('radiohome.key.open')"
+      :data-testid="TID.keyOpen"
+      @click="emit('key')"
+    >
+      <RadioIcon name="key" />
     </button>
   </div>
 </template>

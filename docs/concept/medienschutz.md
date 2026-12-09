@@ -133,3 +133,17 @@ URL-Format fuer den Serializer (Strang E): `url` = `signed_media_url(asset.file.
 - **Upload-Namen:** `MediaAsset.file` nutzt `upload_to_random` (`uploads/JJJJ/MM/<uuid4><endung>`, Endung klein, Originalname nur nicht im Pfad). Es gibt nur dieses eine Datei-Feld (Zeugnisse, Fotos, Projektbilder sind alle `MediaAsset`). Migration `0020_media_upload_names` aendert nur das Feld; bestehende Dateien behalten ihren Namen.
 - **Altbestaende spaeter umbenennen (nicht ausgefuehrt):** Backup von DB und `media/`; pro `MediaAsset` neuen Namen mit `upload_to_random` erzeugen, Datei im Storage verschieben (`os.replace` im selben Verzeichnis) und `file.name` in einer Transaktion setzen; Dateien vor dem DB-Commit nicht loeschen. Danach alte Links sind ungueltig (gewollt). Als Management-Command mit `--dry-run` umsetzen.
 - **Rest-Risiko:** Ein Asset, das cover eines `public`-Kapitels und zugleich anderswo `key` ist, hat die Stufe `key` (strengste); die Kapitel-URL dort ist unsigniert und liefert 404. Im Admin vermeiden oder `media_level` im Serializer nutzen (kostet Queries).
+
+## 8. Abgeleitete Dateien: Vorschau und Bildvarianten (#120)
+
+Beim Speichern eines `MediaAsset` (Upload in Vue-Admin, Django-Admin, API) erzeugt `apps/cv/media_derive.py` neben der Datei:
+
+- **PDF:** eine WebP-Vorschau der ersten Seite (800 px breit, `pypdfium2`, Lizenz BSD-3-Clause oder Apache-2.0), Name `<stamm>__preview.webp`.
+- **Bild (PNG, JPEG, WebP, GIF):** WebP-Varianten mit 400, 800 und 1600 px Breite (nur schmaler als das Original, kein Hochskalieren, animierte GIFs ohne Varianten), Name `<stamm>__w<breite>.webp`; ausserdem `width`, `height` und `auto_fit` (`contain` bei transparentem PNG oder Seitenverhaeltnis ausserhalb 0,6 bis 2,2, sonst `cover`).
+- Pfade stehen in `MediaAsset.preview` und `MediaAsset.variants`. Fehler (kaputte Datei, unbekannter Typ) erzeugen keine Ableitung und brechen das Speichern nicht ab. Ersetzte oder geloeschte Originale entfernen ihre abgeleiteten Dateien (Sammel-Loeschen per QuerySet nicht, dort bleiben Waisen).
+
+Zugriff: Eine abgeleitete Datei hat immer die Stufe des Originals (`media_level` des zugehoerigen Assets) und wird von `serve_protected_media` gefunden, indem der Name auf den Stamm zurueckgefuehrt und gegen die gespeicherten Pfade des Assets geprueft wird (ein erfundener Name ergibt 404). Die Signatur (`?sig=`) bindet an den Pfad der abgeleiteten Datei; die Signatur des Originals gilt dafuer nicht. `key`/`private`: ohne Signatur oder Staff-Sitzung 404, nie `public`. Die API (`preview_url`, `variants`) liefert URLs nur, wenn der Zugang der Stufe gewaehrt ist (`media_access.preview_url`, `variant_urls`).
+
+Bestehende Dateien: `python manage.py generate_media_derivatives [--force]` erzeugt fehlende Vorschauen und Varianten (idempotent, nach dem Deployment einmal ausfuehren).
+
+Gesperrte Dokumente ohne Schluessel liefern nie Inhalt: das Radio zeigt eine generierte Platzhalter-Seite (Zeilen aus der Id, nicht aus dem Dokument). Die API verraet nur, dass ein Eintrag existiert (`url: null`, bei Zertifikaten `has_file: true`).

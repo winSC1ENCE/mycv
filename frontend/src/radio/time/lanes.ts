@@ -1,11 +1,12 @@
 import type { Episode, TimeAxis, TimeLane } from "../core/types";
 import { TIME_LANES } from "../core/types";
 
-/** Colour token of a lane (`--c-<token>`): the POC names are work, school, life. */
-export const LANE_TOKEN: Readonly<Record<TimeLane, "work" | "school" | "life">> = {
+/** Colour token of a lane (`--c-<token>`): the POC names are work, school, life; mile is new. */
+export const LANE_TOKEN: Readonly<Record<TimeLane, "work" | "school" | "life" | "mile">> = {
   work: "work",
   education: "school",
   hobby: "life",
+  milestone: "mile",
 };
 
 /** Fraction [0..1] as a CSS percentage with three decimals (POC `pct`). */

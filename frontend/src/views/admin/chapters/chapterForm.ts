@@ -28,6 +28,9 @@ export const SUBTYPES: Record<ChapterKind, string[]> = {
   project: ["code", "woodwork"],
 };
 
+/** A milestone is a date, not a range: it has no end (the backend forces `end = null`). */
+export const hasEnd = (kind: ChapterKind): boolean => kind !== "milestone";
+
 export const emptyDate = (): DateParts => ({ year: "", month: "", day: "" });
 
 export function newDraft(kind: ChapterKind = "work"): ChapterDraft {
@@ -44,7 +47,7 @@ export function newDraft(kind: ChapterKind = "work"): ChapterDraft {
     start_precision: "month",
     end: emptyDate(),
     end_precision: "month",
-    ongoing: kind === "work" || kind === "hobby",
+    ongoing: kind === "work" || kind === "hobby" || kind === "milestone",
     summary: "",
     summary_de: "",
     details: "",
@@ -70,7 +73,7 @@ export function draftFromChapter(c: AdminChapter): ChapterDraft {
     ...c,
     start: parseIso(c.start),
     end: parseIso(c.end),
-    ongoing: c.end === null,
+    ongoing: c.end === null || !hasEnd(c.kind),
   };
 }
 
@@ -107,7 +110,7 @@ export function validateDraft(d: ChapterDraft): Record<string, string> {
   if (startEmpty) {
     if (d.kind !== "hobby") errs.start = "required";
   } else if (!start) errs.start = "invalid";
-  if (!d.ongoing) {
+  if (hasEnd(d.kind) && !d.ongoing) {
     const end = toIso(d.end, d.end_precision, true);
     if (!end) errs.end = "invalid";
     else if (start && end < start) errs.end = "beforeStart";
@@ -126,6 +129,7 @@ export function draftToPayload(d: ChapterDraft): Partial<AdminChapterWrite> {
     ...rest,
     subtype: SUBTYPES[d.kind].includes(d.subtype) ? d.subtype : "",
     start: startEmpty ? null : toIso(start, d.start_precision, false),
-    end: ongoing ? null : toIso(end, d.end_precision, true),
+    end: ongoing || !hasEnd(d.kind) ? null : toIso(end, d.end_precision, true),
+    end_precision: hasEnd(d.kind) ? d.end_precision : "month",
   };
 }

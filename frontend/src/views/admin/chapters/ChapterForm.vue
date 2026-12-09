@@ -57,12 +57,13 @@
         v-model="draft.start"
         v-model:precision="draft.start_precision"
         :label="
-          $t('adminChapters.start') +
+          $t(draft.kind === 'milestone' ? 'adminChapters.date' : 'adminChapters.start') +
           (draft.kind === 'hobby' ? ' (' + $t('adminChapters.optionalHobby') + ')' : '')
         "
         :error="msg('start')"
       />
       <ChapterDateField
+        v-if="hasEnd(draft.kind)"
         v-model="draft.end"
         v-model:precision="draft.end_precision"
         :label="$t('adminChapters.end')"
@@ -169,7 +170,7 @@ import { useI18n } from "vue-i18n";
 import type { FieldErrors } from "@/api/adminChapters";
 import ChapterDateField from "./ChapterDateField.vue";
 import ChapterMediaSection from "./ChapterMediaSection.vue";
-import { KINDS, SUBTYPES, validateDraft, type ChapterDraft } from "./chapterForm";
+import { KINDS, SUBTYPES, hasEnd, validateDraft, type ChapterDraft } from "./chapterForm";
 
 const VISIBILITIES = ["public", "key", "private"];
 const draft = defineModel<ChapterDraft>("draft", { required: true });

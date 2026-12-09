@@ -32,10 +32,34 @@
       <p v-if="!items.length" class="chapter-media__hint">{{ $t("adminChapters.media.empty") }}</p>
       <ul v-else class="chapter-media__list">
         <li v-for="(m, i) in items" :key="m.id" class="chapter-media__item" data-test="media-item">
-          <img
+          <button
             v-if="m.media.kind === 'image' && m.media.url"
+            type="button"
+            class="chapter-media__focal"
+            data-test="media-focal"
+            :title="$t('adminChapters.media.focalHint')"
+            :aria-label="$t('adminChapters.media.focalHint')"
+            @click="setFocal(m, $event)"
+          >
+            <img
+              class="chapter-media__thumb"
+              :style="{
+                objectFit: m.media.effective_fit,
+                objectPosition: `${m.media.focal_x * 100}% ${m.media.focal_y * 100}%`,
+              }"
+              :src="m.media.url"
+              :alt="m.media.alt_text"
+            />
+            <span
+              class="chapter-media__dot"
+              aria-hidden="true"
+              :style="{ left: `${m.media.focal_x * 100}%`, top: `${m.media.focal_y * 100}%` }"
+            ></span>
+          </button>
+          <img
+            v-else-if="m.media.preview_url"
             class="chapter-media__thumb"
-            :src="m.media.url"
+            :src="m.media.preview_url"
             :alt="m.media.alt_text"
           />
           <span v-else class="chapter-media__thumb chapter-media__thumb--doc">
@@ -51,6 +75,18 @@
               >
                 <option v-for="r in ROLES" :key="r" :value="r">
                   {{ $t("adminChapters.media.roles." + r) }}
+                </option>
+              </select>
+            </label>
+            <label v-if="m.media.kind === 'image'">
+              {{ $t("adminChapters.media.fit") }}
+              <select
+                :value="m.media.fit"
+                data-test="media-fit"
+                @change="setFit(m, ($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="f in FITS" :key="f" :value="f">
+                  {{ $t("adminChapters.media.fits." + f) }}
                 </option>
               </select>
             </label>
@@ -103,9 +139,15 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { chapterMediaApi, type ChapterMediaLink, type ChapterMediaRole } from "@/api/adminChapters";
+import {
+  chapterMediaApi,
+  type ChapterMediaFit,
+  type ChapterMediaLink,
+  type ChapterMediaRole,
+} from "@/api/adminChapters";
 
 const ROLES: ChapterMediaRole[] = ["cover", "attachment", "gallery"];
+const FITS: ChapterMediaFit[] = ["auto", "cover", "contain"];
 
 const props = defineProps<{ chapterId: number | null | undefined }>();
 const { t } = useI18n();
@@ -183,6 +225,33 @@ async function setAlt(m: ChapterMediaLink, altText: string): Promise<void> {
   });
 }
 
+async function setFit(m: ChapterMediaLink, fit: string): Promise<void> {
+  const id = props.chapterId;
+  if (!id) return;
+  await guarded(async () => {
+    const updated = await chapterMediaApi.update(id, m.id, { fit: fit as ChapterMediaFit });
+    m.media.fit = updated.media.fit;
+    m.media.effective_fit = updated.media.effective_fit;
+  });
+}
+
+/** Click on the thumbnail sets the focal point (relative position, 0..1). */
+async function setFocal(m: ChapterMediaLink, event: MouseEvent): Promise<void> {
+  const id = props.chapterId;
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  if (!id || box.width === 0 || box.height === 0) return;
+  const clamp = (v: number): number => Math.min(1, Math.max(0, Math.round(v * 100) / 100));
+  const focal = {
+    focal_x: clamp((event.clientX - box.left) / box.width),
+    focal_y: clamp((event.clientY - box.top) / box.height),
+  };
+  await guarded(async () => {
+    const updated = await chapterMediaApi.update(id, m.id, focal);
+    m.media.focal_x = updated.media.focal_x;
+    m.media.focal_y = updated.media.focal_y;
+  });
+}
+
 /** Swap with the neighbour; all orders are rewritten as 0..n-1 (ties are common). */
 async function move(index: number, delta: -1 | 1): Promise<void> {
   const id = props.chapterId;
@@ -252,6 +321,27 @@ async function remove(m: ChapterMediaLink): Promise<void> {
   object-fit: cover;
   border-radius: 4px;
   flex: none;
+}
+.chapter-media__focal {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: crosshair;
+}
+.chapter-media__dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--color-accent, #d33);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 50%);
+  pointer-events: none;
 }
 .chapter-media__thumb--doc {
   display: grid;

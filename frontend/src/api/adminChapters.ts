@@ -50,13 +50,27 @@ export interface ChapterFilter {
 export type FieldErrors = Record<string, string[]>;
 
 export type ChapterMediaRole = "cover" | "attachment" | "gallery";
+export type ChapterMediaFit = "auto" | "cover" | "contain";
 
 /** One media link of a chapter (admin: ``media.url`` is signed). */
 export interface ChapterMediaLink {
   id: number;
   role: ChapterMediaRole;
   order: number;
-  media: { id: number; kind: "image" | "document" | "video"; url: string | null; alt_text: string };
+  media: {
+    id: number;
+    kind: "image" | "document" | "video";
+    url: string | null;
+    /** First-page preview of a PDF (signed), null when there is none. */
+    preview_url: string | null;
+    alt_text: string;
+    /** Chosen fit; `effective_fit` is what `auto` resolves to. */
+    fit: ChapterMediaFit;
+    effective_fit: "cover" | "contain";
+    /** Focal point 0..1 (object-position). */
+    focal_x: number;
+    focal_y: number;
+  };
 }
 
 const BASE = "/admin/chapters";
@@ -109,7 +123,14 @@ export const chapterMediaApi = {
   async update(
     chapterId: number,
     id: number,
-    patch: { role?: ChapterMediaRole; order?: number; alt_text?: string },
+    patch: {
+      role?: ChapterMediaRole;
+      order?: number;
+      alt_text?: string;
+      fit?: ChapterMediaFit;
+      focal_x?: number;
+      focal_y?: number;
+    },
   ): Promise<ChapterMediaLink> {
     const { data } = await http.patch<ChapterMediaLink>(`${BASE}/${chapterId}/media/${id}/`, patch);
     return data;

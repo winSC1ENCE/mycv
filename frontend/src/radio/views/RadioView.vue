@@ -24,6 +24,7 @@ import { createFxPort } from "../fx/fxPort";
 import { registerHomeMessages } from "../i18n";
 import { useReducedMotion } from "../motion";
 import { FX_KEY, SPEECH_KEY, noopSpeech } from "../player/ports";
+import { KEY_REQUEST_KEY } from "../time/keyRequest";
 import { formatFrequency, type StationId } from "../stations";
 import { useRadioChaptersStore } from "../stores/chapters";
 import { useRadioPlayerStore } from "../stores/player";
@@ -150,6 +151,7 @@ watch(
 
 // ---------- access key ----------
 const keyOpen = ref(false);
+const keyDialog = ref<InstanceType<typeof HomeKeyDialog> | null>(null);
 const keyBusy = ref(false);
 const keyError = ref<"" | "wrong" | "error">("");
 
@@ -173,8 +175,12 @@ async function submitKey(key: string): Promise<void> {
 
 function openKey(): void {
   keyError.value = "";
+  // The open player makes its siblings inert, the key dialog included: lift it for the dialog.
+  keyDialog.value?.$el.removeAttribute("inert");
   keyOpen.value = true;
 }
+// Locked document tiles of the time travel open the same dialog as the key button.
+provide(KEY_REQUEST_KEY, openKey);
 
 // ---------- head ----------
 const title = computed(() =>
@@ -215,7 +221,7 @@ onBeforeUnmount(() => {
       @pointerdown.capture="preloadPlayer"
     >
       <div class="page">
-        <HomeTop />
+        <HomeTop :key-active="accessGranted" @key="openKey" />
         <HomeRadio
           :frequency="home.frequency.value"
           :station-name="home.stationName.value"
@@ -243,9 +249,7 @@ onBeforeUnmount(() => {
           :frequencies="frequencies"
           :loading="!ready"
           :disabled="!ready"
-          :key-active="accessGranted"
           @select="selectStation"
-          @key="openKey"
         />
       </div>
       <HomeFooter :email="person.email" />
@@ -254,6 +258,7 @@ onBeforeUnmount(() => {
     <HomeStatus :loading="loading && !ready" :error="!!error && !ready" />
     <component :is="PlayerOverlay" v-if="PlayerOverlay !== null" />
     <HomeKeyDialog
+      ref="keyDialog"
       :open="keyOpen"
       :busy="keyBusy"
       :error="keyError"

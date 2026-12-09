@@ -22,6 +22,7 @@ async function fixtureResult(): Promise<RadioData> {
     person: data.person,
     chapters: data.chapters,
     accessGranted: data.access_granted,
+    skillCategories: [],
     source: "fixture",
   };
 }
@@ -41,13 +42,16 @@ export async function loadRadioData(): Promise<RadioData> {
           title_de: cv.title_de,
           tagline: cv.tagline,
           tagline_de: cv.tagline_de,
-          email: cv.email ?? "",
+          // Only the public contact address; the private `email` is masked without key
+          // and never used by the radio (decision 2026-12-08, #117).
+          email: cv.public_email ?? "",
           links: (cv.social_links ?? [])
             .filter((l) => l.is_published !== false && /^https?:\/\//i.test(l.url))
             .map((l) => ({ label: l.label || l.platform, url: l.url })),
         },
         chapters: cv.chapters,
         accessGranted: cv.access_granted,
+        skillCategories: cv.skill_categories ?? [],
         source: "api",
       };
     }

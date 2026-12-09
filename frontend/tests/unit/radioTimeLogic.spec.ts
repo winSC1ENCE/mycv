@@ -7,6 +7,7 @@ import { WARP_HOLD_MS, WARP_STEP_MS } from "@/radio/core/warp";
 import { LANE_TOKEN, axisLabels, detailBlocks, markStyle, isRing, pct } from "@/radio/time/lanes";
 import { pickTiles } from "@/radio/time/tiles";
 import type { ChapterMedia } from "@/radio/types";
+import { MEDIA_EXTRA } from "./helpers-media";
 import timeDe from "@/radio/locales/time.de.json";
 import timeEn from "@/radio/locales/time.en.json";
 import mediaDe from "@/radio/locales/media.de.json";
@@ -37,6 +38,13 @@ describe("lane geometry", () => {
     expect(point.top).toBe("calc(2 * var(--rowh) + var(--rowh) / 2)");
   });
 
+  it("puts a milestone as a point on the fourth row with its own colour", () => {
+    const mile = markStyle({ lane: "milestone", point: true, geo });
+    expect(mile.width).toBeUndefined();
+    expect(mile.top).toBe("calc(3 * var(--rowh) + var(--rowh) / 2)");
+    expect(mile["--kc"]).toBe("var(--c-mile)");
+  });
+
   it("draws hobby points as rings unless the chapter needs a key", () => {
     const chapter = (visibility: "public" | "key"): never => ({ visibility }) as never;
     expect(isRing({ lane: "hobby", point: true, chapter: chapter("public") })).toBe(true);
@@ -46,7 +54,12 @@ describe("lane geometry", () => {
   });
 
   it("maps lanes onto the colour tokens of the POC", () => {
-    expect(LANE_TOKEN).toEqual({ work: "work", education: "school", hobby: "life" });
+    expect(LANE_TOKEN).toEqual({
+      work: "work",
+      education: "school",
+      hobby: "life",
+      milestone: "mile",
+    });
   });
 
   it("labels the decades from the axis", () => {
@@ -74,7 +87,7 @@ describe("media tiles", () => {
     role: ChapterMedia["role"],
     kind: ChapterMedia["kind"],
     url: string | null = `/m/${id}`,
-  ): ChapterMedia => ({ id, role, kind, url, alt_text: "" });
+  ): ChapterMedia => ({ id, role, kind, url, alt_text: "", ...MEDIA_EXTRA });
 
   it("takes the cover, then the first document, else the first gallery item", () => {
     const media = [
@@ -90,6 +103,36 @@ describe("media tiles", () => {
   it("shows only the cover without key", () => {
     const media = [item(1, "cover", "image"), item(2, "attachment", "document")];
     expect(pickTiles(media, false)).toEqual({ first: media[0], second: null });
+  });
+
+  it("uses a certificate as tile 2 when there is no document", () => {
+    const media = [item(1, "cover", "image"), item(2, "gallery", "image")];
+    const cert = {
+      id: 7,
+      name: "Certificate",
+      name_de: "Zertifikat",
+      issuer: "Issuer",
+      issue_date: "2024-01-01",
+      url: "/media/c.pdf?sig=x",
+      preview_url: null,
+      has_file: true,
+    };
+    const doc = {
+      id: -7,
+      role: "attachment",
+      kind: "document",
+      url: cert.url,
+      ...MEDIA_EXTRA,
+    };
+    expect(pickTiles(media, true, [cert], "de").second).toEqual({ ...doc, alt_text: "Zertifikat" });
+    expect(pickTiles(media, true, [cert], "en").second).toEqual({
+      ...doc,
+      alt_text: "Certificate",
+    });
+    expect(pickTiles(media, true, [{ ...cert, url: null }]).second).toEqual(media[1]);
+    expect(pickTiles(media, false, [cert]).second).toBeNull();
+    const withDoc = [...media, item(3, "attachment", "document")];
+    expect(pickTiles(withDoc, true, [cert]).second).toEqual(withDoc[2]);
   });
 
   it("drops items without a safe URL", () => {
@@ -127,9 +170,16 @@ describe("time travel files", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none/);
   });
 
-  it("fixes the height of the lanes box (3 rows plus 22 px plus 4 px padding)", () => {
-    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 3 \+ 22px \+ 4px\)/);
-    expect(css).toMatch(/--rowh: 38px/);
+  it("keeps the lanes box height: 4 rows of 3/4 POC pitch plus 22 px plus 4 px padding", () => {
+    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 4 \+ 22px \+ 4px\)/);
+    // 4 * 24 = 3 * 32 (mobile) and 4 * 28.5 = 3 * 38 (desktop): the box stays 122 / 140 px.
+    expect(css).toMatch(/--rowh: 24px/);
+    expect(css).toMatch(/--rowh: 28\.5px/);
+  });
+
+  it("draws the bars as thin capsules, the active one thicker and opaque", () => {
+    expect(css).toMatch(/--bh: 5px/);
+    expect(css).toMatch(/\.pl \.bar\.cur \{[^}]*transform: scaleY\(1\.8\)[^}]*opacity: 1/);
   });
 
   it("has the same keys in German and English and only ASCII hyphens", () => {

@@ -184,7 +184,7 @@ for (const [prefix, width, height] of [
       await openTime(page);
       const hobby = page.getByTestId(laneId("hobby"));
       const work = page.getByTestId(laneId("work"));
-      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(3);
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(4);
       await hobby.click();
       await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(1);
       await expect(hobby).toHaveAttribute("aria-pressed", "true");
@@ -193,7 +193,7 @@ for (const [prefix, width, height] of [
       await expect(page.locator(".stage .chip")).toHaveText("Hobby");
       await expect(page.locator(".pl .cap")).toContainText("Folge 1/");
       await hobby.click();
-      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(3);
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(4);
       await work.click();
       await expect(work).toHaveAttribute("aria-pressed", "true");
       await page.waitForTimeout(520);
@@ -337,7 +337,9 @@ test.describe("time travel variants", () => {
     await expect(page.locator(".pl.open")).toBeVisible();
     await expect(page.getByTestId("radio-media-img-1")).toBeVisible();
     await expect(page.getByTestId("radio-media-img-2")).toHaveCount(0);
-    await expect(page.getByTestId("radio-media-tile-2")).toBeVisible();
+    // No media for tile 2: the frame is reserved but invisible (no placeholder).
+    await expect(page.getByTestId("radio-media-tile-2")).toBeAttached();
+    await expect(page.getByTestId("radio-media-tile-2")).toBeHidden();
     const stored = await page.evaluate(() =>
       JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
     );
@@ -366,6 +368,64 @@ test.describe("time travel variants", () => {
     const before = await snapshot(page);
     await page.waitForTimeout(600);
     expect(await snapshot(page)).toEqual(before);
+    await noPageScroll(page);
+  });
+
+  test("milestones: own lane, drawn as a point, only the start date, box unchanged", async ({
+    page,
+  }) => {
+    await prepare(page);
+    await page.route(/\/api\/cv\/(\?.*)?$/, async (route) => {
+      const body = pocCvBody(true) as { chapters: Record<string, unknown>[] };
+      const first = body.chapters.find((c) => c.id === 1);
+      body.chapters.push({
+        ...first,
+        id: 901,
+        kind: "milestone",
+        subtype: "award",
+        title: "Geboren",
+        title_de: "Geboren",
+        short_title: "",
+        short_title_de: "",
+        organisation: "",
+        media: [],
+        certificates: [],
+        start: "1976-11-11",
+        start_precision: "day",
+        // A stale end must never show (the backend clears it, the display ignores it).
+        end: "1980-01-31",
+        end_precision: "month",
+        visibility: "public",
+      });
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    });
+    await page.reload();
+    await expect(page.getByTestId(TID.heroTimeline)).toBeVisible();
+    await page.getByTestId(TID.heroTimeline).click();
+    await expect(page.locator(".pl.open")).toBeVisible();
+    await page.waitForTimeout(450);
+    const tlbox = await measure(page, [".pl .tlbox"]);
+    const vw = page.viewportSize()?.width ?? 1280;
+    expect(tlbox[".pl .tlbox"]?.[3]).toBe(vw < 820 ? 122 : 140);
+    await expect(page.getByTestId(laneId("milestone"))).toHaveText("Meilensteine");
+    const mark = page.locator('.pl .bars [data-id="901"]');
+    await expect(mark).toHaveClass(/\bd\b/);
+    await expect(page.locator(".pl .bars .bar[data-id='901']")).toHaveCount(0);
+    // Fourth row: its centre lies in the last quarter of the rows area.
+    const rows = await measure(page, [".pl .bars"]);
+    const bars = rows[".pl .bars"];
+    const m = await mark.boundingBox();
+    if (bars === null || bars === undefined || m === null) throw new Error("no boxes");
+    const rowh = (bars[3] - 22) / 4;
+    expect(Math.floor((m.y + m.height / 2 - bars[1]) / rowh)).toBe(3);
+    // Slim bars: every bar is at most 6 px high before the active scale.
+    const heights = await page
+      .locator(".pl .bars .bar:not(.cur)")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(Math.max(...heights)).toBeLessThanOrEqual(6.01);
+    await page.getByTestId(laneId("milestone")).click();
+    await expect(page.locator(".pl .stage .when")).toHaveText("11. November 1976");
+    await expect(page.locator(".pl .pcap")).not.toContainText(/seit|heute|1980/);
     await noPageScroll(page);
   });
 });

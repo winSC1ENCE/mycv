@@ -24,6 +24,8 @@ export interface Technology {
   slug: string;
   category: string;
   order: number;
+  /** Listed in the Stack station of the radio player. */
+  show_in_radio: boolean;
 }
 
 export interface Skill {
@@ -215,6 +217,8 @@ export interface Cv {
   title: string;
   title_de: string;
   email: string;
+  /** Public contact e-mail, never masked (empty: not shown). */
+  public_email?: string;
   phone: string;
   location: string;
   address: string;

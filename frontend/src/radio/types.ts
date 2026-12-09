@@ -1,3 +1,5 @@
+import type { SkillCategory } from "@/api/types";
+
 /**
  * Types for the Radio start page. `Chapter` mirrors the frozen API contract in
  * docs/concept/api-chapters.md (field `chapters` of `GET /api/cv/`).
@@ -19,6 +21,38 @@ export interface ChapterMedia {
   /** `null` when the media is only available with an access key. */
   url: string | null;
   alt_text: string;
+  /** PDF first-page preview (same access as `url`); null or absent when there is none. */
+  preview_url: string | null;
+  /** Scaled WebP variants for `srcset`; empty without access. */
+  variants: ChapterMediaVariant[];
+  /** Pixel size of the original (images). */
+  width: number | null;
+  height: number | null;
+  /** Resolved fit, `cover` or `contain` (`auto` is resolved by the API). */
+  fit: string;
+  /** Focal point 0..1 (object-position). */
+  focal_x: number;
+  focal_y: number;
+}
+
+/** One scaled variant of an image. */
+export interface ChapterMediaVariant {
+  width: number;
+  url: string;
+}
+
+/** Certificate of a chapter; `url` is null without access key or without file. */
+export interface ChapterCertificate {
+  id: number;
+  name: string;
+  name_de?: string;
+  issuer: string;
+  /** ISO `YYYY-MM-DD`. */
+  issue_date: string;
+  url: string | null;
+  preview_url: string | null;
+  /** True when a file exists, also without access key (`url` is then null: locked). */
+  has_file: boolean;
 }
 
 export interface Chapter {
@@ -47,6 +81,7 @@ export interface Chapter {
   visibility: ChapterVisibility;
   technologies: ChapterTechnology[];
   media: ChapterMedia[];
+  certificates: ChapterCertificate[];
   url: string;
   repo_url: string;
   order: number;
@@ -62,7 +97,7 @@ export interface RadioPerson {
   title_de: string;
   tagline: string;
   tagline_de: string;
-  /** Public contact e-mail (rendered as mailto: link). */
+  /** Public contact e-mail from `public_email` (rendered as mailto: link). */
   email?: string;
   /** Public profile links from the API (no phone, no address). */
   links?: RadioLink[];
@@ -77,6 +112,8 @@ export interface RadioData {
   person: RadioPerson;
   chapters: Chapter[];
   accessGranted: boolean;
+  /** API `skill_categories` (stack and languages); empty from the fixture. */
+  skillCategories: SkillCategory[];
   /** `fixture` when the development fallback was used instead of the API. */
   source: "api" | "fixture";
 }

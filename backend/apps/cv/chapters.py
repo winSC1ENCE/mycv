@@ -48,6 +48,58 @@ def end_for_precision(value: dt.date | None, precision: str) -> dt.date | None:
     return value
 
 
+def start_for_precision(value: dt.date | None, precision: str) -> dt.date | None:
+    """Return the stored ``start`` date for a precision.
+
+    Args:
+        value: Start date as entered [date], or None if unknown.
+        precision: ``year``, ``month`` or ``day``.
+
+    Returns:
+        1 January of the year for ``year``, the 1st of the month for
+        ``month``, the date unchanged for ``day``; None stays None.
+    """
+    if value is None:
+        return None
+    if precision == "year":
+        return dt.date(value.year, 1, 1)
+    if precision == "month":
+        return value.replace(day=1)
+    return value
+
+
+def normalize_starts(apps: Any) -> int:
+    """Normalise ``start`` of all chapters to their precision (data migration 0022).
+
+    Args:
+        apps: Model registry offering ``get_model``.
+
+    Returns:
+        Number of chapters whose ``start`` changed.
+    """
+    changed = 0
+    for chapter in apps.get_model("cv", "Chapter").objects.exclude(start=None):
+        wanted = start_for_precision(chapter.start, chapter.start_precision)
+        if wanted != chapter.start:
+            chapter.start = wanted
+            chapter.save(update_fields=["start"])
+            changed += 1
+    return changed
+
+
+def clear_milestone_ends(apps: Any) -> int:
+    """Clear ``end`` of all milestones (data migration 0023): a milestone is a date.
+
+    Args:
+        apps: Model registry offering ``get_model``.
+
+    Returns:
+        Number of milestones whose ``end`` was set before.
+    """
+    stale = apps.get_model("cv", "Chapter").objects.filter(kind="milestone").exclude(end=None)
+    return int(stale.update(end=None, end_precision="month"))
+
+
 SLUG_MAX_LENGTH = 160
 
 
@@ -129,6 +181,8 @@ def _short(extras: dict[str, Any], key: str, lang: str) -> str:
 def _upsert(apps: Any, legacy_model: str, legacy_id: int, **fields: Any) -> Any:
     chapter_model = apps.get_model("cv", "Chapter")
     end_precision = fields.get("end_precision", "month")
+    start_precision = fields.get("start_precision", "month")
+    fields["start"] = start_for_precision(fields.get("start"), start_precision)
     fields["end"] = end_for_precision(fields.get("end"), end_precision)
     fields["visibility"] = VISIBILITY[fields["kind"]]
     chapter, _ = chapter_model.objects.update_or_create(

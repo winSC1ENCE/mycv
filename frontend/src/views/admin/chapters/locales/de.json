@@ -48,6 +48,7 @@
       "visibility": "Sichtbarkeit"
     },
     "start": "Beginn",
+    "date": "Datum",
     "end": "Ende",
     "ongoing": "bis heute",
     "precision": {
@@ -84,6 +85,13 @@
         "attachment": "Anhang",
         "gallery": "Galerie"
       },
+      "fit": "Bilddarstellung",
+      "fits": {
+        "auto": "Automatisch",
+        "cover": "Fuellen (Foto)",
+        "contain": "Einpassen (Logo)"
+      },
+      "focalHint": "Bild anklicken, um den Fokuspunkt zu setzen",
       "altText": "Alternativtext",
       "up": "Nach oben",
       "down": "Nach unten",

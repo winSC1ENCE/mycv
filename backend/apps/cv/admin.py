@@ -11,7 +11,8 @@ class PersonAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.Technology)
 class TechnologyAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("name", "category", "order", "is_published")
+    list_display = ("name", "category", "order", "show_in_radio", "is_published")
+    list_filter = ("show_in_radio",)
     search_fields = ("name", "category")
     prepopulated_fields = {"slug": ("name",)}
 
@@ -75,8 +76,8 @@ class TimelineEntryAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.MediaAsset)
 class MediaAssetAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("file", "kind", "alt_text", "order")
-    list_filter = ("kind",)
+    list_display = ("file", "kind", "fit", "alt_text", "order")
+    list_filter = ("kind", "fit")
 
 
 class ChapterMediaInline(admin.TabularInline):  # type: ignore[type-arg]
@@ -91,6 +92,7 @@ class ChapterAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     search_fields = ("title", "title_de", "organisation")
     filter_horizontal = ("technologies",)
     inlines = (ChapterMediaInline,)
+    # A milestone is a date: Chapter.clean() rejects an end for it, save() clears it.
 
 
 @admin.register(models.ChapterMedia)

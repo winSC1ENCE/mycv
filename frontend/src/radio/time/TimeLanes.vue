@@ -9,9 +9,9 @@ import { LANE_TOKEN, axisLabels, isRing, markStyle } from "./lanes";
 import { useRadioTimeStore } from "./store";
 
 /**
- * Lanes of the time travel (POC `lanes`): four lanes (milestones on their own) with filter chips, bars and
+ * Lanes of the time travel (POC `lanes`): five lanes (milestones and projects on their own) with filter chips, bars and
  * points of all episodes, decade labels and the scrub area. Fixed height
- * (4 rows plus 22 px), all marks are absolutely placed. The bars box is the
+ * (5 rows plus 22 px), all marks are absolutely placed. The bars box is the
  * slider (keys: arrows step, Home/End jump, Escape closes).
  */
 const { t } = useI18n();

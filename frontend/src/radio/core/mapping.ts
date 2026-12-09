@@ -24,16 +24,7 @@ import {
 /** First year of the axis unless an earlier chapter starts before. */
 export const AXIS_START_YEAR = 1984;
 
-/**
- * Lane of a `project` chapter by its subtype; unknown subtypes go to work.
- * Decision (plan section 4): woodwork -> Hobby, code -> Beruf.
- */
-export const PROJECT_LANE: Readonly<Record<string, TimeLane>> = {
-  woodwork: "hobby",
-  code: "work",
-};
-
-/** Lane of the kinds work, education, hobby. `project` goes by subtype, `milestone` has its own lane. */
+/** Lane of the kinds work, education, hobby. `project` and `milestone` have their own lanes (#138). */
 export const KIND_LANE: Readonly<Record<"work" | "education" | "hobby", TimeLane>> = {
   work: "work",
   education: "education",
@@ -94,7 +85,7 @@ interface Draft {
   to: number;
 }
 
-/** Lane of a chapter: milestones have their own lane, projects go by subtype. */
+/** Lane of a chapter: milestones and projects have their own lanes (#138). */
 export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane {
   switch (chapter.kind) {
     case "work":
@@ -102,7 +93,7 @@ export function directLane(chapter: Pick<Chapter, "kind" | "subtype">): TimeLane
     case "hobby":
       return KIND_LANE[chapter.kind];
     case "project":
-      return PROJECT_LANE[chapter.subtype] ?? "work";
+      return "project";
     default:
       return "milestone";
   }
@@ -210,8 +201,10 @@ export function chapterLine(chapter: Chapter, lang: Lang): string {
 
 function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now: Date): Episode {
   const chapter = draft.chapter;
-  // POC `ph`: every hobby is drawn as a point, dated or not.
-  const undatedPoint = chapter.kind === "milestone" || chapter.start === null;
+  // POC `ph`: every hobby is drawn as a point, dated or not. Projects are points at
+  // their start (#138), so overlapping ongoing projects stay pickable one by one.
+  const undatedPoint =
+    chapter.kind === "milestone" || chapter.kind === "project" || chapter.start === null;
   const point = undatedPoint || draft.lane === "hobby";
   const title = titleOf(chapter, lang);
   const shortTitle = shortTitleOf(chapter, lang);

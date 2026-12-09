@@ -93,6 +93,8 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 
 - Zeitreise (#136): Buehne oben verankert statt zentriert (POC zentriert); die Caption-Zone zeigt statt des Texts die Skills des Kapitels als Chips (ohne Skills leer, Platz bleibt). Links im Text: Markdown `[Text](url)` und nackte http(s)-URLs werden zu Links (nur http(s)/mailto, kein v-html).
 
+- Zeitreise (#138): fuenf Bahnen (Beruf, Ausbildung, Hobby, Projekte, Meilensteine); Projekte haben eine eigene Bahn (statt per Subtyp auf Beruf/Hobby) und sind Punkte am Startdatum. Die Bahnbox ist eine Zeile hoeher (146 / 168.5 px statt 122 / 140 px); bei Hoehe < 720 px Zeilen 19.2 px, Box wie bisher.
+
 ## Baselines und Testharness
 
 - `frontend/scripts/poc-shots.mjs` erzeugt aus `design/poc/index.html` (file://) deterministisch (Datum 2026-06-15 per `page.clock.setFixedTime`, geseedetes `Math.random`, Chromium mit `ignoreDefaultArgs: ['--hide-scrollbars']`): 1280x800 und 390x844, hell/dunkel, Home, Player Station 3, nach Weiter, Zeitreise, Filter Hobby, Weiter, Rausch-Frame (WAAPI bei 35 Prozent angehalten, nur 390 hell), Home EN, Breakpoint 899/900. Ergebnis `frontend/tests/e2e/__poc__/*.png` plus `geometry.json`. Aufruf: `node scripts/poc-shots.mjs [index.html] [Ausgabeordner]` aus `frontend/`. Danach `npx prettier --write tests/e2e/__poc__/geometry.json`.

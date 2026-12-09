@@ -253,4 +253,19 @@ describe("store", () => {
     const errs = await s.save({ ...newDraft(), title: "t" });
     expect(errs?._).toBeTruthy();
   });
+
+  it("ignores an older list reply that arrives after a newer one", async () => {
+    const s = useAdminChaptersStore();
+    let resolveAll: (v: AdminChapter[]) => void = () => {};
+    api.list
+      .mockImplementationOnce(() => new Promise<AdminChapter[]>((r) => (resolveAll = r)))
+      .mockResolvedValueOnce([chapter({ id: 2, visibility: "key" })]);
+    const first = s.load();
+    s.filter.visibility = "key";
+    await s.load();
+    resolveAll([chapter({ id: 1 }), chapter({ id: 2, visibility: "key" })]);
+    await first;
+    expect(s.items.map((c) => c.id)).toEqual([2]);
+    expect(s.loading).toBe(false);
+  });
 });

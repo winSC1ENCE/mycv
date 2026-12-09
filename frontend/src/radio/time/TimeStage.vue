@@ -5,6 +5,7 @@ import type { Episode } from "../core/types";
 import { useRadioChaptersStore } from "../stores/chapters";
 import { LANE_TOKEN, detailBlocks } from "./lanes";
 import { pickTiles } from "./tiles";
+import RichText from "./RichText.vue";
 import TimeTile from "./TimeTile.vue";
 
 /**
@@ -55,11 +56,11 @@ const secondLabel = computed(() => {
         <h1>{{ episode.title }}</h1>
         <p v-if="episode.organisation" class="org">{{ episode.organisation }}</p>
         <p class="when">{{ when }}</p>
-        <p v-if="summary">{{ summary }}</p>
+        <p v-if="summary"><RichText :text="summary" /></p>
         <template v-for="(block, i) in blocks" :key="i">
-          <p v-if="block.type === 'p'">{{ block.text }}</p>
+          <p v-if="block.type === 'p'"><RichText :text="block.text" /></p>
           <ul v-else class="bl">
-            <li v-for="(item, k) in block.items" :key="k">{{ item }}</li>
+            <li v-for="(item, k) in block.items" :key="k"><RichText :text="item" /></li>
           </ul>
         </template>
       </div>

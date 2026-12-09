@@ -117,11 +117,10 @@ for (const [prefix, width, height] of [
         expect(stage?.map((v) => Math.round(v))).toEqual([18, 209, 354, 241]);
         expect(media?.map((v) => Math.round(v))).toEqual([18, 322, 354, 128]);
       } else {
-        // POC: y 277 with a one-line caption; the caption is now always three lines (player
-        // zone), so the body is shorter and the stage, centred in it, sits higher.
+        // POC: stage centred in the body (y 277). Deliberate deviation (#136): the stage is
+        // anchored at the top of the body, so the distance to the lanes never changes.
         const pbody = g['[data-testid="radio-player-body"]'];
-        const centred = (pbody?.[1] ?? 0) + 4 + ((pbody?.[3] ?? 0) - 8 - (stage?.[3] ?? 0)) / 2;
-        expect(stage?.[1]).toBeCloseTo(centred, 1);
+        expect(stage?.[1]).toBeCloseTo((pbody?.[1] ?? 0) + 4, 1);
         expect([stage?.[0], stage?.[2], Math.round(stage?.[3] ?? 0)]).toEqual([120, 1040, 305]);
         expect([Math.round(media?.[0] ?? 0), Math.round(media?.[2] ?? 0)]).toEqual([693, 467]);
         expect(media?.[1]).toBe(stage?.[1]);

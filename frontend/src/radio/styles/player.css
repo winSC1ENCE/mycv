@@ -218,6 +218,35 @@
 .pl .pcap.blank {
   visibility: hidden;
 }
+/* Time travel: skills of the episode instead of the caption (#136); same fixed
+   zone height, no box, at most the lines that fit (overflow hidden). */
+.pl .pcap.tags {
+  background: none;
+  border-color: transparent;
+  padding: 6px 0;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.pl .ptags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 100%;
+  overflow: hidden;
+}
+.pl .ptags li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
 .pl .pcap span {
   display: -webkit-box;
   -webkit-box-orient: vertical;

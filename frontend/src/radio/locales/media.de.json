@@ -30,7 +30,16 @@
       "certificate": "Zeugnis / Diplom",
       "document": "Dokument",
       "pdf": "PDF",
-      "locked": "Mit Schluessel sichtbar"
+      "locked": "Mit Schluessel sichtbar",
+      "prev": "Vorheriges Foto",
+      "next": "Naechstes Foto"
+    },
+    "zoom": {
+      "label": "Bild gross",
+      "close": "Schliessen",
+      "prev": "Vorheriges Bild",
+      "next": "Naechstes Bild",
+      "open": "Gross anzeigen"
     }
   }
 }

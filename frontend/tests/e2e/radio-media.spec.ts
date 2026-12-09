@@ -99,7 +99,7 @@ test.describe("radio media", () => {
     expect(stored).not.toContain("media-e2e");
   });
 
-  test("without key only the cover is shown", async ({ page }) => {
+  test("without key only the cover is shown (gallery without URL)", async ({ page }) => {
     await load(page, scenario("light", false), (withKey) => [
       { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
       {
@@ -114,6 +114,37 @@ test.describe("radio media", () => {
     await expect(page.getByTestId("radio-media-img-1")).toBeVisible();
     await expect(page.getByTestId("radio-media-img-2")).toHaveCount(0);
     await expect(page.locator(".pl .media .md")).toHaveCount(2);
+  });
+
+  test("gallery: browse in tile 2, large view with keys, swipe and Escape (#140)", async ({
+    page,
+  }) => {
+    await load(page, scenario("light", false), () => [
+      { id: 1, role: "cover", kind: "image", url: "/media-e2e/ok/cover.png", alt_text: "Cover" },
+      { id: 2, role: "gallery", kind: "image", url: "/media-e2e/ok/g1.png", alt_text: "G1" },
+      { id: 3, role: "gallery", kind: "image", url: "/media-e2e/ok/g2.png", alt_text: "G2" },
+    ]);
+    await openTime(page);
+    const cap = page.locator(".pl .fl .cap");
+    const before = await cap.textContent();
+    await expect(page.getByTestId("radio-media-img-2")).toHaveAttribute("alt", "G1");
+    await page.getByTestId("radio-media-gallery-next").click();
+    await expect(page.getByTestId("radio-media-img-2")).toHaveAttribute("alt", "G2");
+    await expect(page.getByTestId("radio-media-gallery-count")).toHaveText("2/2");
+    await page.getByTestId("radio-media-zoom-open-1").click();
+    const zoom = page.getByTestId("radio-media-zoom");
+    await expect(zoom).toBeVisible();
+    await expect(page.getByTestId("radio-media-zoom-img")).toHaveAttribute("alt", "Cover");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("radio-media-zoom-img")).toHaveAttribute("alt", "G1");
+    await page.getByTestId("radio-media-zoom-prev").click();
+    await expect(page.getByTestId("radio-media-zoom-img")).toHaveAttribute("alt", "Cover");
+    await expectA11yClean(page);
+    await page.keyboard.press("Escape");
+    await expect(zoom).toHaveCount(0);
+    // the show stayed on the same episode and is still open
+    await expect(page.locator(".pl.open")).toBeVisible();
+    await expect(cap).toHaveText(before ?? "");
   });
 
   test("a failing image reloads the chapters once and keeps the frame", async ({ page }) => {

@@ -134,7 +134,9 @@ describe("media tiles", () => {
       alt_text: "Certificate",
     });
     expect(pickTiles(media, true, [{ ...cert, url: null }]).second).toEqual(media[1]);
-    expect(pickTiles(media, false, [cert]).second).toBeNull();
+    // without key: a certificate with a signed URL never shows; the public gallery does (#140)
+    expect(pickTiles(media, false, [cert]).second).toEqual(media[1]);
+    expect(pickTiles([media[0]!], false, [cert]).second).toBeNull();
     const withDoc = [...media, item(3, "attachment", "document")];
     expect(pickTiles(withDoc, true, [cert]).second).toEqual(withDoc[2]);
   });

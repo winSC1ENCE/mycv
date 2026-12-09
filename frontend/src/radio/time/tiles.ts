@@ -62,7 +62,12 @@ export function pickTiles(
 ): Tiles {
   const usable = media.filter((m) => isSafeMediaUrl(m.url));
   const first = usable.find((m) => m.role === "cover") ?? null;
-  if (!accessGranted) return { first, second: lockedSecond(media, certificates, lang) };
+  if (!accessGranted) {
+    // Without key: a locked document first, else the public gallery (#140).
+    const second =
+      lockedSecond(media, certificates, lang) ?? usable.find((m) => m.role === "gallery") ?? null;
+    return { first, second };
+  }
   const rest = usable.filter((m) => m !== first);
   const cert = certificates.find((c) => isSafeMediaUrl(c.url));
   // Attachments first (certificates of employment and school reports are PDFs or
@@ -90,4 +95,25 @@ function lockedSecond(
   if (doc !== undefined) return { ...doc, preview_url: null, variants: [] };
   const cert = certificates.find((c) => c.has_file === true && c.url === null);
   return cert === undefined ? null : certificateTile(cert, lang);
+}
+
+/** Gallery images of a chapter that can be shown (safe URL), in API order (#140). */
+export function galleryOf(media: readonly ChapterMedia[]): ChapterMedia[] {
+  return media.filter((m) => m.role === "gallery" && m.kind === "image" && isSafeMediaUrl(m.url));
+}
+
+/**
+ * Images for the large view (#140): cover, then gallery, then scanned attachments;
+ * only safe URLs, no duplicates.
+ */
+export function zoomImagesOf(media: readonly ChapterMedia[]): ChapterMedia[] {
+  const images = media.filter((m) => m.kind === "image" && isSafeMediaUrl(m.url));
+  const rank = (m: ChapterMedia): number => (m.role === "cover" ? 0 : m.role === "gallery" ? 1 : 2);
+  return [...images].sort((a, b) => rank(a) - rank(b));
+}
+
+/** Index after a step of `delta` in a list of `length`, wrapping around. */
+export function wrapIndex(index: number, delta: number, length: number): number {
+  if (length <= 0) return 0;
+  return (((index + delta) % length) + length) % length;
 }

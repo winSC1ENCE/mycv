@@ -150,20 +150,33 @@ Merge after review, then delete the branch.
 When `develop` holds a releasable set of changes:
 
 ```bash
-gh pr create --base main --head develop --title "release: <short summary>" --fill
+gh pr create --base main --head develop --title "release: vX.Y.Z" --fill
 ```
 
-No version tag is created; the deployed image is identified by its commit SHA.
-Merge once CI is green. Nothing enforces this technically (no branch protection or
-environment approval on `main`), so never merge a red or still-running release PR. **The merge deploys to production.** `main` is always deployable
-and only ever advances via this release PR - never a direct commit.
+The release PR body lists the changes since the last tag, migrations, new dependencies
+and post-deploy steps. Merge once CI is green. The ruleset "Protect main and develop"
+requires a PR and the checks `backend / lint-test`, `frontend / lint-test`, `e2e (app)` and
+`e2e (layout)`, so a red release PR cannot be merged. **The merge deploys to production.**
+`main` is always deployable and only ever advances via this release PR - never a direct commit.
+
+After the deploy is healthy, tag the merge commit on `main` and create a GitHub release
+(SemVer: minor for features, patch for fixes only):
+
+```bash
+git fetch origin main
+git tag -a vX.Y.Z origin/main -m "vX.Y.Z"
+git push origin vX.Y.Z
+gh release create vX.Y.Z --title "vX.Y.Z <title>" --notes-file notes.md
+```
+
+The tag only names the release; the deployed image is still identified by its commit SHA.
 
 ---
 
 ## 7. Deploy
 
 **A push to `main` (the merge of the release PR) is the only thing that deploys to
-production.** No tag is needed. `pipeline.yml` runs these jobs in order on `main`:
+production.** The tag is set afterwards and triggers nothing. `pipeline.yml` runs these jobs in order on `main`:
 
 1. **`backend`, `frontend`, `e2e`** - the quality gates on the merged commit.
 2. **`build`** - builds `mycv-backend` and `mycv-frontend` and pushes them to **GHCR**

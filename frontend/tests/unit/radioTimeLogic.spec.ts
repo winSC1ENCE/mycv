@@ -38,10 +38,13 @@ describe("lane geometry", () => {
     expect(point.top).toBe("calc(2 * var(--rowh) + var(--rowh) / 2)");
   });
 
-  it("puts a milestone as a point on the fourth row with its own colour", () => {
+  it("puts projects on the fourth and milestones on the fifth row with own colours", () => {
+    const proj = markStyle({ lane: "project", point: true, geo });
+    expect(proj.top).toBe("calc(3 * var(--rowh) + var(--rowh) / 2)");
+    expect(proj["--kc"]).toBe("var(--c-proj)");
     const mile = markStyle({ lane: "milestone", point: true, geo });
     expect(mile.width).toBeUndefined();
-    expect(mile.top).toBe("calc(3 * var(--rowh) + var(--rowh) / 2)");
+    expect(mile.top).toBe("calc(4 * var(--rowh) + var(--rowh) / 2)");
     expect(mile["--kc"]).toBe("var(--c-mile)");
   });
 
@@ -58,6 +61,7 @@ describe("lane geometry", () => {
       work: "work",
       education: "school",
       hobby: "life",
+      project: "proj",
       milestone: "mile",
     });
   });
@@ -170,11 +174,13 @@ describe("time travel files", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none/);
   });
 
-  it("keeps the lanes box height: 4 rows of 3/4 POC pitch plus 22 px plus 4 px padding", () => {
-    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 4 \+ 22px \+ 4px\)/);
-    // 4 * 24 = 3 * 32 (mobile) and 4 * 28.5 = 3 * 38 (desktop): the box stays 122 / 140 px.
+  it("sizes the lanes box: 5 rows of 3/4 POC pitch plus 22 px plus 4 px padding", () => {
+    expect(css).toMatch(/height: calc\(var\(--rowh\) \* 5 \+ 22px \+ 4px\)/);
+    // Row 24 px (mobile) and 28.5 px (desktop) = 3/4 of the POC row; the project lane (#138)
+    // adds one row. Small screens: 5 * 19.2 = 4 * 24, the box keeps the four-lane height.
     expect(css).toMatch(/--rowh: 24px/);
     expect(css).toMatch(/--rowh: 28\.5px/);
+    expect(css).toMatch(/--rowh: 19\.2px/);
   });
 
   it("draws the bars as thin capsules, the active one thicker and opaque", () => {

@@ -120,9 +120,10 @@ describe("time travel: parts in the fixed zones", () => {
       "Beruf",
       "Ausbildung",
       "Hobby",
+      "Projekte",
       "Meilensteine",
     ]);
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(5);
     const slider = q('[role="slider"]');
     expect(slider.getAttribute("aria-valuemin")).toBe("1984");
     expect(slider.getAttribute("aria-valuemax")).toBe(String(player.model.axis.y1 - 1));
@@ -232,6 +233,7 @@ describe("time travel: parts in the fixed zones", () => {
       "Work",
       "Education",
       "Hobby",
+      "Projects",
       "Milestones",
     ]);
     expect(q(".stage .chip").textContent).toBe("Education");
@@ -264,7 +266,7 @@ describe("time travel: filter", () => {
     expect(player.count).toBe(all);
     await settle(clock);
     expect(title()).toBe("Kindheit");
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(5);
   });
 
   it("follows the automaton: all -> one, add, remove, last -> all", async () => {
@@ -278,7 +280,7 @@ describe("time travel: filter", () => {
     time.toggle("work");
     expect([...time.active]).toEqual(["hobby"]);
     time.toggle("hobby");
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
   });
 
   it("ignores a lane without episodes (no key: no hobbies)", async () => {
@@ -288,7 +290,7 @@ describe("time travel: filter", () => {
     const count = player.count;
     chip("hobby").click();
     await nextTick();
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
     expect(player.count).toBe(count);
   });
 
@@ -301,7 +303,7 @@ describe("time travel: filter", () => {
     player.leave();
     player.begin("time", 0, false);
     await nextTick();
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
     expect(player.count).toBe(player.model.episodes.length);
   });
 

@@ -14,7 +14,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 - POC-eigene Layout-Spruenge werden behoben (0 px Verschiebung).
 - Rauschen auch bei reduced motion wie im POC (Ton-Schalter, Default an, nicht persistiert).
 - Datenschutz, Classic und Mail als kleine feste Zeile unten im Home.
-- `project` woodwork -> Hobby-Bahn, `project` code -> Beruf, `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
+- `project` auf eigener Bahn "Projekte" als Punkt am Startdatum (#138, ersetzt woodwork -> Hobby, code -> Beruf), `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
 - Hobby ohne `start`: Punkt am Bahnende, deterministisch.
 - Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
 - Entschieden (Home-Strang): `theme-color` entspricht dem Seitenhintergrund, hell `#f4f6f1`, dunkel `#131717` (POC-Code `#dfe3e9`/`#0b0c0f` und POC-index.html sind untereinander inkonsistent).
@@ -92,6 +92,8 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Nicht portiert: themes.js, Palettenpopup (im POC rechts unten sichtbar, in den Baselines enthalten und beim Vergleich zu maskieren), Aqua Rosa, Display-Varianten ausser VFD, `.fx`, `A.ping`, Foto-Upload, Demoschluessel, Tonspur (SpeechPort No-op).
 
 - Zeitreise (#136): Buehne oben verankert statt zentriert (POC zentriert); die Caption-Zone zeigt statt des Texts die Skills des Kapitels als Chips (ohne Skills leer, Platz bleibt). Links im Text: Markdown `[Text](url)` und nackte http(s)-URLs werden zu Links (nur http(s)/mailto, kein v-html).
+
+- Zeitreise (#138): fuenf Bahnen (Beruf, Ausbildung, Hobby, Projekte, Meilensteine); Projekte haben eine eigene Bahn (statt per Subtyp auf Beruf/Hobby) und sind Punkte am Startdatum. Die Bahnbox ist eine Zeile hoeher (146 / 168.5 px statt 122 / 140 px); bei Hoehe < 720 px Zeilen 19.2 px, Box wie bisher.
 
 ## Baselines und Testharness
 

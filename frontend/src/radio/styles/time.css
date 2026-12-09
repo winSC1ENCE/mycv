@@ -75,16 +75,16 @@
   max-width: 100%;
 }
 
-/* ---------- lanes (fixed height: 4 rows + 22 px axis + 4 px) ----------
-   Deliberate deviation from the POC: four lanes (own milestone lane) in the same
-   box, so the row pitch is 3/4 of the POC row (24 px instead of 32 px, 28.5 px
-   instead of 38 px); bars are thin capsules. The box height is unchanged. */
+/* ---------- lanes (fixed height: 5 rows + 22 px axis + 4 px) ----------
+   Deliberate deviation from the POC: five lanes (own milestone and project lanes),
+   row pitch 3/4 of the POC row (24 px instead of 32 px, 28.5 px instead of 38 px);
+   bars are thin capsules. The project lane (#138) makes the box one row taller. */
 .pl .tlbox {
   --rowh: 24px;
   --bh: 5px;
   flex: none;
   position: relative;
-  height: calc(var(--rowh) * 4 + 22px + 4px);
+  height: calc(var(--rowh) * 5 + 22px + 4px);
   padding: 0 18px 4px;
   outline: none;
   touch-action: none;
@@ -93,7 +93,7 @@
 }
 .pl .tl.lanes {
   position: relative;
-  height: calc(var(--rowh) * 4 + 22px);
+  height: calc(var(--rowh) * 5 + 22px);
   padding-left: 112px;
 }
 .pl .lnl {
@@ -260,6 +260,9 @@
 }
 .pl .cx.k-mile {
   --tint: var(--c-mile);
+}
+.pl .cx.k-proj {
+  --tint: var(--c-proj);
 }
 .pl .cx .chip {
   display: inline-block;
@@ -481,6 +484,10 @@
 @media (max-height: 720px) {
   .pl[data-mode="time"] .pcap {
     display: none;
+  }
+  /* Small screens: five lanes in the height of four (#138). */
+  .pl .tlbox {
+    --rowh: 19.2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

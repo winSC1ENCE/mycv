@@ -3,9 +3,15 @@ import type { StationId } from "../stations";
 import type { Lang } from "./text";
 
 /** The four lanes of the time travel (Beruf, Ausbildung, Hobby, Meilensteine). */
-export type TimeLane = "work" | "education" | "hobby" | "milestone";
+export type TimeLane = "work" | "education" | "hobby" | "project" | "milestone";
 
-export const TIME_LANES: readonly TimeLane[] = ["work", "education", "hobby", "milestone"];
+export const TIME_LANES: readonly TimeLane[] = [
+  "work",
+  "education",
+  "hobby",
+  "project",
+  "milestone",
+];
 
 /** Position of a chapter on the axis as fractions [0..1] of the axis span. */
 export interface Geometry {
@@ -22,7 +28,7 @@ export interface Episode {
   ord: number;
   /** Floor of `ord`; the year shown on the flip clock. */
   year: number;
-  /** True for milestones (own lane) and all hobbies (drawn as a point, POC `ph`). */
+  /** True for milestones, projects (own lanes) and all hobbies (drawn as a point, POC `ph`). */
   point: boolean;
   /** 1-based number in the visible, sorted list. */
   num: number;

@@ -4,7 +4,6 @@ import { DEFAULT_PROFILE } from "@/radio/core/profile";
 import {
   AXIS_START_YEAR,
   KIND_LANE,
-  PROJECT_LANE,
   buildAxis,
   buildRadioModel,
   chapterLine,
@@ -178,10 +177,9 @@ describe("lanes: milestone and project table", () => {
     [{ kind: "work" }, "work"],
     [{ kind: "education" }, "education"],
     [{ kind: "hobby" }, "hobby"],
-    [{ kind: "project", subtype: "woodwork" }, "hobby"],
-    [{ kind: "project", subtype: "code" }, "work"],
-    [{ kind: "project", subtype: "other" }, "work"],
-    [{ kind: "project", subtype: "" }, "work"],
+    [{ kind: "project", subtype: "woodwork" }, "project"],
+    [{ kind: "project", subtype: "code" }, "project"],
+    [{ kind: "project", subtype: "" }, "project"],
     [{ kind: "milestone", subtype: "award" }, "milestone"],
     [{ kind: "milestone" }, "milestone"],
   ];
@@ -191,7 +189,6 @@ describe("lanes: milestone and project table", () => {
   });
 
   it("exports the tables", () => {
-    expect(PROJECT_LANE).toEqual({ woodwork: "hobby", code: "work" });
     expect(KIND_LANE.education).toBe("education");
     expect(directLane({ kind: "milestone", subtype: "award" })).toBe("milestone");
   });

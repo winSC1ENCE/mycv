@@ -104,11 +104,11 @@ describe("filter automaton", () => {
   const seq = (...a: TimeLane[][]): Set<TimeLane> => new Set(a[0]);
   it("goes all -> only k -> k off -> all", () => {
     let s = allLanes();
-    expect([...s]).toEqual(["work", "education", "hobby", "milestone"]);
+    expect([...s]).toEqual(["work", "education", "hobby", "project", "milestone"]);
     s = toggleLane(s, "hobby");
     expect([...s]).toEqual(["hobby"]);
     s = toggleLane(s, "hobby");
-    expect(s.size).toBe(4);
+    expect(s.size).toBe(5);
   });
 
   it("adds and removes lanes in between", () => {

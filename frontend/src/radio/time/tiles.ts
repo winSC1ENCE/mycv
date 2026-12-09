@@ -65,7 +65,11 @@ export function pickTiles(
   if (!accessGranted) return { first, second: lockedSecond(media, certificates, lang) };
   const rest = usable.filter((m) => m !== first);
   const cert = certificates.find((c) => isSafeMediaUrl(c.url));
+  // Attachments first (certificates of employment and school reports are PDFs or
+  // scanned images), then chapter certificates, then the gallery.
   const second =
+    rest.find((m) => m.role === "attachment" && m.kind === "document") ??
+    rest.find((m) => m.role === "attachment" && m.kind === "image") ??
     rest.find((m) => m.kind === "document") ??
     (cert === undefined ? undefined : certificateTile(cert, lang)) ??
     rest.find((m) => m.role === "gallery") ??
@@ -73,13 +77,16 @@ export function pickTiles(
   return { first, second };
 }
 
-/** Locked tile 2: the first document of the chapter, else the first certificate with a file. */
+/** Locked tile 2: the first hidden document or attachment image (scanned report), else the first certificate with a file. */
 function lockedSecond(
   media: readonly ChapterMedia[],
   certificates: readonly ChapterCertificate[],
   lang: "de" | "en",
 ): ChapterMedia | null {
-  const doc = media.find((m) => m.kind === "document" && m.role !== "cover" && m.url === null);
+  const hidden = media.filter((m) => m.role !== "cover" && m.url === null);
+  const doc =
+    hidden.find((m) => m.kind === "document") ??
+    hidden.find((m) => m.role === "attachment" && m.kind === "image");
   if (doc !== undefined) return { ...doc, preview_url: null, variants: [] };
   const cert = certificates.find((c) => c.has_file === true && c.url === null);
   return cert === undefined ? null : certificateTile(cert, lang);

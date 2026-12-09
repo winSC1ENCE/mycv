@@ -51,10 +51,26 @@ class ChapterMediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]
     """Asset part of a link; ``url`` is signed because the caller is staff."""
 
     url = serializers.SerializerMethodField()
+    preview_url = serializers.SerializerMethodField()
+    effective_fit = serializers.CharField(read_only=True)
 
     class Meta:
         model = models.MediaAsset
-        fields = ["id", "kind", "url", "alt_text"]
+        fields = [
+            "id",
+            "kind",
+            "url",
+            "preview_url",
+            "alt_text",
+            "fit",
+            "effective_fit",
+            "focal_x",
+            "focal_y",
+        ]
+
+    def get_preview_url(self, obj: models.MediaAsset) -> str | None:
+        """Signed URL of the PDF first-page preview (staff access)."""
+        return media_access.preview_url(obj, access_granted=True)
 
     def get_url(self, obj: models.MediaAsset) -> str | None:
         """Plain URL for public files, signed URL otherwise (staff access)."""
@@ -107,8 +123,11 @@ class ChapterMediaCreateSerializer(serializers.Serializer[Any]):
 
 
 class ChapterMediaUpdateSerializer(serializers.Serializer[Any]):
-    """Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``."""
+    """Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point."""
 
+    fit = serializers.ChoiceField(choices=models.MediaAsset.Fit.choices, required=False)
+    focal_x = serializers.FloatField(min_value=0.0, max_value=1.0, required=False)
+    focal_y = serializers.FloatField(min_value=0.0, max_value=1.0, required=False)
     role = serializers.ChoiceField(choices=_Role.choices, required=False)
     order = serializers.IntegerField(min_value=0, required=False)
     alt_text = serializers.CharField(max_length=255, required=False, allow_blank=True)
@@ -196,9 +215,11 @@ class AdminChapterMediaDetailView(APIView):
         link.save()
         if link.role == _Role.COVER:
             _demote_other_covers(link)
-        if "alt_text" in data:
-            link.media.alt_text = data["alt_text"]
-            link.media.save(update_fields=["alt_text", "updated_at"])
+        changed = [f for f in ("alt_text", "fit", "focal_x", "focal_y") if f in data]
+        if changed:
+            for field in changed:
+                setattr(link.media, field, data[field])
+            link.media.save(update_fields=[*changed, "updated_at"])
         return Response(ChapterMediaLinkSerializer(link).data)
 
     @extend_schema(responses={204: None})

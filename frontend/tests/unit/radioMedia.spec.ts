@@ -14,6 +14,7 @@ vi.mock("@/api/client", () => ({
   storeAccessKey: vi.fn(),
 }));
 
+import { MEDIA_EXTRA } from "./helpers-media";
 import { useRadioChaptersStore } from "@/radio/stores/chapters";
 
 function m(over: Partial<ChapterMedia> & { id: number }): ChapterMedia {
@@ -22,6 +23,7 @@ function m(over: Partial<ChapterMedia> & { id: number }): ChapterMedia {
     kind: "image",
     url: `https://media.example/${over.id}.jpg`,
     alt_text: `alt ${over.id}`,
+    ...MEDIA_EXTRA,
     ...over,
   };
 }

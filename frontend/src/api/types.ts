@@ -24,6 +24,8 @@ export interface Technology {
   slug: string;
   category: string;
   order: number;
+  /** Listed in the Stack station of the radio player. */
+  show_in_radio: boolean;
 }
 
 export interface Skill {

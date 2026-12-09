@@ -20,7 +20,12 @@
         </div>
         <ul class="tech-list">
           <li v-for="item in techs" :key="item.id" class="tech-row">
-            <span class="tech-row__name">{{ item.name }}</span>
+            <span class="tech-row__name"
+              >{{ item.name
+              }}<small v-if="item.show_in_radio" class="tech-row__radio">{{
+                $t("admin.fields.showInRadio")
+              }}</small></span
+            >
             <div class="entity-row__actions">
               <button class="btn-icon" @click="openEdit(item)">✏</button>
               <button class="btn-icon btn-icon--danger" @click="remove(item.id)">✕</button>
@@ -47,6 +52,14 @@
           <label class="label--checkbox">
             <input v-model="editing.is_published" type="checkbox" />
             {{ $t("admin.fields.published") }}
+          </label>
+          <label class="label--checkbox">
+            <input
+              v-model="editing.show_in_radio"
+              type="checkbox"
+              data-testid="tech-show-in-radio"
+            />
+            {{ $t("admin.fields.showInRadio") }}
           </label>
           <p v-if="saveError" class="form-error">{{ saveError }}</p>
           <div class="form-panel__footer">
@@ -113,7 +126,7 @@ async function load(): Promise<void> {
 }
 
 function openNew(): void {
-  editing.value = { name: "", slug: "", category: "", is_published: true };
+  editing.value = { name: "", slug: "", category: "", is_published: true, show_in_radio: false };
 }
 
 function openEdit(item: Technology): void {
@@ -170,5 +183,10 @@ async function remove(id: number): Promise<void> {
 }
 .tech-row__name {
   font-weight: 500;
+}
+.tech-row__radio {
+  margin-left: var(--space-3);
+  color: var(--color-fg-muted);
+  font-weight: 400;
 }
 </style>

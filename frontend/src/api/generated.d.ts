@@ -1082,6 +1082,10 @@ export interface components {
             /** Format: date */
             issue_date: string;
             readonly url: string | null;
+            /** @description First-page preview of the certificate PDF; same access rules as ``url``. */
+            readonly preview_url: string | null;
+            /** @description True if a file exists (the radio shows a locked tile when ``url`` is null). */
+            readonly has_file: boolean;
         };
         /**
          * @description Certificate of a chapter; it inherits the visibility of the chapter.
@@ -1112,6 +1116,16 @@ export interface components {
             role?: components["schemas"]["RoleEnum"];
             readonly kind: string;
             readonly url: string | null;
+            /** @description First-page preview of a PDF; same access rules as ``url``. */
+            readonly preview_url: string | null;
+            readonly variants: components["schemas"]["ChapterMediaVariant"][];
+            readonly width: number | null;
+            readonly height: number | null;
+            readonly fit: string;
+            /** Format: double */
+            readonly focal_x: number;
+            /** Format: double */
+            readonly focal_y: number;
             readonly alt_text: string;
         };
         /** @description Asset part of a link; ``url`` is signed because the caller is staff. */
@@ -1120,7 +1134,22 @@ export interface components {
             kind?: components["schemas"]["MediaKindEnum"];
             /** @description Plain URL for public files, signed URL otherwise (staff access). */
             readonly url: string | null;
+            /** @description Signed URL of the PDF first-page preview (staff access). */
+            readonly preview_url: string | null;
             alt_text?: string;
+            /**
+             * @description auto: contain for transparent or very wide/tall images, else cover.
+             *
+             *     * `auto` - Auto
+             *     * `cover` - Cover (fill)
+             *     * `contain` - Contain (fit)
+             */
+            fit?: components["schemas"]["FitEnum"];
+            readonly effective_fit: string;
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
         };
         /** @description Input of ``POST``: either ``media_id`` or a ``file`` upload. */
         ChapterMediaCreateRequest: {
@@ -1143,6 +1172,12 @@ export interface components {
         /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
         ChapterMediaRequest: {
             role?: components["schemas"]["RoleEnum"];
+        };
+        /** @description One scaled WebP variant of an image (for ``srcset``). */
+        ChapterMediaVariant: {
+            /** @description Width in pixels. */
+            width: number;
+            url: string;
         };
         ChapterTechnology: {
             slug: string;
@@ -1294,6 +1329,13 @@ export interface components {
             is_published?: boolean;
         };
         /**
+         * @description * `auto` - Auto
+         *     * `cover` - Cover (fill)
+         *     * `contain` - Contain (fit)
+         * @enum {string}
+         */
+        FitEnum: "auto" | "cover" | "contain";
+        /**
          * @description * `en` - en
          *     * `de` - de
          * @enum {string}
@@ -1318,6 +1360,18 @@ export interface components {
             file: string;
             alt_text?: string;
             kind?: components["schemas"]["MediaKindEnum"];
+            /**
+             * @description auto: contain for transparent or very wide/tall images, else cover.
+             *
+             *     * `auto` - Auto
+             *     * `cover` - Cover (fill)
+             *     * `contain` - Contain (fit)
+             */
+            fit?: components["schemas"]["FitEnum"];
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1327,6 +1381,18 @@ export interface components {
             file: string;
             alt_text?: string;
             kind?: components["schemas"]["MediaKindEnum"];
+            /**
+             * @description auto: contain for transparent or very wide/tall images, else cover.
+             *
+             *     * `auto` - Auto
+             *     * `cover` - Cover (fill)
+             *     * `contain` - Contain (fit)
+             */
+            fit?: components["schemas"]["FitEnum"];
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1612,8 +1678,13 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /** @description Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``. */
+        /** @description Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point. */
         PatchedChapterMediaUpdateRequest: {
+            fit?: components["schemas"]["FitEnum"];
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
             role?: components["schemas"]["RoleEnum"];
             order?: number;
             alt_text?: string;
@@ -1662,6 +1733,18 @@ export interface components {
             file?: string;
             alt_text?: string;
             kind?: components["schemas"]["MediaKindEnum"];
+            /**
+             * @description auto: contain for transparent or very wide/tall images, else cover.
+             *
+             *     * `auto` - Auto
+             *     * `cover` - Cover (fill)
+             *     * `contain` - Contain (fit)
+             */
+            fit?: components["schemas"]["FitEnum"];
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1801,6 +1884,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         PatchedTimelineEntryWriteRequest: {
             person?: number | null;
@@ -2277,6 +2362,8 @@ export interface components {
             category?: string;
             /** Format: int64 */
             order?: number;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TechnologyWrite: {
             readonly id: number;
@@ -2286,6 +2373,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TechnologyWriteRequest: {
             name: string;
@@ -2294,6 +2383,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** @description List this technology in the Stack station of the radio player. */
+            show_in_radio?: boolean;
         };
         TimelineEntry: {
             readonly id: number;

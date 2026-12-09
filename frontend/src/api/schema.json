@@ -4861,13 +4861,26 @@
                         "type": "string",
                         "nullable": true,
                         "readOnly": true
+                    },
+                    "preview_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "First-page preview of the certificate PDF; same access rules as ``url``.",
+                        "readOnly": true
+                    },
+                    "has_file": {
+                        "type": "boolean",
+                        "description": "True if a file exists (the radio shows a locked tile when ``url`` is null).",
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "has_file",
                     "id",
                     "issue_date",
                     "issuer",
                     "name",
+                    "preview_url",
                     "url"
                 ]
             },
@@ -4931,6 +4944,43 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "preview_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "First-page preview of a PDF; same access rules as ``url``.",
+                        "readOnly": true
+                    },
+                    "variants": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChapterMediaVariant"
+                        },
+                        "readOnly": true
+                    },
+                    "width": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "height": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "fit": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "readOnly": true
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "readOnly": true
+                    },
                     "alt_text": {
                         "type": "string",
                         "readOnly": true
@@ -4938,9 +4988,16 @@
                 },
                 "required": [
                     "alt_text",
+                    "fit",
+                    "focal_x",
+                    "focal_y",
+                    "height",
                     "id",
                     "kind",
-                    "url"
+                    "preview_url",
+                    "url",
+                    "variants",
+                    "width"
                 ]
             },
             "ChapterMediaAsset": {
@@ -4960,13 +5017,45 @@
                         "description": "Plain URL for public files, signed URL otherwise (staff access).",
                         "readOnly": true
                     },
+                    "preview_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Signed URL of the PDF first-page preview (staff access).",
+                        "readOnly": true
+                    },
                     "alt_text": {
                         "type": "string",
                         "maxLength": 255
+                    },
+                    "fit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FitEnum"
+                            }
+                        ],
+                        "description": "auto: contain for transparent or very wide/tall images, else cover.\n\n* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+                    },
+                    "effective_fit": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
                     }
                 },
                 "required": [
+                    "effective_fit",
                     "id",
+                    "preview_url",
                     "url"
                 ]
             },
@@ -5038,6 +5127,23 @@
                         "$ref": "#/components/schemas/RoleEnum"
                     }
                 }
+            },
+            "ChapterMediaVariant": {
+                "type": "object",
+                "description": "One scaled WebP variant of an image (for ``srcset``).",
+                "properties": {
+                    "width": {
+                        "type": "integer",
+                        "description": "Width in pixels."
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "url",
+                    "width"
+                ]
             },
             "ChapterTechnology": {
                 "type": "object",
@@ -5567,6 +5673,15 @@
                     "start_date"
                 ]
             },
+            "FitEnum": {
+                "enum": [
+                    "auto",
+                    "cover",
+                    "contain"
+                ],
+                "type": "string",
+                "description": "* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+            },
             "LangEnum": {
                 "enum": [
                     "en",
@@ -5642,6 +5757,26 @@
                     "kind": {
                         "$ref": "#/components/schemas/MediaKindEnum"
                     },
+                    "fit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FitEnum"
+                            }
+                        ],
+                        "description": "auto: contain for transparent or very wide/tall images, else cover.\n\n* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
                     "order": {
                         "type": "integer",
                         "maximum": 9223372036854775807,
@@ -5670,6 +5805,26 @@
                     },
                     "kind": {
                         "$ref": "#/components/schemas/MediaKindEnum"
+                    },
+                    "fit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FitEnum"
+                            }
+                        ],
+                        "description": "auto: contain for transparent or very wide/tall images, else cover.\n\n* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
                     },
                     "order": {
                         "type": "integer",
@@ -6315,8 +6470,23 @@
             },
             "PatchedChapterMediaUpdateRequest": {
                 "type": "object",
-                "description": "Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``.",
+                "description": "Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point.",
                 "properties": {
+                    "fit": {
+                        "$ref": "#/components/schemas/FitEnum"
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
                     "role": {
                         "$ref": "#/components/schemas/RoleEnum"
                     },
@@ -6466,6 +6636,26 @@
                     },
                     "kind": {
                         "$ref": "#/components/schemas/MediaKindEnum"
+                    },
+                    "fit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FitEnum"
+                            }
+                        ],
+                        "description": "auto: contain for transparent or very wide/tall images, else cover.\n\n* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
                     },
                     "order": {
                         "type": "integer",
@@ -6859,6 +7049,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 }
             },
@@ -8268,6 +8462,10 @@
                         "maximum": 9223372036854775807,
                         "minimum": 0,
                         "format": "int64"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [
@@ -8304,6 +8502,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [
@@ -8338,6 +8540,10 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "show_in_radio": {
+                        "type": "boolean",
+                        "description": "List this technology in the Stack station of the radio player."
                     }
                 },
                 "required": [

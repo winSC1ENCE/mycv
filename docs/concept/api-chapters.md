@@ -33,8 +33,8 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 | `details`, `details_de` | string | Langtext |
 | `visibility` | `"public"`, `"key"` | im API nie `private` |
 | `technologies` | `[{"slug": string, "name": string}]` | |
-| `media` | `[{"id": int, "role": "cover"/"attachment"/"gallery", "kind": "image"/"document"/"video", "url": string oder null, "alt_text": string}]` | |
-| `certificates` | `[{"id": int, "name": string, "name_de": string, "issuer": string, "issue_date": "YYYY-MM-DD", "url": string oder null}]` | veroeffentlichte Zertifikate des Kapitels (Additiv). Sichtbarkeit wie das Kapitel; `url` ist die Zertifikatsdatei mit signierter URL wie bei `ChapterMedia` (Stufe `key`, im privaten Kapitel `private`): ohne Zugangsschluessel oder ohne Datei null |
+| `media` | `[{"id": int, "role": "cover"/"attachment"/"gallery", "kind": "image"/"document"/"video", "url": string oder null, "alt_text": string, "preview_url": string oder null, "variants": [{"width": int, "url": string}], "width": int oder null, "height": int oder null, "fit": "cover"/"contain", "focal_x": float, "focal_y": float}]` | Additiv (#120). `preview_url`: WebP-Vorschau der ersten PDF-Seite, gleiche Zugriffsstufe und Signatur wie `url` (null ohne Schluessel oder ohne Vorschau). `variants`: verkleinerte WebP-Fassungen (400/800/1600 px, nur schmaler als das Original) fuer `srcset`, gleiche Zugriffsstufe und Signatur (ohne Zugang leer). `width`/`height`: Originalgroesse. `fit`: aufgeloest (`auto` wird im Backend zu `contain` bei transparentem PNG oder stark abweichendem Seitenverhaeltnis, sonst `cover`). `focal_x`/`focal_y`: Fokuspunkt 0..1 (Default 0.5) fuer `object-position`. Ein Eintrag mit `url: null` bedeutet "es gibt ein gesperrtes Dokument" |
+| `certificates` | `[{"id": int, "name": string, "name_de": string, "issuer": string, "issue_date": "YYYY-MM-DD", "url": string oder null, "preview_url": string oder null, "has_file": bool}]` | veroeffentlichte Zertifikate des Kapitels (Additiv). Sichtbarkeit wie das Kapitel; `url` ist die Zertifikatsdatei mit signierter URL wie bei `ChapterMedia` (Stufe `key`, im privaten Kapitel `private`): ohne Zugangsschluessel oder ohne Datei null. `preview_url`: Vorschau der ersten Seite (#120), gleiche Regeln wie `url`. `has_file`: true, wenn eine veroeffentlichte Datei existiert (auch ohne Schluessel, dann ist `url` null: gesperrte Kachel im Radio) |
 | `url`, `repo_url` | string | nur Projekte, sonst leer |
 | `order` | int | |
 
@@ -76,3 +76,7 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
   ]
 }
 ```
+
+## Stack und Sprachen: `skill_categories` (U4-19, #121)
+
+`GET /api/cv/` liefert wie bisher `skill_categories` (nur veroeffentlichte Kategorien, Skills und Technologien, Reihenfolge `order`). Additiv neu: `Technology.show_in_radio` (bool, Default `false`) in jeder Technologie von `skill_categories[].skills[].technologies[]` und in `/api/technologies/`. Der Radio-Player liest daraus die Station Stack (nur Technologien mit `show_in_radio`, Stufe = `skills[].level`) und die Station Sprachen (Kategorie mit `name` oder `name_de` "Languages"); Regeln und Fallback siehe `radio-poc-port.md`, Abschnitt Abweichungen.

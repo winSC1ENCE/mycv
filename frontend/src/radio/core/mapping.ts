@@ -270,7 +270,8 @@ function stationTexts(
   const dots = msg(lang, "list.dots");
   const work = newest(episodes, "work");
   const edu = newest(episodes, "education");
-  const top = profile.skills.filter((s) => s.level === 5);
+  // Highest levels first (stable), so the teaser also works when no technology is level 5.
+  const top = [...profile.skills].sort((a, b) => b.level - a.level);
   switch (id) {
     case "role": {
       const e = work[0];

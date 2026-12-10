@@ -57,6 +57,13 @@ const current = computed(() => {
   if (player.mode === "cv") return player.model.stations[i];
   return time.shown ?? time.visible[player.shownIndex] ?? player.model.episodes[i];
 });
+/** Lane colour of the skill chips (free-standing, tinted like the lane). */
+const tagTint = computed(() => {
+  const c = current.value;
+  return player.mode !== "cv" && c !== undefined && "lane" in c
+    ? { "--tagc": `var(--c-${LANE_TOKEN[c.lane]})` }
+    : undefined;
+});
 /** Skills of the episode on the stage, shown instead of the caption (#136). */
 const tags = computed(() =>
   player.mode === "cv" || player.ended || !current.value || !("chapter" in current.value)
@@ -172,6 +179,7 @@ onBeforeUnmount(() => {
       <div
         class="pcap"
         :class="{ blank: player.mode === 'cv' || tags.length === 0, tags: player.mode !== 'cv' }"
+        :style="tagTint"
         aria-hidden="true"
       >
         <span v-if="player.mode === 'cv'">{{ line }}</span>

@@ -83,6 +83,6 @@ export interface ThemePack {
   photoAltFallback?: string;
   /** Optional `Icon.vue` name shown next to the header brand while this theme is active. */
   brandIcon?: IconName;
-  /** Optional favicon asset overriding the default `/app-icon.png` while this theme is active. */
+  /** Optional favicon asset overriding the default `/favicon.svg` while this theme is active. */
   favicon?: string;
 }

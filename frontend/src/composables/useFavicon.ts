@@ -1,7 +1,8 @@
 import { watch, type Ref } from "vue";
 import { packFor, type ThemeId } from "@/themes/registry";
 
-const DEFAULT_FAVICON = "/app-icon.png";
+/** "byn" flip cards (SVG, follows light/dark); PNG fallback in index.html. */
+const DEFAULT_FAVICON = "/favicon.svg";
 const DEFAULT_TYPE = "image/png";
 
 function mimeFor(href: string): string {
@@ -11,7 +12,7 @@ function mimeFor(href: string): string {
 /**
  * Swaps the browser-tab favicon for themes that declare a `favicon` in their
  * `ThemePack` (e.g. Comic Mode's bolt badge); falls back to the default
- * `/app-icon.png` for every other theme. `theme` is the theme in effect on the current
+ * `/favicon.svg` for every other theme. `theme` is the theme in effect on the current
  * route (App passes "normal" on radio routes).
  */
 export function useFavicon(theme: Readonly<Ref<ThemeId>>): void {

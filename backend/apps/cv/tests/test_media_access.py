@@ -93,10 +93,33 @@ def test_public_chapter_cover_is_public() -> None:
     assert Client().get(_url(asset)).status_code == 200
 
 
-@pytest.mark.parametrize("role", ["attachment", "gallery"])
-def test_public_chapter_other_roles_need_key(role: str) -> None:
+def test_public_chapter_gallery_is_public() -> None:
     asset = _asset()
+    _link(asset, "public", "gallery")
+    assert media_access.media_level(asset) == "public"
+    assert Client().get(_url(asset)).status_code == 200
+
+
+def test_public_chapter_attachment_needs_key() -> None:
+    asset = _asset()
+    _link(asset, "public", "attachment")
+    assert media_access.media_level(asset) == "key"
+
+
+@pytest.mark.parametrize("role", ["cover", "gallery"])
+def test_chapter_link_replaces_legacy_project_reference(role: str) -> None:
+    asset = _asset()
+    ProjectFactory().media.add(asset)
     _link(asset, "public", role)
+    assert media_access.media_level(asset) == "public"
+    _link(asset, "key", "gallery")
+    assert media_access.media_level(asset) == "key"
+
+
+def test_certificate_stays_key_with_public_chapter_link() -> None:
+    asset = _asset("c.pdf")
+    CertificateFactory(media=asset)
+    _link(asset, "public", "cover")
     assert media_access.media_level(asset) == "key"
 
 
@@ -129,7 +152,7 @@ def test_unreferenced_asset_needs_key() -> None:
 def test_strictest_level_wins() -> None:
     asset = _asset()
     PersonFactory(photo=asset)
-    _link(asset, "public", "gallery")
+    _link(asset, "public", "attachment")
     assert media_access.media_level(asset) == "key"
     assert Client().get(_url(asset)).status_code == 404
 

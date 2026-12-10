@@ -2,10 +2,12 @@
 
 Every uploaded file is a ``MediaAsset``. Its level follows decision 17:
 
-- ``public``: ``Person.photo`` / ``photo_funny`` and the cover of a public chapter.
-- ``key``: attachment and gallery media, certificate files, media of the legacy
-  entries (experience, education, project), media of a ``key`` chapter and
-  assets without any reference.
+- ``public``: ``Person.photo`` / ``photo_funny``, cover and gallery of a public
+  chapter (#140).
+- ``key``: attachments, certificate files, media of a ``key`` chapter, media
+  only referenced by the legacy entries (experience, education, project) and
+  assets without any reference. Chapters replace the legacy entries: once an
+  asset is linked to a chapter, the legacy references no longer count.
 - ``private``: media only usable in a ``private`` chapter (staff only).
 
 An asset with several references gets the strictest level of all of them.
@@ -31,6 +33,8 @@ KEY: Final = "key"
 PRIVATE: Final = "private"
 
 _RANK: Final = {PUBLIC: 0, KEY: 1, PRIVATE: 2}
+# Roles of chapter media that are public in a public chapter (cover, gallery; #140).
+PUBLIC_ROLES: Final = frozenset({"cover", "gallery"})
 _SIGNING_SALT: Final = "mycv.media"
 DEFAULT_URL_TTL: Final = 3600
 
@@ -56,13 +60,16 @@ def media_level(asset: models.MediaAsset) -> str:
         if link.chapter.visibility == models.Chapter.Visibility.PRIVATE:
             levels.append(PRIVATE)
         elif (
-            link.role == models.ChapterMedia.Role.COVER
+            link.role in PUBLIC_ROLES
             and link.chapter.visibility == models.Chapter.Visibility.PUBLIC
         ):
             levels.append(PUBLIC)
         else:
             levels.append(KEY)
-    for related in ("certificates", "experiences", "educations", "projects"):
+    legacy = (
+        ("certificates",) if levels else ("certificates", "experiences", "educations", "projects")
+    )
+    for related in legacy:
         if getattr(asset, related).exists():
             levels.append(KEY)
     return _strictest(levels)

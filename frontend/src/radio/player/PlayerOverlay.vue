@@ -81,6 +81,7 @@ const tint = computed(() => {
 });
 
 // Dialog behaviour: siblings (home) are inert while open; focus returns to the trigger.
+// Toasts marked data-overlay-keep stay usable, so their close button still works.
 let trigger: HTMLElement | null = null;
 const inerted: HTMLElement[] = [];
 
@@ -89,7 +90,12 @@ function setSiblingsInert(on: boolean): void {
   if (!parent) return;
   if (on) {
     for (const child of Array.from(parent.children)) {
-      if (child === root.value || !(child instanceof HTMLElement) || child.hasAttribute("inert"))
+      if (
+        child === root.value ||
+        !(child instanceof HTMLElement) ||
+        child.hasAttribute("inert") ||
+        child.hasAttribute("data-overlay-keep")
+      )
         continue;
       child.setAttribute("inert", "");
       inerted.push(child);

@@ -158,6 +158,18 @@ describe("player overlay: dialog behaviour", () => {
     expect(home.hasAttribute("inert")).toBe(true);
   });
 
+  it("keeps a toast marked data-overlay-keep usable while open", async () => {
+    const { player, home } = await setup();
+    const toast = document.createElement("p");
+    toast.setAttribute("data-overlay-keep", "");
+    home.parentElement?.appendChild(toast);
+    player.begin("cv", 0, false);
+    await nextTick();
+    expect(home.hasAttribute("inert")).toBe(true);
+    expect(toast.hasAttribute("inert")).toBe(false);
+    toast.remove();
+  });
+
   it("has exactly one live region with the caption and a hidden caption box", async () => {
     const { player } = await setup();
     player.begin("cv", 2, false);

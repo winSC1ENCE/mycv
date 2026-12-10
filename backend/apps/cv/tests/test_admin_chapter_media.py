@@ -184,6 +184,20 @@ def test_delete_keeps_asset(chapter: models.Chapter, staff: APIClient) -> None:
     assert models.MediaAsset.objects.filter(pk=link["media"]["id"]).exists()
 
 
+def test_requires_key_on_create_and_patch(chapter: models.Chapter, staff: APIClient) -> None:
+    created = staff.post(
+        url(chapter),
+        {"file": upload(), "role": "gallery", "requires_key": "true"},
+        format="multipart",
+    ).json()
+    assert created["requires_key"] is True
+    plain = staff.post(url(chapter), {"file": upload()}, format="multipart").json()
+    assert plain["requires_key"] is False
+    resp = staff.patch(url(chapter, created["id"]), {"requires_key": False}, format="json")
+    assert resp.status_code == 200 and resp.json()["requires_key"] is False
+    assert models.ChapterMedia.objects.get(pk=created["id"]).requires_key is False
+
+
 def test_patch_role_only_keeps_order(chapter: models.Chapter, staff: APIClient) -> None:
     link = staff.post(url(chapter), {"file": upload(), "order": 3}, format="multipart").json()
     resp = staff.patch(url(chapter, link["id"]), {"role": "gallery"}, format="json")

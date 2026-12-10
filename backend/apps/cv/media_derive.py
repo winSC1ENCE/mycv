@@ -10,6 +10,7 @@ Generation never raises: a broken or unsupported file simply has no derived file
 
 from __future__ import annotations
 
+import base64
 import io
 import logging
 import posixpath
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import pypdfium2  # type: ignore[import-untyped]
 from django.core.files.base import ContentFile
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 if TYPE_CHECKING:
     from .models import MediaAsset
@@ -28,6 +29,10 @@ logger = logging.getLogger(__name__)
 VARIANT_WIDTHS: Final = (400, 800, 1600)
 PREVIEW_WIDTH: Final = 800
 WEBP_QUALITY: Final = 82
+# Key-only photos: public placeholder, so small that no detail survives (#147).
+BLUR_WIDTH: Final = 24
+BLUR_RADIUS: Final = 2
+BLUR_QUALITY: Final = 40
 IMAGE_EXTENSIONS: Final = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif"})
 # Aspect ratios (width / height) outside this range are "strongly deviating" (auto fit).
 AUTO_RATIO_MIN: Final = 0.6
@@ -89,6 +94,21 @@ def _scaled(image: Image.Image, width: int) -> Image.Image:
     )
 
 
+def blur_data_uri(image: Image.Image) -> str:
+    """Return a tiny, blurred WebP of ``image`` as a ``data:`` URI.
+
+    Args:
+        image: Decoded image (any mode).
+
+    Returns:
+        ``data:image/webp;base64,...`` of a ``BLUR_WIDTH`` px wide, blurred copy.
+    """
+    small = _scaled(image.convert("RGB"), BLUR_WIDTH).filter(ImageFilter.GaussianBlur(BLUR_RADIUS))
+    buffer = io.BytesIO()
+    small.save(buffer, format="WEBP", quality=BLUR_QUALITY)
+    return "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def _image_derivatives(asset: MediaAsset, extension: str) -> dict[str, Any]:
     with asset.file.open("rb") as handle, Image.open(handle) as opened:
         animated = getattr(opened, "n_frames", 1) > 1
@@ -99,6 +119,7 @@ def _image_derivatives(asset: MediaAsset, extension: str) -> dict[str, Any]:
         "height": image.height,
         "auto_fit": _auto_fit(image, extension),
         "variants": [],
+        "blur": blur_data_uri(image),
     }
     if animated:
         return result
@@ -129,9 +150,10 @@ def remove_derived(asset: MediaAsset) -> None:
 def generate(asset: MediaAsset) -> bool:
     """Generate derived files for an asset and record them on it.
 
-    Replaces earlier derived files. Images get ``width``, ``height``, ``auto_fit``
-    and WebP ``variants`` narrower than the original; PDFs get a ``preview``
-    (first page). Anything else, and any unreadable file, yields no change.
+    Replaces earlier derived files. Images get ``width``, ``height``, ``auto_fit``,
+    a tiny blurred ``blur`` data URI and WebP ``variants`` narrower than the
+    original; PDFs get a ``preview`` (first page). Anything else, and any
+    unreadable file, yields no change.
 
     Args:
         asset: Saved asset with a file.
@@ -144,7 +166,7 @@ def generate(asset: MediaAsset) -> bool:
     extension = posixpath.splitext(str(asset.file.name))[1].lower()
     try:
         remove_derived(asset)
-        asset.preview, asset.variants = "", []
+        asset.preview, asset.variants, asset.blur = "", [], ""
         if extension in IMAGE_EXTENSIONS:
             found = _image_derivatives(asset, extension)
         elif extension == ".pdf":

@@ -87,6 +87,21 @@ def test_upload_creates_webp_variants_and_dimensions(media_root: Path) -> None:
     assert len(asset.variants) == 3 and asset.derived_for == asset.file.name
 
 
+def test_image_gets_tiny_blurred_data_uri() -> None:
+    import base64
+
+    asset = _asset(_image((2000, 1000)), "photo.jpg")
+    prefix = "data:image/webp;base64,"
+    assert asset.blur.startswith(prefix)
+    raw = base64.b64decode(asset.blur.removeprefix(prefix))
+    with Image.open(io.BytesIO(raw)) as tiny:
+        assert tiny.format == "WEBP"
+        assert tiny.size == (media_derive.BLUR_WIDTH, media_derive.BLUR_WIDTH // 2)
+    assert len(asset.blur) < 2000
+    pdf = _asset(_pdf(), "doc.pdf")
+    assert pdf.blur == ""
+
+
 def test_small_image_has_no_variants() -> None:
     asset = _asset(_image((300, 200)), "small.png", fit="contain")
     assert asset.variants == []
@@ -273,6 +288,52 @@ def test_api_exposes_preview_and_variants_only_with_key() -> None:
         assert _get(path, item.split("?sig=")[1]) == 200
 
 
+def test_api_key_only_photo_shows_blur_without_key() -> None:
+    from django.utils import timezone
+
+    from apps.cv.tests.factories import AccessKeyFactory
+
+    person = PersonFactory()
+    chapter = models.Chapter.objects.create(
+        person=person, kind="hobby", title="T", start=dt.date(2020, 1, 1), visibility="public"
+    )
+    locked = _asset(_image((2000, 1000)), "locked.jpg")
+    open_ = _asset(_image((2000, 1000)), "open.jpg")
+    doc = _asset(_pdf(), "doc.pdf")
+    models.ChapterMedia.objects.create(
+        chapter=chapter, media=locked, role="cover", requires_key=True, order=0
+    )
+    models.ChapterMedia.objects.create(chapter=chapter, media=open_, role="gallery", order=1)
+    models.ChapterMedia.objects.create(
+        chapter=chapter, media=doc, role="gallery", requires_key=True, order=2
+    )
+    token = AccessKeyFactory(person=person, expires_at=timezone.now() + dt.timedelta(days=1)).token
+    anon = _chapters(Client())[0]["media"]
+    assert [m["requires_key"] for m in anon] == [True, False, True]
+    assert anon[0]["url"] is None and anon[0]["variants"] == []
+    assert anon[0]["blur"] == locked.blur
+    assert anon[1]["url"] and anon[1]["blur"] is None
+    assert anon[2]["url"] is None and anon[2]["blur"] is None  # no blur for documents
+    granted = _chapters(Client(), key=token)[0]["media"]
+    assert "?sig=" in granted[0]["url"] and granted[0]["blur"] is None
+    assert _get(locked.file.name) == 404
+
+
+def test_api_key_only_photo_in_key_chapter_with_staff_has_no_blur() -> None:
+    from apps.cv.chapters_api import ChapterMediaSerializer
+
+    chapter = models.Chapter.objects.create(
+        person=PersonFactory(), kind="hobby", title="T", start=dt.date(2020, 1, 1)
+    )
+    link = models.ChapterMedia.objects.create(
+        chapter=chapter, media=_asset(_image((800, 600)), "a.jpg"), requires_key=True
+    )
+    chapter.visibility = "private"
+    chapter.save()
+    link.refresh_from_db()
+    assert ChapterMediaSerializer(link, context={}).data["blur"] is None
+
+
 def test_certificate_preview_url_follows_key() -> None:
     from apps.cv.chapters_api import ChapterCertificateSerializer
     from apps.cv.tests.factories import CertificateFactory
@@ -305,3 +366,9 @@ def test_command_generates_for_existing_assets(capsys: pytest.CaptureFixture[str
     assert "Processed 0 asset(s), skipped 1." in capsys.readouterr().out
     call_command("generate_media_derivatives", "--force")
     assert "Processed 1 asset(s), skipped 0." in capsys.readouterr().out
+    # Images processed before #147 lack the blur and are processed again without --force.
+    models.MediaAsset.objects.filter(pk=asset.pk).update(blur="")
+    call_command("generate_media_derivatives")
+    assert "Processed 1 asset(s), skipped 0." in capsys.readouterr().out
+    asset.refresh_from_db()
+    assert asset.blur.startswith("data:image/webp;base64,")

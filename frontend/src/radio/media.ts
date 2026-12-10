@@ -32,3 +32,15 @@ export function groupMedia(media: readonly ChapterMedia[]): MediaGroups {
   }
   return groups;
 }
+
+const BLUR_PATTERN = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * Whether `value` is a blurred placeholder of a key-only photo (#147): only a
+ * base64 WebP data URI is accepted, nothing else is ever put into `src`.
+ *
+ * @param value Candidate from the API.
+ */
+export function isSafeBlur(value: string | null | undefined): value is string {
+  return typeof value === "string" && value.length < 8000 && BLUR_PATTERN.test(value);
+}

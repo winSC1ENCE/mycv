@@ -141,6 +141,35 @@ describe("media tiles", () => {
     expect(pickTiles(withDoc, true, [cert]).second).toEqual(withDoc[2]);
   });
 
+  it("shows key-only photos blurred without key, never with an unsafe placeholder (#147)", () => {
+    const blur = "data:image/webp;base64,UklGRg==";
+    const locked = (id: number, role: ChapterMedia["role"], b: string | null = blur) => ({
+      ...item(id, role, "image", null),
+      requires_key: true,
+      blur: b,
+    });
+    const cover = locked(1, "cover");
+    const gallery = locked(2, "gallery");
+    expect(pickTiles([cover, gallery], false)).toEqual({ first: cover, second: gallery });
+    // a public gallery photo wins over a blurred one; a real cover wins too
+    const open = item(3, "gallery", "image");
+    const realCover = item(4, "cover", "image");
+    expect(pickTiles([gallery, open, realCover], false)).toEqual({
+      first: realCover,
+      second: open,
+    });
+    // a locked document still comes first in tile 2
+    const doc = item(5, "attachment", "document", null);
+    expect(pickTiles([gallery, doc], false).second?.id).toBe(5);
+    // unsafe or missing placeholders are never used
+    for (const bad of ["data:image/svg+xml;base64,PHN2Zz4=", "https://x.example/b.webp", null]) {
+      expect(pickTiles([locked(1, "cover", bad), locked(2, "gallery", bad)], false)).toEqual({
+        first: null,
+        second: null,
+      });
+    }
+  });
+
   it("drops items without a safe URL", () => {
     const media = [
       item(1, "cover", "image", null),

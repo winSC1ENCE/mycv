@@ -25,7 +25,10 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         done = skipped = 0
         for asset in MediaAsset.objects.exclude(file="").order_by("pk"):
-            if asset.derived_for == asset.file.name and not options["force"]:
+            done_before = asset.derived_for == asset.file.name
+            # Images processed before #147 still lack the blurred placeholder.
+            missing_blur = asset.kind == MediaAsset.Kind.IMAGE and not asset.blur
+            if done_before and not missing_blur and not options["force"]:
                 skipped += 1
                 continue
             asset.refresh_derived()

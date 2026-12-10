@@ -6,7 +6,7 @@ Story: GitHub-Issue #118 (U4-16). Route `privacy`, Pfad `/datenschutz`, `meta.la
 - `frontend/src/radio/views/RadioPrivacyView.vue`: Seite, Radio-Tokens (`tokens.css`, `base.css`) plus `styles/privacy.css`.
 - `frontend/src/radio/privacy/PrivacyHeader.vue`: Ruecklink zur Radio-Startseite (Route `home`), Sprachwahl DE/EN (Locale-Store `mycv:locale`), Hell/Dunkel (Radio-Theme-Store `mycv:radio-theme`). Kein Sound-Schalter.
 - Texte: `frontend/src/radio/locales/privacy.{de,en}.json`, Namespace `radioprivacy`, registriert in `radio/privacy/i18n.ts` (`registerPrivacyMessages`).
-- Inhalt: unveraendert aus der alten Seite (`privacy.*` in `src/locales`), sechs Abschnitte. Die alte `PrivacyView.vue` ist entfernt; die alten `privacy.*`-Schluessel in `src/locales/{de,en}.json` sind jetzt ungenutzt.
+- Inhalt: unveraendert aus der alten Seite (`privacy.*` in `src/locales`), acht Abschnitte (seit #153 zusaetzlich "Externe Links" und "Bildnachweise" mit der Liste aus `GET /api/media-credits/`). Die alte `PrivacyView.vue` ist entfernt; die alten `privacy.*`-Schluessel in `src/locales/{de,en}.json` sind jetzt ungenutzt.
 
 ## Kein Layout-Sprung
 Der Rahmen `.radio-root` ist fixiert, das Dokument scrollt nie. Der Text scrollt in `.pv-scroll` mit `scrollbar-gutter: stable`; die Breite aendert sich bei Sprach- oder Themenwechsel nicht (e2e: `radio-privacy.spec.ts`).

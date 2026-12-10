@@ -87,6 +87,7 @@ def test_media_matrix(person: models.Person, token: str) -> None:
         "role",
         "requires_key",
         "blur",
+        "credit",
         "kind",
         "url",
         "preview_url",

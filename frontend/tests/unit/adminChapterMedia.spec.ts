@@ -183,6 +183,55 @@ describe("ChapterMediaSection", () => {
     expect(api.update).toHaveBeenCalledWith(5, 1, { alt_text: "neu" });
   });
 
+  it("edits and saves the image credit in one request (#153)", async () => {
+    api.update.mockResolvedValue(
+      link(1, 0, {
+        media: {
+          id: 101,
+          kind: "image",
+          url: null,
+          alt_text: "",
+          ...ADMIN_EXTRA,
+          license: "other",
+          credit_author: "A",
+          credit_source_url: "https://a.example/",
+          license_name: "L",
+          license_url: "https://a.example/l",
+          credit_modified: true,
+        },
+      }),
+    );
+    const w = mountSection(5);
+    await flushPromises();
+    const details = w.findAll("[data-test=media-credit]")[0]!;
+    expect(details.text()).toContain("Own image");
+    expect(details.find("form").exists()).toBe(false);
+    (details.element as HTMLDetailsElement).open = true;
+    await details.trigger("toggle");
+    expect(details.find("[data-test=credit-author]").exists()).toBe(false);
+    await details.get("[data-test=credit-license]").setValue("other");
+    await details.get("[data-test=credit-author]").setValue("A");
+    await details.get("[data-test=credit-source]").setValue("https://a.example/");
+    await details.get("[data-test=credit-license-name]").setValue("L");
+    await details.get("[data-test=credit-license-url]").setValue("https://a.example/l");
+    await details.get("[data-test=credit-modified]").setValue(true);
+    await details.get("form").trigger("submit");
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(5, 1, {
+      license: "other",
+      credit_author: "A",
+      credit_source_url: "https://a.example/",
+      license_name: "L",
+      license_url: "https://a.example/l",
+      credit_modified: true,
+    });
+    expect(details.text()).toContain("Other");
+    // closing keeps the draft; documents have no credit form
+    (details.element as HTMLDetailsElement).open = false;
+    await details.trigger("toggle");
+    expect(details.find("form").exists()).toBe(true);
+  });
+
   it("moves an item down and rewrites the order", async () => {
     api.update.mockResolvedValue(link(1, 0));
     const w = mountSection(5);

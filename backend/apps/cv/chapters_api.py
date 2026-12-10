@@ -17,6 +17,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import media_access, models
+from .media_credits import CreditSerializer, credit_of
 
 
 def visible_chapters(
@@ -83,6 +84,7 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
     preview_url = serializers.SerializerMethodField()
     variants = serializers.SerializerMethodField()
     blur = serializers.SerializerMethodField()
+    credit = serializers.SerializerMethodField()
 
     class Meta:
         model = models.ChapterMedia
@@ -91,6 +93,7 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
             "role",
             "requires_key",
             "blur",
+            "credit",
             "kind",
             "url",
             "preview_url",
@@ -129,6 +132,11 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
         """WebP width variants for ``srcset``; empty when not allowed; same rules as ``url``."""
         granted: bool = self.context.get("access_granted", False)
         return media_access.variant_urls(obj.media, access_granted=granted, level=self._level(obj))
+
+    @extend_schema_field(CreditSerializer(allow_null=True))
+    def get_credit(self, obj: models.ChapterMedia) -> dict[str, Any] | None:
+        """Author, source and licence of a third-party image (#153); null for own images."""
+        return credit_of(obj.media)
 
     def get_blur(self, obj: models.ChapterMedia) -> str | None:
         """Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null."""

@@ -31,6 +31,7 @@ export function certificateTile(cert: ChapterCertificate, lang: "de" | "en"): Ch
     alt_text: name,
     requires_key: false,
     blur: null,
+    credit: null,
   };
 }
 

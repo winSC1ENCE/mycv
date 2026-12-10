@@ -99,7 +99,27 @@
       "remove": "Entfernen",
       "confirmRemove": "Dieses Medium vom Kapitel entfernen? Die Datei bleibt erhalten.",
       "document": "Dokument",
-      "error": "Medienaktion fehlgeschlagen."
+      "error": "Medienaktion fehlgeschlagen.",
+      "credit": {
+        "title": "Bildnachweis",
+        "license": "Lizenz",
+        "author": "Urheber/in",
+        "source": "Quelle (URL)",
+        "licenseName": "Name der Lizenz",
+        "licenseUrl": "Lizenz-URL",
+        "modified": "Bild bearbeitet (z. B. zugeschnitten)",
+        "save": "Bildnachweis speichern",
+        "licenses": {
+          "own": "Eigenes Bild",
+          "cc0": "CC0 1.0",
+          "cc-by-3.0": "CC BY 3.0",
+          "cc-by-4.0": "CC BY 4.0",
+          "cc-by-sa-3.0": "CC BY-SA 3.0",
+          "cc-by-sa-4.0": "CC BY-SA 4.0",
+          "pd": "Gemeinfrei",
+          "other": "Andere"
+        }
+      }
     }
   }
 }

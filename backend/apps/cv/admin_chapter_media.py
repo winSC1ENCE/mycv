@@ -29,6 +29,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import media_access, models
+from .licenses import LICENSE_CHOICES, credit_errors
 
 _Role = models.ChapterMedia.Role
 _Kind = models.MediaAsset.Kind
@@ -66,6 +67,12 @@ class ChapterMediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]
             "effective_fit",
             "focal_x",
             "focal_y",
+            "license",
+            "credit_author",
+            "credit_source_url",
+            "license_name",
+            "license_url",
+            "credit_modified",
         ]
 
     def get_preview_url(self, obj: models.MediaAsset) -> str | None:
@@ -133,6 +140,23 @@ class ChapterMediaUpdateSerializer(serializers.Serializer[Any]):
     requires_key = serializers.BooleanField(required=False)
     order = serializers.IntegerField(min_value=0, required=False)
     alt_text = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    # Credit of a third-party image (#153); checked together with the stored values.
+    license = serializers.ChoiceField(choices=LICENSE_CHOICES, required=False)
+    credit_author = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    credit_source_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    license_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    license_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    credit_modified = serializers.BooleanField(required=False)
+
+
+CREDIT_FIELDS = (
+    "license",
+    "credit_author",
+    "credit_source_url",
+    "license_name",
+    "license_url",
+    "credit_modified",
+)
 
 
 def _demote_other_covers(link: models.ChapterMedia) -> None:
@@ -214,6 +238,16 @@ class AdminChapterMediaDetailView(APIView):
         serializer = ChapterMediaUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        credit = {f: data.get(f, getattr(link.media, f)) for f in CREDIT_FIELDS}
+        errors = credit_errors(
+            credit["license"],
+            credit["credit_author"],
+            credit["credit_source_url"],
+            credit["license_name"],
+            credit["license_url"],
+        )
+        if errors:
+            raise serializers.ValidationError(errors)
         if "role" in data:
             link.role = data["role"]
         if "requires_key" in data:
@@ -223,7 +257,8 @@ class AdminChapterMediaDetailView(APIView):
         link.save()
         if link.role == _Role.COVER:
             _demote_other_covers(link)
-        changed = [f for f in ("alt_text", "fit", "focal_x", "focal_y") if f in data]
+        fields = ("alt_text", "fit", "focal_x", "focal_y", *CREDIT_FIELDS)
+        changed = [f for f in fields if f in data]
         if changed:
             for field in changed:
                 setattr(link.media, field, data[field])

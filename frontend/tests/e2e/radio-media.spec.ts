@@ -18,6 +18,7 @@ interface Media {
   kind: string;
   url: string | null;
   alt_text: string;
+  credit?: Record<string, unknown> | null;
 }
 
 const scenario = (theme: "light" | "dark", withKey: boolean): Scenario => ({
@@ -98,6 +99,44 @@ test.describe("radio media", () => {
     );
     expect(stored).not.toContain("media-e2e");
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`credit of a third-party cover at the tile and in the large view, ${theme} (#153)`, async ({
+      page,
+    }) => {
+      await load(page, scenario(theme, false), () => [
+        {
+          id: 1,
+          role: "cover",
+          kind: "image",
+          url: "/media-e2e/ok/born.png",
+          alt_text: "Dorf",
+          credit: {
+            author: "Roland zh",
+            source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
+            license: "cc-by-sa-3.0",
+            license_label: "CC BY-SA 3.0",
+            license_url: "https://creativecommons.org/licenses/by-sa/3.0/",
+            modified: true,
+          },
+        },
+      ]);
+      await openTime(page);
+      const line = page.getByTestId("radio-media-credit-1");
+      await expect(line).toHaveText(/Foto: Roland zh, CC BY-SA 3.0 \(bearbeitet\)/);
+      await expect(line.getByRole("link", { name: "CC BY-SA 3.0" })).toHaveAttribute(
+        "href",
+        "https://creativecommons.org/licenses/by-sa/3.0/",
+      );
+      // the link does not step the player (only chapter 1 has this cover)
+      await line.getByRole("link", { name: "Roland zh" }).click({ modifiers: ["ControlOrMeta"] });
+      await page.waitForTimeout(400);
+      await expect(page.getByTestId("radio-media-img-1")).toHaveAttribute("alt", "Dorf");
+      await expectA11yClean(page);
+      await page.getByTestId("radio-media-zoom-open-1").click();
+      await expect(page.getByTestId("radio-media-credit-zoom")).toContainText("Roland zh");
+    });
+  }
 
   test("without key only the cover is shown (gallery without URL)", async ({ page }) => {
     await load(page, scenario("light", false), (withKey) => [

@@ -37,6 +37,20 @@ export interface ChapterMedia {
   requires_key: boolean;
   /** Tiny blurred WebP data URI of a key-only photo while `url` is null (#147). */
   blur: string | null;
+  /** Author, source and licence of a third-party image (#153); null for own images. */
+  credit: MediaCredit | null;
+}
+
+/** Credit of a third-party image (#153). */
+export interface MediaCredit {
+  author: string;
+  source_url: string;
+  license: string;
+  license_label: string;
+  /** Empty for public domain. */
+  license_url: string;
+  /** The image was edited (share-alike licences). */
+  modified: boolean;
 }
 
 /** One scaled variant of an image. */

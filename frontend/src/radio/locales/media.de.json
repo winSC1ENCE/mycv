@@ -34,6 +34,10 @@
       "prev": "Vorheriges Foto",
       "next": "Naechstes Foto"
     },
+    "credit": {
+      "photo": "Foto",
+      "modified": "bearbeitet"
+    },
     "zoom": {
       "label": "Bild gross",
       "close": "Schliessen",

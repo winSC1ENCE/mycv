@@ -89,6 +89,7 @@ Visit http://localhost:3000.
 | `make up` / `make down` | Start / stop the dev stack |
 | `make migrate` | Run Django migrations in the running container |
 | `make seed` | Reload the curated CV seed JSON |
+| `make seed-media` | Dev only: add demo photos (several sizes), PDFs, certificates, hobbies, projects, milestones and print a key link (`seed_dev_media`, rerun replaces, `--remove` cleans up) |
 | `make shell` | Open a Django shell |
 | `make test` | Backend (pytest, 100% coverage) + frontend (vitest) |
 | `make test-e2e` | Playwright E2E + accessibility tests |

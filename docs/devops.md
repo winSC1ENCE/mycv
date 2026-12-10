@@ -101,6 +101,7 @@ network. Common day-to-day targets:
 | `make logs`    | tail backend logs                                                   |
 | `make migrate` | run Django migrations in the running container                      |
 | `make seed`    | reload curated CV seed (`load_cv_seed --flush`) - wipes admin edits |
+| `make seed-media` | dev only (`DEBUG`): demo media for a full radio test (`seed_dev_media`): photos in several sizes as cover and gallery, PDF references and scanned reports, demo certificates (one without file), hobbies, projects (code, woodwork, key only), milestones (year only, award with certificate, private), technologies per chapter (`git` hidden in the radio) and a 30-day key link. Run after `make seed`; rerun replaces the demo rows, `--remove` deletes them. |
 | `make shell`   | Django shell in the container                                       |
 | `make down`    | stop the stack                                                      |
 

@@ -2,6 +2,8 @@
   "radiohome": {
     "brand": "CV Radio bynico.ch",
     "tools": {
+      "menu": "Einstellungen",
+      "menuClose": "Einstellungen schliessen",
       "language": "Sprache / Language",
       "toLight": "Zum hellen Design wechseln",
       "toDark": "Zum dunklen Design wechseln",

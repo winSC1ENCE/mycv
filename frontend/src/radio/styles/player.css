@@ -360,6 +360,40 @@
   white-space: nowrap;
 }
 
+/* Below 820 px (phones): compact control bar (one progress row, smaller buttons, no rest
+   line); the CV show drops its hidden caption zone. Gestures cover the rest: tap left
+   third back, right third forward, middle play/pause, swipe to turn the page. */
+@media (max-width: 819px) {
+  .pl .prog {
+    min-height: 0;
+    height: 22px;
+    padding: 6px 18px 0;
+  }
+  .pl .rest {
+    display: none;
+  }
+  .pl .pctl {
+    gap: 10px;
+    padding: 4px 14px max(8px, env(safe-area-inset-bottom));
+  }
+  .pl .pctl .iconb {
+    width: 44px;
+    height: 44px;
+  }
+  .pl .pctl .iconb.big {
+    width: 52px;
+    height: 52px;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .pl .pctl .iconb.big svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pl[data-mode="cv"] .pcap.blank {
+    display: none;
+  }
+}
+
 /* ---------- buttons and end screen ---------- */
 .pl .pri {
   background: var(--c-work);

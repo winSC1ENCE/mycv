@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { measure } from "./helpers/geometry";
+import { undoPhoneDeviations } from "./helpers/home-tools";
 import { comparePoc } from "./helpers/poc-compare";
 import { preparePage, type Scenario } from "./helpers/radio-steps";
 import { TID, laneId, presetId } from "../../src/radio/testids";
@@ -65,6 +66,8 @@ for (const [prefix, width, height] of [
           zeit: Record<string, number[]>;
         };
         await preparePage(page, scenario(width, height, theme));
+        // #151 phone deviations (tools menu, compact bar) are undone for the POC comparison.
+        if (prefix === "mob") await undoPhoneDeviations(page);
         await expect(page.getByTestId(TID.start)).not.toHaveAttribute("aria-disabled", "true");
         await settle(page, 300);
 

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { TID, laneId, presetId } from "../../../src/radio/testids";
+import { clickTool } from "./home-tools";
 import { POC_KEY, mockPocCv } from "./poc-data";
 import { makeDeterministic } from "./geometry";
 
@@ -50,9 +51,9 @@ const click = (id: string) => async (page: Page) => {
 
 /** Steps of the stability run (plan section 7); the order starts at home and ends at home. */
 export const STEPS: readonly Step[] = [
-  { name: "language", run: click(TID.lang) },
-  { name: "theme", run: click(TID.theme) },
-  { name: "sound", run: click(TID.sound) },
+  { name: "language", run: (page) => clickTool(page, TID.lang) },
+  { name: "theme", run: (page) => clickTool(page, TID.theme) },
+  { name: "sound", run: (page) => clickTool(page, TID.sound) },
   { name: "preset exp", run: click(presetId("exp")) },
   { name: "next", run: click(TID.playerNext) },
   { name: "play/pause", run: click(TID.playerPlay) },

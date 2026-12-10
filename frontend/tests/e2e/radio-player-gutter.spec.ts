@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { measure } from "./helpers/geometry";
+import { clickTool } from "./helpers/home-tools";
 import { ZONES, next, noPageScroll, openPreset, prepare } from "./helpers/player-harness";
 import { TID } from "../../src/radio/testids";
 
@@ -36,7 +37,7 @@ for (const [prefix, width, height] of [
       for (const id of [TID.lang, TID.theme]) {
         await page.getByTestId(TID.playerClose).click();
         await expect(page.locator(".pl.open")).toHaveCount(0);
-        await page.getByTestId(id).click();
+        await clickTool(page, id);
         await page.getByTestId(TID.start).click();
         await expect(page.locator(".pl.open")).toBeVisible();
         await page.waitForTimeout(450);

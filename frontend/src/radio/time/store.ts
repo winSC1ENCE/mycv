@@ -69,7 +69,7 @@ export const useRadioTimeStore = defineStore("radioTime", () => {
   // ------------------------------------------------ filter
   const isAll = (set: ReadonlySet<TimeLane>): boolean => set.size === TIME_LANES.length;
 
-  /** Toggle a lane with the POC automaton; the same chapter stays, else the nearest in time. */
+  /** Select a lane (single selection, again: all); same chapter stays, else the nearest in time. */
   function toggle(lane: TimeLane): void {
     const next = toggleLane(active.value, lane);
     const list = filterEpisodes(player.model.episodes, next);

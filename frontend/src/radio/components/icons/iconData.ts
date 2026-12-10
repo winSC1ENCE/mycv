@@ -46,6 +46,7 @@ export const ICONS = {
   spk: stroke([path("M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13")]),
   spkoff: stroke([path("M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6")]),
   x: stroke([path("M6 6l12 12M18 6 6 18")]),
+  more: stroke([path("M4 7h16M4 12h16M4 17h16")]),
   back: stroke([path("m15 18-6-6 6-6")]),
   down: stroke([path("m6 9 6 6 6-6")]),
   up: stroke([path("m6 15 6-6 6 6")]),

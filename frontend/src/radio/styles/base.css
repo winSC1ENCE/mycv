@@ -89,6 +89,50 @@ html.radio-lock body {
   align-items: center;
   flex: none;
 }
+.radio-root .tools .tray {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+/* Menu button only on phones; the tray opens as a small panel below it. */
+.radio-root .tools .mnu {
+  display: none;
+}
+@media (max-width: 519px) {
+  .radio-root .tools {
+    position: relative;
+  }
+  .radio-root .tools .mnu {
+    display: inline-flex;
+  }
+  .radio-root .tools .tray {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 0.16s ease-out,
+      transform 0.16s ease-out,
+      visibility 0s 0.16s;
+  }
+  .radio-root .tools.open .tray {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.16s ease-out,
+      transform 0.16s ease-out,
+      visibility 0s;
+  }
+}
 .radio-root .hb {
   border: 1px solid var(--line);
   background: var(--surface);

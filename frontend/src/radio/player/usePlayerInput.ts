@@ -2,8 +2,9 @@ import { onBeforeUnmount, onMounted, type Ref } from "vue";
 import { useRadioPlayerStore } from "../stores/player";
 import { useSwipe } from "./useSwipe";
 
-/** Tap on the right of this share of the width goes forward, left goes back. */
-export const TAP_FORWARD_FROM = 0.35;
+/** Tap zones of the body: left third back, right third forward, middle play/pause. */
+export const TAP_BACK_UNTIL = 1 / 3;
+export const TAP_FORWARD_FROM = 2 / 3;
 /** Horizontal swipe: distance [px] or speed [px/ms] that turns the page. */
 export const SWIPE_X_DISTANCE = 60;
 export const SWIPE_X_SPEED = 0.5;
@@ -24,9 +25,12 @@ export function swipeAction(
   return "none";
 }
 
-/** True when the tap at `x` (relative to the box) goes forward. */
-export function tapGoesForward(x: number, left: number, width: number): boolean {
-  return (x - left) / width > TAP_FORWARD_FROM;
+/** Action of a tap at `x` on a box: `prev` (left third), `next` (right third), else `toggle`. */
+export function tapAction(x: number, left: number, width: number): "prev" | "next" | "toggle" {
+  const share = (x - left) / width;
+  if (share < TAP_BACK_UNTIL) return "prev";
+  if (share > TAP_FORWARD_FROM) return "next";
+  return "toggle";
 }
 
 /** Elements of the player the input needs. */
@@ -38,7 +42,8 @@ export interface InputTargets {
 }
 
 /**
- * Input of the player (POC `show.js`): tap right forward and left back, hold
+ * Input of the player (POC `show.js`): tap right third forward, left third back,
+ * middle play/pause (deviation from the POC: saves the buttons on phones), hold
  * 260 ms pauses (the machine starts the timer), swipe horizontal turns the
  * page, swipe down closes (the overlay follows the finger), Escape closes,
  * arrow keys and Space step and toggle while the player is open and no dialog
@@ -95,8 +100,10 @@ export function usePlayerInput(targets: InputTargets): { refresh: () => void } {
       return;
     }
     const r = body.getBoundingClientRect();
-    if (tapGoesForward(e.clientX, r.left, r.width)) player.showNext();
-    else player.showPrev();
+    const action = tapAction(e.clientX, r.left, r.width);
+    if (action === "next") player.showNext();
+    else if (action === "prev") player.showPrev();
+    else player.togglePlay();
   }
 
   function onKeydown(e: KeyboardEvent): void {

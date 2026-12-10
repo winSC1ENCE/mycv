@@ -198,6 +198,39 @@ def test_requires_key_on_create_and_patch(chapter: models.Chapter, staff: APICli
     assert models.ChapterMedia.objects.get(pk=created["id"]).requires_key is False
 
 
+def test_patch_credit_validates_with_stored_values(
+    chapter: models.Chapter, staff: APIClient
+) -> None:
+    link = staff.post(url(chapter), {"file": upload(), "role": "cover"}, format="multipart").json()
+    assert link["media"]["license"] == "own"
+    bad = staff.patch(url(chapter, link["id"]), {"license": "cc-by-sa-3.0"}, format="json")
+    assert bad.status_code == 400
+    assert set(bad.json()) == {"credit_author", "credit_source_url"}
+    assert models.MediaAsset.objects.get(pk=link["media"]["id"]).license == "own"
+    ok = staff.patch(
+        url(chapter, link["id"]),
+        {
+            "license": "cc-by-sa-3.0",
+            "credit_author": "Roland zh",
+            "credit_source_url": "https://commons.wikimedia.org/wiki/File:X.jpg",
+            "credit_modified": True,
+        },
+        format="json",
+    )
+    assert ok.status_code == 200
+    assert ok.json()["media"]["credit_author"] == "Roland zh"
+    # later patches keep the stored credit; a change of only the author is checked too
+    assert staff.patch(url(chapter, link["id"]), {"order": 3}, format="json").status_code == 200
+    empty = staff.patch(url(chapter, link["id"]), {"credit_author": ""}, format="json")
+    assert empty.status_code == 400
+    bad_url = staff.patch(
+        url(chapter, link["id"]), {"credit_source_url": "javascript:alert(1)"}, format="json"
+    )
+    assert bad_url.status_code == 400
+    back = staff.patch(url(chapter, link["id"]), {"license": "own"}, format="json")
+    assert back.status_code == 200 and back.json()["media"]["license"] == "own"
+
+
 def test_patch_role_only_keeps_order(chapter: models.Chapter, staff: APIClient) -> None:
     link = staff.post(url(chapter), {"file": upload(), "order": 3}, format="multipart").json()
     resp = staff.patch(url(chapter, link["id"]), {"role": "gallery"}, format="json")

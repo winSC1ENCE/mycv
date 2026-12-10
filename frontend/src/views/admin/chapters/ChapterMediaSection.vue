@@ -107,6 +107,80 @@
                 @change="setAlt(m, ($event.target as HTMLInputElement).value)"
               />
             </label>
+            <details
+              v-if="m.media.kind === 'image'"
+              class="chapter-media__credit"
+              data-test="media-credit"
+              @toggle="openCredit(m, ($event.target as HTMLDetailsElement).open)"
+            >
+              <summary>
+                {{ $t("adminChapters.media.credit.title") }}:
+                {{ $t("adminChapters.media.credit.licenses." + m.media.license) }}
+              </summary>
+              <form v-if="drafts[m.id]" @submit.prevent="saveCredit(m)">
+                <label>
+                  {{ $t("adminChapters.media.credit.license") }}
+                  <select v-model="drafts[m.id]!.license" data-test="credit-license">
+                    <option v-for="l in MEDIA_LICENSES" :key="l" :value="l">
+                      {{ $t("adminChapters.media.credit.licenses." + l) }}
+                    </option>
+                  </select>
+                </label>
+                <template v-if="drafts[m.id]!.license !== 'own'">
+                  <label>
+                    {{ $t("adminChapters.media.credit.author") }}
+                    <input
+                      v-model="drafts[m.id]!.credit_author"
+                      required
+                      maxlength="200"
+                      data-test="credit-author"
+                    />
+                  </label>
+                  <label>
+                    {{ $t("adminChapters.media.credit.source") }}
+                    <input
+                      v-model="drafts[m.id]!.credit_source_url"
+                      type="url"
+                      required
+                      maxlength="500"
+                      data-test="credit-source"
+                    />
+                  </label>
+                  <template v-if="drafts[m.id]!.license === 'other'">
+                    <label>
+                      {{ $t("adminChapters.media.credit.licenseName") }}
+                      <input
+                        v-model="drafts[m.id]!.license_name"
+                        required
+                        maxlength="100"
+                        data-test="credit-license-name"
+                      />
+                    </label>
+                    <label>
+                      {{ $t("adminChapters.media.credit.licenseUrl") }}
+                      <input
+                        v-model="drafts[m.id]!.license_url"
+                        type="url"
+                        required
+                        maxlength="500"
+                        data-test="credit-license-url"
+                      />
+                    </label>
+                  </template>
+                  <label class="chapter-media__check">
+                    <input
+                      v-model="drafts[m.id]!.credit_modified"
+                      type="checkbox"
+                      data-test="credit-modified"
+                    />
+                    {{ $t("adminChapters.media.credit.modified") }}
+                  </label>
+                </template>
+                <button type="submit" class="btn" data-test="credit-save">
+                  {{ $t("adminChapters.media.credit.save") }}
+                </button>
+              </form>
+            </details>
           </div>
           <div class="chapter-media__actions">
             <button
@@ -146,10 +220,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   chapterMediaApi,
+  MEDIA_LICENSES,
+  type MediaCreditFields,
   type ChapterMediaFit,
   type ChapterMediaLink,
   type ChapterMediaRole,
@@ -231,6 +307,39 @@ async function setRequiresKey(m: ChapterMediaLink, requiresKey: boolean): Promis
   await guarded(async () => {
     const updated = await chapterMediaApi.update(id, m.id, { requires_key: requiresKey });
     m.requires_key = updated.requires_key;
+  });
+}
+
+/** Editable copies of the credit fields, one per opened link (saved together, #153). */
+const drafts = reactive<Record<number, MediaCreditFields>>({});
+
+function openCredit(m: ChapterMediaLink, open: boolean): void {
+  if (!open) return;
+  const { license, credit_author, credit_source_url, license_name, license_url } = m.media;
+  drafts[m.id] = {
+    license,
+    credit_author,
+    credit_source_url,
+    license_name,
+    license_url,
+    credit_modified: m.media.credit_modified,
+  };
+}
+
+async function saveCredit(m: ChapterMediaLink): Promise<void> {
+  const id = props.chapterId;
+  const draft = drafts[m.id];
+  if (!id || draft === undefined) return;
+  await guarded(async () => {
+    const updated = await chapterMediaApi.update(id, m.id, { ...draft });
+    Object.assign(m.media, {
+      license: updated.media.license,
+      credit_author: updated.media.credit_author,
+      credit_source_url: updated.media.credit_source_url,
+      license_name: updated.media.license_name,
+      license_url: updated.media.license_url,
+      credit_modified: updated.media.credit_modified,
+    });
   });
 }
 
@@ -375,6 +484,11 @@ async function remove(m: ChapterMediaLink): Promise<void> {
 }
 .chapter-media__fields > * {
   flex: 1 1 10rem;
+}
+.chapter-media__credit form {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 .chapter-media__check {
   display: flex;

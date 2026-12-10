@@ -7,6 +7,7 @@ import { MEDIA_PREFIX } from "../testids";
 import { useRadioChaptersStore } from "../stores/chapters";
 import { useRadioSoundStore } from "../stores/sound";
 import type { ChapterMedia } from "../types";
+import CreditLine from "./CreditLine.vue";
 import { KEY_REQUEST_KEY } from "./keyRequest";
 import { TILE_SIZES, pageLines, tilePosition, tileSrcset } from "./mediaView";
 import { isLocked } from "./tiles";
@@ -158,6 +159,7 @@ function onError(): void {
         @error="onError"
       />
     </button>
+    <CreditLine v-if="item.credit" :credit="item.credit" :n="n" />
     <template v-if="browse && browse.count > 1">
       <button
         type="button"

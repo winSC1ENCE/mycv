@@ -536,6 +536,31 @@ export interface paths {
         patch: operations["media_assets_partial_update"];
         trace?: never;
     };
+    "/api/media-credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Credits of covers and gallery images of public chapters (not key-only).
+         *
+         *     Args:
+         *         request: Anonymous GET; an access key changes nothing.
+         *
+         *     Returns:
+         *         Entries sorted by chapter order, then image order; each asset once.
+         */
+        get: operations["media_credits_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/": {
         parameters: {
             query?: never;
@@ -1117,6 +1142,7 @@ export interface components {
             requires_key?: boolean;
             /** @description Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null. */
             readonly blur: string | null;
+            readonly credit: components["schemas"]["Credit"] | null;
             readonly kind: string;
             readonly url: string | null;
             /** @description First-page preview of a PDF; same access rules as ``url``. */
@@ -1153,6 +1179,15 @@ export interface components {
             focal_x?: number;
             /** Format: double */
             focal_y?: number;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            /** @description The image was edited (needed for share-alike licences). */
+            credit_modified?: boolean;
         };
         /** @description Input of ``POST``: either ``media_id`` or a ``file`` upload. */
         ChapterMediaCreateRequest: {
@@ -1193,6 +1228,15 @@ export interface components {
         ChapterTechnologyRequest: {
             slug: string;
             name: string;
+        };
+        /** @description Credit of one image (schema only). */
+        Credit: {
+            author: string;
+            source_url: string;
+            license: string;
+            license_label: string;
+            license_url: string;
+            modified: boolean;
         };
         CvPdfOptions: {
             palettes: unknown[];
@@ -1348,6 +1392,18 @@ export interface components {
          * @enum {string}
          */
         LangEnum: "en" | "de";
+        /**
+         * @description * `own` - Own image
+         *     * `cc0` - CC0 1.0
+         *     * `cc-by-3.0` - CC BY 3.0
+         *     * `cc-by-4.0` - CC BY 4.0
+         *     * `cc-by-sa-3.0` - CC BY-SA 3.0
+         *     * `cc-by-sa-4.0` - CC BY-SA 4.0
+         *     * `pd` - Public domain
+         *     * `other` - Other
+         * @enum {string}
+         */
+        LicenseEnum: "own" | "cc0" | "cc-by-3.0" | "cc-by-4.0" | "cc-by-sa-3.0" | "cc-by-sa-4.0" | "pd" | "other";
         LoginRequest: {
             username: string;
             password: string;
@@ -1403,6 +1459,12 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+        };
+        /** @description One entry of the public credits list (schema only). */
+        MediaCreditEntry: {
+            title: string;
+            title_de: string;
+            credit: components["schemas"]["Credit"];
         };
         /**
          * @description * `image` - Image
@@ -1696,6 +1758,14 @@ export interface components {
             requires_key?: boolean;
             order?: number;
             alt_text?: string;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            credit_modified?: boolean;
         };
         PatchedEducationWriteRequest: {
             person?: number | null;
@@ -3937,6 +4007,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaAssetWrite"];
+                };
+            };
+        };
+    };
+    media_credits_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaCreditEntry"][];
                 };
             };
         };

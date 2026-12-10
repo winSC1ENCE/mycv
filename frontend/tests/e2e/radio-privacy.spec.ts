@@ -16,6 +16,24 @@ async function open(page: import("@playwright/test").Page, locale: "de" | "en", 
   await page.route("**/api/cv/**", (route) =>
     route.fulfill({ json: { full_name: "Test", social_links: [], chapters: [] } }),
   );
+  await page.route("**/api/media-credits/", (route) =>
+    route.fulfill({
+      json: [
+        {
+          title: "Born",
+          title_de: "Geboren",
+          credit: {
+            author: "Roland zh",
+            source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
+            license: "cc-by-sa-3.0",
+            license_label: "CC BY-SA 3.0",
+            license_url: "https://creativecommons.org/licenses/by-sa/3.0/",
+            modified: false,
+          },
+        },
+      ],
+    }),
+  );
   await page.goto("/datenschutz");
   await expect(page.getByTestId("radio-privacy")).toBeVisible();
 }
@@ -24,7 +42,14 @@ test.describe("radio privacy page", () => {
   test("renders in German", async ({ page }) => {
     await open(page, "de");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Datenschutz");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(8);
+    // #153: image credits with links to source and licence
+    const credits = page.getByTestId("radio-privacy-credits");
+    await expect(credits).toContainText("Geboren");
+    await expect(credits.getByRole("link", { name: "Roland zh" })).toHaveAttribute(
+      "href",
+      "https://commons.wikimedia.org/wiki/File:X.jpg",
+    );
     await expect(page.getByText("Hetzner Online GmbH")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
   });

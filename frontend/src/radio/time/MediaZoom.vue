@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreditLine from "./CreditLine.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { MEDIA_PREFIX } from "../testids";
@@ -105,6 +106,7 @@ onBeforeUnmount(() => {
           >{{ index + 1 }} / {{ images.length }}</span
         >
         <span v-if="item.alt_text">{{ item.alt_text }}</span>
+        <CreditLine v-if="item.credit" :credit="item.credit" n="zoom" />
       </figcaption>
     </figure>
     <button

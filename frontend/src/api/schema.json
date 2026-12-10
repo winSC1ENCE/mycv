@@ -2605,6 +2605,33 @@
                 }
             }
         },
+        "/api/media-credits/": {
+            "get": {
+                "operationId": "media_credits_list",
+                "description": "Credits of covers and gallery images of public chapters (not key-only).\n\nArgs:\n    request: Anonymous GET; an access key changes nothing.\n\nReturns:\n    Entries sorted by chapter order, then image order; each asset once.",
+                "tags": [
+                    "media-credits"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MediaCreditEntry"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/projects/": {
             "get": {
                 "operationId": "projects_list",
@@ -4944,6 +4971,15 @@
                         "description": "Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null.",
                         "readOnly": true
                     },
+                    "credit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Credit"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "kind": {
                         "type": "string",
                         "readOnly": true
@@ -4998,6 +5034,7 @@
                 "required": [
                     "alt_text",
                     "blur",
+                    "credit",
                     "fit",
                     "focal_x",
                     "focal_y",
@@ -5060,6 +5097,31 @@
                         "format": "double",
                         "maximum": 1.0,
                         "minimum": 0.0
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean",
+                        "description": "The image was edited (needed for share-alike licences)."
                     }
                 },
                 "required": [
@@ -5201,6 +5263,38 @@
                 "required": [
                     "name",
                     "slug"
+                ]
+            },
+            "Credit": {
+                "type": "object",
+                "description": "Credit of one image (schema only).",
+                "properties": {
+                    "author": {
+                        "type": "string"
+                    },
+                    "source_url": {
+                        "type": "string"
+                    },
+                    "license": {
+                        "type": "string"
+                    },
+                    "license_label": {
+                        "type": "string"
+                    },
+                    "license_url": {
+                        "type": "string"
+                    },
+                    "modified": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "author",
+                    "license",
+                    "license_label",
+                    "license_url",
+                    "modified",
+                    "source_url"
                 ]
             },
             "CvPdfOptions": {
@@ -5710,6 +5804,20 @@
                 "type": "string",
                 "description": "* `en` - en\n* `de` - de"
             },
+            "LicenseEnum": {
+                "enum": [
+                    "own",
+                    "cc0",
+                    "cc-by-3.0",
+                    "cc-by-4.0",
+                    "cc-by-sa-3.0",
+                    "cc-by-sa-4.0",
+                    "pd",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `own` - Own image\n* `cc0` - CC0 1.0\n* `cc-by-3.0` - CC BY 3.0\n* `cc-by-4.0` - CC BY 4.0\n* `cc-by-sa-3.0` - CC BY-SA 3.0\n* `cc-by-sa-4.0` - CC BY-SA 4.0\n* `pd` - Public domain\n* `other` - Other"
+            },
             "LoginRequest": {
                 "type": "object",
                 "properties": {
@@ -5858,6 +5966,26 @@
                 },
                 "required": [
                     "file"
+                ]
+            },
+            "MediaCreditEntry": {
+                "type": "object",
+                "description": "One entry of the public credits list (schema only).",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "title_de": {
+                        "type": "string"
+                    },
+                    "credit": {
+                        "$ref": "#/components/schemas/Credit"
+                    }
+                },
+                "required": [
+                    "credit",
+                    "title",
+                    "title_de"
                 ]
             },
             "MediaKindEnum": {
@@ -6520,6 +6648,30 @@
                     "alt_text": {
                         "type": "string",
                         "maxLength": 255
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean"
                     }
                 }
             },

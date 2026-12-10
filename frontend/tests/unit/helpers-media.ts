@@ -12,6 +12,7 @@ export const MEDIA_EXTRA: Pick<
   | "focal_y"
   | "blur"
   | "requires_key"
+  | "credit"
 > = {
   preview_url: null,
   variants: [],
@@ -22,6 +23,7 @@ export const MEDIA_EXTRA: Pick<
   focal_y: 0.5,
   blur: null,
   requires_key: false,
+  credit: null,
 };
 
 /** Admin media asset extras. */
@@ -31,4 +33,10 @@ export const ADMIN_EXTRA = {
   effective_fit: "cover",
   focal_x: 0.5,
   focal_y: 0.5,
+  license: "own",
+  credit_author: "",
+  credit_source_url: "",
+  license_name: "",
+  license_url: "",
+  credit_modified: false,
 } as const;

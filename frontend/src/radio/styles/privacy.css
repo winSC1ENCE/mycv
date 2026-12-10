@@ -82,6 +82,19 @@
   font-size: 1.1rem;
   color: var(--accent-text);
 }
+.radio-root .pv-credits {
+  margin: 10px 0 0;
+  padding-left: 1.2em;
+  max-width: 70ch;
+  line-height: 1.5;
+}
+.radio-root .pv-credits .credit {
+  display: block;
+  color: var(--muted);
+}
+.radio-root .pv-credits a {
+  color: var(--accent-text);
+}
 .radio-root .pv-sec p {
   margin: 0;
   color: var(--ink);

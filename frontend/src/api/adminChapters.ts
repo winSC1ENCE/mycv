@@ -72,7 +72,39 @@ export interface ChapterMediaLink {
     /** Focal point 0..1 (object-position). */
     focal_x: number;
     focal_y: number;
-  };
+  } & MediaCreditFields;
+}
+
+/** Licence of a media asset (#153); "own" needs no credit. */
+export type MediaLicense =
+  | "own"
+  | "cc0"
+  | "cc-by-3.0"
+  | "cc-by-4.0"
+  | "cc-by-sa-3.0"
+  | "cc-by-sa-4.0"
+  | "pd"
+  | "other";
+
+export const MEDIA_LICENSES: readonly MediaLicense[] = [
+  "own",
+  "cc0",
+  "cc-by-3.0",
+  "cc-by-4.0",
+  "cc-by-sa-3.0",
+  "cc-by-sa-4.0",
+  "pd",
+  "other",
+];
+
+/** Credit fields of a media asset; the server requires author and source unless "own". */
+export interface MediaCreditFields {
+  license: MediaLicense;
+  credit_author: string;
+  credit_source_url: string;
+  license_name: string;
+  license_url: string;
+  credit_modified: boolean;
 }
 
 const BASE = "/admin/chapters";
@@ -133,7 +165,7 @@ export const chapterMediaApi = {
       fit?: ChapterMediaFit;
       focal_x?: number;
       focal_y?: number;
-    },
+    } & Partial<MediaCreditFields>,
   ): Promise<ChapterMediaLink> {
     const { data } = await http.patch<ChapterMediaLink>(`${BASE}/${chapterId}/media/${id}/`, patch);
     return data;

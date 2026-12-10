@@ -1,4 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#0f172a"/>
-  <text x="50%" y="58%" text-anchor="middle" fill="#fafafa" font-family="ui-monospace,monospace" font-size="14" font-weight="700">NM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "byn" as three flip cards like the year of the time travel; follows the colour scheme. -->
+  <style>
+    .card { fill: #6b8f71; stroke: #5b7d61; }
+    .low { fill: #5f8265; }
+    .seam { stroke: #4e6d54; }
+    .d { fill: #fdfefb; }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #1b2420; stroke: #3a4d42; }
+      .low { fill: #151d19; }
+      .seam { stroke: #3a4d42; }
+      .d { fill: #9cc4a2; }
+    }
+  </style>
+  <rect class="card" x="1" y="10" width="20" height="44" rx="6" stroke-width="1.5"/>
+  <path class="low" d="M2 32h18v16q0 5-5 5h-8q-5 0-5-5z"/>
+  <text class="d" x="11" y="43" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-weight="800" font-size="30">b</text>
+  <line class="seam" x1="1" y1="32" x2="21" y2="32" stroke-width="1.2"/>
+  <rect class="card" x="22" y="10" width="20" height="44" rx="6" stroke-width="1.5"/>
+  <path class="low" d="M23 32h18v16q0 5-5 5h-8q-5 0-5-5z"/>
+  <text class="d" x="32" y="43" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-weight="800" font-size="30">y</text>
+  <line class="seam" x1="22" y1="32" x2="42" y2="32" stroke-width="1.2"/>
+  <rect class="card" x="43" y="10" width="20" height="44" rx="6" stroke-width="1.5"/>
+  <path class="low" d="M44 32h18v16q0 5-5 5h-8q-5 0-5-5z"/>
+  <text class="d" x="53" y="43" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-weight="800" font-size="30">n</text>
+  <line class="seam" x1="43" y1="32" x2="63" y2="32" stroke-width="1.2"/>
 </svg>

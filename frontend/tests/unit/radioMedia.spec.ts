@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import fixture from "@/radio/fixtures/chapters.json";
-import { groupMedia, isSafeMediaUrl } from "@/radio/media";
+import { groupMedia, isSafeBlur, isSafeMediaUrl } from "@/radio/media";
 import { clockKeyDelta, stepIndex } from "@/radio/timeline";
 import mediaDe from "@/radio/locales/media.de.json";
 import mediaEn from "@/radio/locales/media.en.json";
@@ -35,6 +35,16 @@ describe("media logic", () => {
     expect(isSafeMediaUrl("//evil.example/x")).toBe(false);
     expect(isSafeMediaUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeMediaUrl(null)).toBe(false);
+  });
+
+  it("accepts only a short base64 WebP data URI as blurred placeholder (#147)", () => {
+    expect(isSafeBlur("data:image/webp;base64,UklGRg==")).toBe(true);
+    expect(isSafeBlur("data:image/svg+xml;base64,PHN2Zz4=")).toBe(false);
+    expect(isSafeBlur("data:image/webp;base64,<script>")).toBe(false);
+    expect(isSafeBlur("/media/x.webp")).toBe(false);
+    expect(isSafeBlur(`data:image/webp;base64,${"A".repeat(8000)}`)).toBe(false);
+    expect(isSafeBlur(null)).toBe(false);
+    expect(isSafeBlur(undefined)).toBe(false);
   });
 
   it("groups by role and counts media without usable URL", () => {

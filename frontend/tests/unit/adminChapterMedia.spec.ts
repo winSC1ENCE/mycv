@@ -23,6 +23,7 @@ function link(id: number, order: number, over: Partial<ChapterMediaLink> = {}): 
   return {
     id,
     role: "gallery",
+    requires_key: false,
     order,
     media: {
       id: id + 100,
@@ -137,6 +138,17 @@ describe("ChapterMediaSection", () => {
     await flushPromises();
     expect(api.update).toHaveBeenCalledWith(5, 2, { role: "cover" });
     expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("toggles key-only for one photo", async () => {
+    api.update.mockResolvedValue(link(1, 0, { requires_key: true }));
+    const w = mountSection(5);
+    await flushPromises();
+    const box = w.findAll("[data-test=media-key]")[0];
+    await box.setValue(true);
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(5, 1, { requires_key: true });
+    expect((box.element as HTMLInputElement).checked).toBe(true);
   });
 
   it("saves the fit and the focal point (click on the thumbnail)", async () => {

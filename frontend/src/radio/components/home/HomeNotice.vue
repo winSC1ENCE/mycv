@@ -17,6 +17,7 @@ watch(accessKeyStatus, () => {
     class="toast"
     :class="accessKeyStatus === 'valid' ? 'ok' : 'bad'"
     role="status"
+    data-overlay-keep
     :data-testid="TID.keyNotice"
   >
     <span class="t">

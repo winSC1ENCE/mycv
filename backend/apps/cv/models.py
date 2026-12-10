@@ -91,6 +91,8 @@ class MediaAsset(Orderable):
     # Derived files (see media_derive); same access level and signing as ``file``.
     preview = models.CharField(max_length=255, blank=True, editable=False)
     variants = models.JSONField(default=list, blank=True, editable=False)
+    # Tiny blurred WebP as data URI; the only public trace of a key-only photo (#147).
+    blur = models.TextField(blank=True, editable=False)
     width = models.PositiveIntegerField(null=True, blank=True, editable=False)
     height = models.PositiveIntegerField(null=True, blank=True, editable=False)
     auto_fit = models.CharField(
@@ -111,7 +113,7 @@ class MediaAsset(Orderable):
         """Regenerate previews and variants and store them (also marks the file as done)."""
         media_derive.generate(self)
         self.derived_for = str(self.file.name)
-        fields = ("preview", "variants", "width", "height", "auto_fit", "derived_for")
+        fields = ("preview", "variants", "blur", "width", "height", "auto_fit", "derived_for")
         type(self).objects.filter(pk=self.pk).update(**{f: getattr(self, f) for f in fields})
 
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
@@ -594,6 +596,8 @@ class ChapterMedia(Orderable):
     chapter = models.ForeignKey(Chapter, on_delete=models.PROTECT, related_name="chapter_media")
     media = models.ForeignKey(MediaAsset, on_delete=models.PROTECT, related_name="chapter_media")
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.ATTACHMENT)
+    # True: this file needs an access key even as cover or gallery of a public chapter (#147).
+    requires_key = models.BooleanField(default=False)
 
     class Meta(Orderable.Meta):
         verbose_name_plural = "chapter media"

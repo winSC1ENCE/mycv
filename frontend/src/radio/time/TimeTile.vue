@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { isSafeMediaUrl } from "../media";
+import { isSafeBlur, isSafeMediaUrl } from "../media";
 import { useReducedMotion } from "../motion";
 import { MEDIA_PREFIX } from "../testids";
 import { useRadioChaptersStore } from "../stores/chapters";
@@ -86,6 +86,10 @@ const linkLabel = computed(() => {
 });
 
 const locked = computed(() => isLocked(props.item));
+// Key-only photo (#147): the tiny blurred placeholder instead of the stylized page.
+const blur = computed(() =>
+  locked.value && isSafeBlur(props.item?.blur) ? props.item?.blur : null,
+);
 const lines = computed(() => pageLines(props.item?.id ?? 0));
 const srcset = computed(() => (props.item === null ? "" : tileSrcset(props.item)));
 const position = computed(() => (props.item === null ? undefined : tilePosition(props.item)));
@@ -178,16 +182,32 @@ function onError(): void {
       >
     </template>
   </div>
-  <!-- Locked document (no access key): stylized page behind radio noise, never real content. -->
+  <!-- Locked document (no access key): stylized page behind radio noise, never real content.
+       A key-only photo (#147) shows its tiny blurred placeholder instead of the page. -->
   <button
     v-else-if="item !== null && locked"
     type="button"
-    class="md doc locked"
+    class="md locked"
+    :class="blur ? ['blurred', doc ? 'doc' : 'photo'] : 'doc'"
     :aria-label="`${label}: ${t('radiomedia.tile.locked')}`"
     :data-testid="`${MEDIA_PREFIX}locked-${n}`"
     @click="requestKey()"
   >
-    <svg class="pg" viewBox="0 0 60 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <img
+      v-if="blur"
+      class="bl"
+      :src="blur"
+      alt=""
+      :data-testid="`${MEDIA_PREFIX}blur-${n}`"
+      decoding="async"
+    />
+    <svg
+      v-else
+      class="pg"
+      viewBox="0 0 60 80"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <rect width="60" height="80" fill="#fff" />
       <rect x="8" y="8" width="26" height="4" fill="#9aa3a0" />
       <rect
@@ -216,7 +236,7 @@ function onError(): void {
       </svg>
       <span>{{ t("radiomedia.tile.locked") }}</span>
     </span>
-    <em>{{ t("radiomedia.tile.pdf") }}</em>
+    <em v-if="!blur">{{ t("radiomedia.tile.pdf") }}</em>
   </button>
   <a
     v-else-if="item !== null && !isImage"

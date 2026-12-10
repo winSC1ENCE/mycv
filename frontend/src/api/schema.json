@@ -465,7 +465,7 @@
         "/api/admin/chapters/{chapter_id}/media/{id}/": {
             "patch": {
                 "operationId": "admin_chapters_media_partial_update",
-                "description": "Update ``role``, ``order`` and/or the ``alt_text`` of the asset.",
+                "description": "Update ``role``, ``requires_key``, ``order`` and/or the ``alt_text`` of the asset.",
                 "parameters": [
                     {
                         "in": "path",
@@ -4935,6 +4935,15 @@
                     "role": {
                         "$ref": "#/components/schemas/RoleEnum"
                     },
+                    "requires_key": {
+                        "type": "boolean"
+                    },
+                    "blur": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null.",
+                        "readOnly": true
+                    },
                     "kind": {
                         "type": "string",
                         "readOnly": true
@@ -4988,6 +4997,7 @@
                 },
                 "required": [
                     "alt_text",
+                    "blur",
                     "fit",
                     "focal_x",
                     "focal_y",
@@ -5082,6 +5092,10 @@
                         ],
                         "default": "attachment"
                     },
+                    "requires_key": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "order": {
                         "type": "integer",
                         "minimum": 0
@@ -5098,6 +5112,9 @@
                     },
                     "role": {
                         "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "requires_key": {
+                        "type": "boolean"
                     },
                     "order": {
                         "type": "integer",
@@ -5125,6 +5142,9 @@
                 "properties": {
                     "role": {
                         "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "requires_key": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -6470,7 +6490,7 @@
             },
             "PatchedChapterMediaUpdateRequest": {
                 "type": "object",
-                "description": "Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point.",
+                "description": "Input of ``PATCH``: ``role``, ``requires_key``, ``order``; asset ``alt_text``, fit, focus.",
                 "properties": {
                     "fit": {
                         "$ref": "#/components/schemas/FitEnum"
@@ -6489,6 +6509,9 @@
                     },
                     "role": {
                         "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "requires_key": {
+                        "type": "boolean"
                     },
                     "order": {
                         "type": "integer",

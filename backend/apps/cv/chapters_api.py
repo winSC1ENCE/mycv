@@ -82,12 +82,15 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
     url = serializers.SerializerMethodField()
     preview_url = serializers.SerializerMethodField()
     variants = serializers.SerializerMethodField()
+    blur = serializers.SerializerMethodField()
 
     class Meta:
         model = models.ChapterMedia
         fields = [
             "id",
             "role",
+            "requires_key",
+            "blur",
             "kind",
             "url",
             "preview_url",
@@ -103,7 +106,8 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
     def _level(self, obj: models.ChapterMedia) -> str:
         chapter = obj.chapter
         if (
-            obj.role in media_access.PUBLIC_ROLES
+            not obj.requires_key
+            and obj.role in media_access.PUBLIC_ROLES
             and chapter.visibility == models.Chapter.Visibility.PUBLIC
         ):
             return media_access.PUBLIC
@@ -125,6 +129,16 @@ class ChapterMediaSerializer(serializers.ModelSerializer[models.ChapterMedia]):
         """WebP width variants for ``srcset``; empty when not allowed; same rules as ``url``."""
         granted: bool = self.context.get("access_granted", False)
         return media_access.variant_urls(obj.media, access_granted=granted, level=self._level(obj))
+
+    def get_blur(self, obj: models.ChapterMedia) -> str | None:
+        """Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null."""
+        if not obj.requires_key or not obj.media.blur:
+            return None
+        granted: bool = self.context.get("access_granted", False)
+        level = self._level(obj)
+        if level == media_access.PRIVATE or granted:
+            return None
+        return obj.media.blur
 
 
 class ChapterCertificateSerializer(serializers.ModelSerializer[models.Certificate]):

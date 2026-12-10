@@ -85,6 +85,7 @@
         "attachment": "Attachment",
         "gallery": "Gallery"
       },
+      "requiresKey": "Key only (blurred without key)",
       "fit": "Image fit",
       "fits": {
         "auto": "Auto",

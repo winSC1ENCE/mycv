@@ -84,7 +84,7 @@ class ChapterMediaLinkSerializer(serializers.ModelSerializer[models.ChapterMedia
 
     class Meta:
         model = models.ChapterMedia
-        fields = ["id", "role", "order", "media"]
+        fields = ["id", "role", "requires_key", "order", "media"]
 
 
 class ChapterMediaCreateSerializer(serializers.Serializer[Any]):
@@ -96,6 +96,7 @@ class ChapterMediaCreateSerializer(serializers.Serializer[Any]):
     file = serializers.FileField(required=False)
     alt_text = serializers.CharField(max_length=255, required=False, allow_blank=True)
     role = serializers.ChoiceField(choices=_Role.choices, default=_Role.ATTACHMENT)
+    requires_key = serializers.BooleanField(default=False)
     order = serializers.IntegerField(min_value=0, required=False)
 
     def validate_file(self, value: Any) -> Any:
@@ -123,12 +124,13 @@ class ChapterMediaCreateSerializer(serializers.Serializer[Any]):
 
 
 class ChapterMediaUpdateSerializer(serializers.Serializer[Any]):
-    """Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point."""
+    """Input of ``PATCH``: ``role``, ``requires_key``, ``order``; asset ``alt_text``, fit, focus."""
 
     fit = serializers.ChoiceField(choices=models.MediaAsset.Fit.choices, required=False)
     focal_x = serializers.FloatField(min_value=0.0, max_value=1.0, required=False)
     focal_y = serializers.FloatField(min_value=0.0, max_value=1.0, required=False)
     role = serializers.ChoiceField(choices=_Role.choices, required=False)
+    requires_key = serializers.BooleanField(required=False)
     order = serializers.IntegerField(min_value=0, required=False)
     alt_text = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
@@ -181,7 +183,11 @@ class AdminChapterMediaListView(APIView):
             top = chapter.chapter_media.aggregate(top=Max("order"))["top"]
             order = 0 if top is None else top + 1
         link = models.ChapterMedia.objects.create(
-            chapter=chapter, media=asset, role=data["role"], order=order
+            chapter=chapter,
+            media=asset,
+            role=data["role"],
+            requires_key=data["requires_key"],
+            order=order,
         )
         if link.role == _Role.COVER:
             _demote_other_covers(link)
@@ -203,13 +209,15 @@ class AdminChapterMediaDetailView(APIView):
     @extend_schema(request=ChapterMediaUpdateSerializer, responses=ChapterMediaLinkSerializer)
     @transaction.atomic
     def patch(self, request: Request, chapter_id: int, pk: int) -> Response:
-        """Update ``role``, ``order`` and/or the ``alt_text`` of the asset."""
+        """Update ``role``, ``requires_key``, ``order`` and/or the ``alt_text`` of the asset."""
         link = self._link(chapter_id, pk)
         serializer = ChapterMediaUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         if "role" in data:
             link.role = data["role"]
+        if "requires_key" in data:
+            link.requires_key = data["requires_key"]
         if "order" in data:
             link.order = data["order"]
         link.save()

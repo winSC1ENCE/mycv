@@ -56,6 +56,8 @@ export type ChapterMediaFit = "auto" | "cover" | "contain";
 export interface ChapterMediaLink {
   id: number;
   role: ChapterMediaRole;
+  /** Needs an access key even as cover or gallery of a public chapter (#147). */
+  requires_key: boolean;
   order: number;
   media: {
     id: number;
@@ -125,6 +127,7 @@ export const chapterMediaApi = {
     id: number,
     patch: {
       role?: ChapterMediaRole;
+      requires_key?: boolean;
       order?: number;
       alt_text?: string;
       fit?: ChapterMediaFit;

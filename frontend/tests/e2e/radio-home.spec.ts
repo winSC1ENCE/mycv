@@ -226,6 +226,20 @@ test.describe("home stability with notice, skeleton and unlock", () => {
     expect(await frame(page, FIXED), "toast closed").toEqual(during);
   });
 
+  test("the key notice can be closed while the player is open", async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === "/api/cv/",
+      (route) => route.fulfill({ json: pocCvBody(false) }),
+    );
+    await page.goto("/?key=invalid-key");
+    const notice = page.getByTestId(TID.keyNotice);
+    await expect(notice).toBeVisible();
+    await page.getByTestId(TID.heroTimeline).click();
+    await expect(page.getByTestId(TID.player)).toHaveClass(/\bopen\b/);
+    await page.getByTestId(TID.keyNoticeClose).click();
+    await expect(notice).toBeHidden();
+  });
+
   test("unlock with the right key changes content, not the frame", async ({ page }) => {
     await preparePage(page, scenario(390, 844, "light", "de", { withKey: false }));
     await waitReady(page);

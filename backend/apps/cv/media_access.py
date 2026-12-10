@@ -60,7 +60,8 @@ def media_level(asset: models.MediaAsset) -> str:
         if link.chapter.visibility == models.Chapter.Visibility.PRIVATE:
             levels.append(PRIVATE)
         elif (
-            link.role in PUBLIC_ROLES
+            not link.requires_key
+            and link.role in PUBLIC_ROLES
             and link.chapter.visibility == models.Chapter.Visibility.PUBLIC
         ):
             levels.append(PUBLIC)

@@ -107,6 +107,24 @@ def test_public_chapter_attachment_needs_key() -> None:
 
 
 @pytest.mark.parametrize("role", ["cover", "gallery"])
+def test_key_only_photo_in_public_chapter_needs_key(role: str) -> None:
+    asset = _asset()
+    models.ChapterMedia.objects.create(
+        chapter=_chapter("public"), media=asset, role=role, requires_key=True
+    )
+    assert media_access.media_level(asset) == "key"
+    assert Client().get(_url(asset)).status_code == 404
+
+
+def test_key_only_photo_in_private_chapter_stays_private() -> None:
+    asset = _asset()
+    models.ChapterMedia.objects.create(
+        chapter=_chapter("private"), media=asset, role="cover", requires_key=True
+    )
+    assert media_access.media_level(asset) == "private"
+
+
+@pytest.mark.parametrize("role", ["cover", "gallery"])
 def test_chapter_link_replaces_legacy_project_reference(role: str) -> None:
     asset = _asset()
     ProjectFactory().media.add(asset)

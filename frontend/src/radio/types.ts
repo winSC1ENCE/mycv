@@ -33,6 +33,10 @@ export interface ChapterMedia {
   /** Focal point 0..1 (object-position). */
   focal_x: number;
   focal_y: number;
+  /** Photo needs an access key even as cover or gallery (#147). */
+  requires_key: boolean;
+  /** Tiny blurred WebP data URI of a key-only photo while `url` is null (#147). */
+  blur: string | null;
 }
 
 /** One scaled variant of an image. */

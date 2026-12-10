@@ -75,3 +75,17 @@ def test_rerun_replaces_and_remove_cleans_up(media_root: Path) -> None:
     assert not models.Chapter.objects.filter(slug__startswith="demo-").exists()
     assert not models.Certificate.objects.filter(issuer="Demo Institute").exists()
     assert not [p for p in media_root.rglob("*") if p.is_file()]
+
+
+def test_refuses_without_person() -> None:
+    with pytest.raises(CommandError, match="No person"):
+        call_command("seed_dev_media")
+
+
+def test_seeds_without_work_and_education_chapters() -> None:
+    from apps.cv.tests.factories import PersonFactory
+
+    PersonFactory()
+    call_command("seed_dev_media", stdout=StringIO())
+    assert not models.Certificate.objects.filter(chapter__kind__in=["work", "education"]).exists()
+    assert models.Chapter.objects.filter(slug="demo-radio").exists()

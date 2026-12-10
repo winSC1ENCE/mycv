@@ -223,6 +223,7 @@
 .pl .pcap.tags {
   background: none;
   border-color: transparent;
+  box-shadow: none;
   padding: 6px 0;
   align-items: flex-start;
   overflow: hidden;
@@ -234,18 +235,35 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 100%;
+  /* Whole rows only: at most two rows of 26 px chips, the rest stays hidden. */
+  max-height: calc(2 * 26px + 6px);
   overflow: hidden;
 }
+/* Free-standing skill chips: soft lane tint, no frame, small lane dot. */
 .pl .ptags li {
-  padding: 3px 10px;
+  --tc: var(--tagc, var(--accent));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 12px 0 10px;
   border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 0.78rem;
-  line-height: 1.4;
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  color: color-mix(in srgb, var(--tc) 55%, var(--ink));
+  font:
+    650 0.78rem/1.25 system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+}
+.pl .ptags li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tc);
+  flex: none;
 }
 .pl .pcap span {
   display: -webkit-box;

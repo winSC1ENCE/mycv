@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { expectA11yClean } from "./helpers/a11y";
+import { clickTool } from "./helpers/home-tools";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -82,7 +83,7 @@ for (const viewport of viewports) {
 
       test(`axe is clean with the key dialog open (${theme})`, async ({ page }) => {
         await openRadio(page, theme);
-        await page.getByTestId("radio-key-open").click();
+        await clickTool(page, "radio-key-open");
         await expect(page.getByTestId("radio-key-dialog")).toBeVisible();
         await expectA11yClean(page);
       });

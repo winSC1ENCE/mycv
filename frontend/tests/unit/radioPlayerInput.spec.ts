@@ -6,16 +6,18 @@ import {
   SWIPE_DOWN_SPEED,
   SWIPE_X_DISTANCE,
   SWIPE_X_SPEED,
+  TAP_BACK_UNTIL,
   TAP_FORWARD_FROM,
   swipeAction,
-  tapGoesForward,
+  tapAction,
 } from "@/radio/player/usePlayerInput";
 import { WARP_HOLD_MS, useHoldButton } from "@/radio/player/useHoldButton";
 import { HOLD_MS } from "@/radio/core/machine";
 
 describe("thresholds of the POC", () => {
   it("has the documented values", () => {
-    expect(TAP_FORWARD_FROM).toBe(0.35);
+    expect(TAP_BACK_UNTIL).toBeCloseTo(1 / 3);
+    expect(TAP_FORWARD_FROM).toBeCloseTo(2 / 3);
     expect(HOLD_MS).toBe(260);
     expect(SWIPE_X_DISTANCE).toBe(60);
     expect(SWIPE_X_SPEED).toBe(0.5);
@@ -24,12 +26,14 @@ describe("thresholds of the POC", () => {
     expect(WARP_HOLD_MS).toBe(420);
   });
 
-  it("tap: right of 35 percent forward, else back", () => {
-    expect(tapGoesForward(100 + 34, 100, 100)).toBe(false);
-    expect(tapGoesForward(100 + 35, 100, 100)).toBe(false);
-    expect(tapGoesForward(100 + 36, 100, 100)).toBe(true);
-    expect(tapGoesForward(10, 0, 390)).toBe(false);
-    expect(tapGoesForward(300, 0, 390)).toBe(true);
+  it("tap: left third back, right third forward, middle play/pause", () => {
+    expect(tapAction(100 + 33, 100, 100)).toBe("prev");
+    expect(tapAction(100 + 34, 100, 100)).toBe("toggle");
+    expect(tapAction(100 + 66, 100, 100)).toBe("toggle");
+    expect(tapAction(100 + 67, 100, 100)).toBe("next");
+    expect(tapAction(10, 0, 390)).toBe("prev");
+    expect(tapAction(195, 0, 390)).toBe("toggle");
+    expect(tapAction(300, 0, 390)).toBe("next");
   });
 
   it("horizontal swipe: distance over 60 px or speed over 0.5 px/ms", () => {

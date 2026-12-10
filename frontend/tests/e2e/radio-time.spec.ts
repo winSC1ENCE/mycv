@@ -136,7 +136,7 @@ for (const [prefix, width, height] of [
       const steps: [string, () => Promise<void>][] = [
         ["filter hobby", () => page.getByTestId(laneId("hobby")).click()],
         ["filter work", () => page.getByTestId(laneId("work")).click()],
-        ["filter all", () => page.getByTestId(laneId("hobby")).click()],
+        ["filter all", () => page.getByTestId(laneId("work")).click()],
         ["next", () => page.getByTestId(TID.playerNext).click()],
         [
           "key end",
@@ -192,12 +192,15 @@ for (const [prefix, width, height] of [
       await page.waitForTimeout(520);
       await expect(page.locator(".stage .chip")).toHaveText("Hobby");
       await expect(page.locator(".pl .cap")).toContainText("Folge 1/");
-      await hobby.click();
-      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(5);
+      // single selection: one tap on another lane switches, the previous one is off
       await work.click();
       await expect(work).toHaveAttribute("aria-pressed", "true");
+      await expect(hobby).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(1);
       await page.waitForTimeout(520);
       await expect(page.locator(".stage .chip")).toHaveText("Beruf");
+      await work.click();
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(5);
     });
 
     test("flip clock: .22 s ease-out, roll in at most 7 steps within 380 ms", async ({ page }) => {

@@ -269,16 +269,16 @@ describe("time travel: filter", () => {
     expect(qa(".ln[aria-pressed=true]")).toHaveLength(5);
   });
 
-  it("follows the automaton: all -> one, add, remove, last -> all", async () => {
+  it("single selection: one tap switches the lane, the same lane again shows all", async () => {
     const { player, time } = await setup();
     player.begin("time", 0, false);
     await nextTick();
     time.toggle("work");
     expect([...time.active]).toEqual(["work"]);
     time.toggle("hobby");
-    expect([...time.active].sort()).toEqual(["hobby", "work"]);
-    time.toggle("work");
     expect([...time.active]).toEqual(["hobby"]);
+    await nextTick();
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(1);
     time.toggle("hobby");
     expect(time.active.size).toBe(5);
   });

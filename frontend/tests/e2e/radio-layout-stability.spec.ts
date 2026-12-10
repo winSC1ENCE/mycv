@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { pageScrollState } from "./helpers/geometry";
+import { clickTool } from "./helpers/home-tools";
 import { VIEWPORTS, preparePage, type Scenario } from "./helpers/radio-steps";
 import { TID, laneId, presetId } from "../../src/radio/testids";
 import { WARP_HOLD_MS, WARP_STEP_MS } from "../../src/radio/core/warp";
@@ -204,12 +205,12 @@ for (const { scenario } of runs()) {
         await page.getByTestId(id).click();
       };
       const steps: [string, () => Promise<void>][] = [
-        ["language", click(TID.lang)],
-        ["language back", click(TID.lang)],
-        ["theme", click(TID.theme)],
-        ["theme back", click(TID.theme)],
-        ["sound", click(TID.sound)],
-        ["sound back", click(TID.sound)],
+        ["language", () => clickTool(page, TID.lang)],
+        ["language back", () => clickTool(page, TID.lang)],
+        ["theme", () => clickTool(page, TID.theme)],
+        ["theme back", () => clickTool(page, TID.theme)],
+        ["sound", () => clickTool(page, TID.sound)],
+        ["sound back", () => clickTool(page, TID.sound)],
         ["preset exp", click(presetId("exp"))],
       ];
       for (let i = 1; i <= 5; i += 1) steps.push([`station ${i + 1}`, click(TID.playerNext)]);

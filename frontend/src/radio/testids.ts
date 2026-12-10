@@ -10,6 +10,7 @@ export const TID = {
   keyDialog: "radio-key-dialog",
   keyNotice: "radio-key-notice",
   keyNoticeClose: "radio-key-notice-close",
+  toolsMenu: "radio-tools-menu",
   footer: "radio-footer",
   footerPrivacy: "radio-footer-privacy",
   footerClassic: "radio-footer-classic",

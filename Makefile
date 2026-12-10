@@ -20,6 +20,9 @@ migrate: ## Run Django migrations inside the running backend container.
 seed: ## Reload the curated CV seed data.
 	$(COMPOSE) exec backend uv run python manage.py load_cv_seed --flush
 
+seed-media: ## Add demo photos, PDFs, certificates, hobbies, projects, milestones (dev only).
+	$(COMPOSE) exec backend uv run python manage.py seed_dev_media
+
 shell: ## Open a Django shell inside the running backend container.
 	$(COMPOSE) exec backend uv run python manage.py shell
 
@@ -48,4 +51,4 @@ build-backend: ## Build the production backend image.
 build-frontend: ## Build the production frontend image.
 	docker build -t mycv-frontend:latest ./frontend --target runtime
 
-.PHONY: help up down logs migrate seed shell test test-backend test-frontend test-e2e lint lint-backend lint-frontend build-backend build-frontend
+.PHONY: help up down logs migrate seed seed-media shell test test-backend test-frontend test-e2e lint lint-backend lint-frontend build-backend build-frontend

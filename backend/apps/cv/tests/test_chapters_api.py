@@ -71,13 +71,15 @@ def test_media_matrix(person: models.Person, token: str) -> None:
     anon = {c["title"]: c["media"] for c in get()["chapters"]}
     assert set(anon) == {"p"}
     urls = {m["role"]: m["url"] for m in anon["p"]}
-    assert urls["cover"] and urls["attachment"] is None and urls["gallery"] is None
+    # #140: cover and gallery of a public chapter are public, attachments need the key
+    assert urls["cover"] and urls["gallery"] and urls["attachment"] is None
     granted = {c["title"]: c["media"] for c in get({"key": token})["chapters"]}
     assert all(m["url"] for m in granted["p"] + granted["k"])
-    # cover of a public chapter: plain URL; everything else signed (no access key in URL)
-    assert "?sig=" not in next(m["url"] for m in granted["p"] if m["role"] == "cover")
+    # cover and gallery of a public chapter: plain URL; everything else signed (no key in URL)
+    public_roles = ("cover", "gallery")
+    assert all("?sig=" not in m["url"] for m in granted["p"] if m["role"] in public_roles)
     assert all("?sig=" in m["url"] for m in granted["k"])
-    assert all(m["url"].count("?sig=") == 1 for m in granted["p"] if m["role"] != "cover")
+    assert all(m["url"].count("?sig=") == 1 for m in granted["p"] if m["role"] == "attachment")
     assert not any("key=" in m["url"] for m in granted["p"] + granted["k"])
     assert [m["role"] for m in granted["k"]] == ["cover", "attachment", "gallery"]
     assert set(granted["k"][0]) == {

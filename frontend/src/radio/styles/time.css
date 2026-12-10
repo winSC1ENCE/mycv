@@ -75,16 +75,16 @@
   max-width: 100%;
 }
 
-/* ---------- lanes (fixed height: 4 rows + 22 px axis + 4 px) ----------
-   Deliberate deviation from the POC: four lanes (own milestone lane) in the same
-   box, so the row pitch is 3/4 of the POC row (24 px instead of 32 px, 28.5 px
-   instead of 38 px); bars are thin capsules. The box height is unchanged. */
+/* ---------- lanes (fixed height: 5 rows + 22 px axis + 4 px) ----------
+   Deliberate deviation from the POC: five lanes (own milestone and project lanes),
+   row pitch 3/4 of the POC row (24 px instead of 32 px, 28.5 px instead of 38 px);
+   bars are thin capsules. The project lane (#138) makes the box one row taller. */
 .pl .tlbox {
   --rowh: 24px;
   --bh: 5px;
   flex: none;
   position: relative;
-  height: calc(var(--rowh) * 4 + 22px + 4px);
+  height: calc(var(--rowh) * 5 + 22px + 4px);
   padding: 0 18px 4px;
   outline: none;
   touch-action: none;
@@ -93,7 +93,7 @@
 }
 .pl .tl.lanes {
   position: relative;
-  height: calc(var(--rowh) * 4 + 22px);
+  height: calc(var(--rowh) * 5 + 22px);
   padding-left: 112px;
 }
 .pl .lnl {
@@ -260,6 +260,9 @@
 }
 .pl .cx.k-mile {
   --tint: var(--c-mile);
+}
+.pl .cx.k-proj {
+  --tint: var(--c-proj);
 }
 .pl .cx .chip {
   display: inline-block;
@@ -456,7 +459,8 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 36px;
     align-items: start;
-    margin: auto;
+    /* Anchored at the top (#136): the distance to the lanes stays the same on every episode. */
+    margin: 0 auto auto;
   }
   .pl .md {
     max-height: none;
@@ -481,11 +485,169 @@
   .pl[data-mode="time"] .pcap {
     display: none;
   }
+  /* Small screens: five lanes in the height of four (#138). */
+  .pl .tlbox {
+    --rowh: 19.2px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pl .md.tuning::after,
   .pl .dg.flip,
   .pl .stage.late {
     animation: none;
+  }
+}
+
+/* Links in the episode text (#136): accent colour, underlined, readable in both themes. */
+.pl .stage .txt a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.pl .stage .txt a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- gallery and large view (#140) ---------- */
+.pl .md .zhit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  border-radius: inherit;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.pl .md .zhit:focus-visible,
+.pl .md .gnav:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pl .md .gnav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.pl .md .gnav.prev {
+  left: 6px;
+}
+.pl .md .gnav.next {
+  right: 6px;
+}
+.pl .md .gnav svg,
+.zoom .zb svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pl .md em.gcount {
+  top: auto;
+  bottom: 6px;
+  right: 8px;
+  letter-spacing: 0.04em;
+}
+dialog.zoom {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(10 12 11 / 0.92);
+  color: #fff;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+dialog.zoom::backdrop {
+  background: rgb(10 12 11 / 0.6);
+}
+dialog.zoom figure {
+  position: absolute;
+  inset: 56px 12px 56px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+dialog.zoom img {
+  max-width: 100%;
+  max-height: calc(100% - 32px);
+  object-fit: contain;
+  border-radius: 6px;
+}
+dialog.zoom figcaption {
+  display: flex;
+  gap: 10px;
+  font:
+    600 0.82rem/1.3 system-ui,
+    sans-serif;
+  color: rgb(255 255 255 / 0.85);
+  text-align: center;
+}
+dialog.zoom .zb {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+dialog.zoom .zb:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+dialog.zoom .zb.x {
+  top: 8px;
+  right: 8px;
+}
+dialog.zoom .zb.prev,
+dialog.zoom .zb.next {
+  top: 50%;
+  translate: 0 -50%;
+}
+dialog.zoom .zb.prev {
+  left: 8px;
+}
+dialog.zoom .zb.next {
+  right: 8px;
+}
+@media (min-width: 820px) {
+  dialog.zoom figure {
+    inset: 56px 72px;
+  }
+  dialog.zoom .zb.prev {
+    left: 16px;
+  }
+  dialog.zoom .zb.next {
+    right: 16px;
   }
 }

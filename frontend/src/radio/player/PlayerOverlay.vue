@@ -7,6 +7,7 @@ import { useRadioPlayerStore } from "../stores/player";
 import { useRadioSoundStore } from "../stores/sound";
 import { TID } from "../testids";
 import { LANE_TOKEN } from "../time/lanes";
+import { useRadioTimeStore } from "../time/store";
 import CvMode from "./modes/CvMode.vue";
 import TimeMode from "./modes/TimeMode.vue";
 import PlayerControls from "./PlayerControls.vue";
@@ -48,10 +49,27 @@ const { scrolls, measure } = useScrollsFlag(body);
 const swipe = usePlayerInput({ root, body, scrolls: () => scrolls.value });
 
 /** Current chapter header values (station or episode at the playing position). */
+const time = useRadioTimeStore();
+// Time travel: the episode on the stage (lane filters change the order), not the
+// unfiltered list, so caption, live region and tint match the stage.
 const current = computed(() => {
   const i = Math.min(player.seqIndex, player.count - 1);
-  return player.mode === "cv" ? player.model.stations[i] : player.model.episodes[i];
+  if (player.mode === "cv") return player.model.stations[i];
+  return time.shown ?? time.visible[player.shownIndex] ?? player.model.episodes[i];
 });
+/** Lane colour of the skill chips (free-standing, tinted like the lane). */
+const tagTint = computed(() => {
+  const c = current.value;
+  return player.mode !== "cv" && c !== undefined && "lane" in c
+    ? { "--tagc": `var(--c-${LANE_TOKEN[c.lane]})` }
+    : undefined;
+});
+/** Skills of the episode on the stage, shown instead of the caption (#136). */
+const tags = computed(() =>
+  player.mode === "cv" || player.ended || !current.value || !("chapter" in current.value)
+    ? []
+    : current.value.chapter.technologies.map((tech) => tech.name),
+);
 const line = computed(() => (player.ended || !current.value ? "" : current.value.line));
 
 /** Tint of the background: station hue, or the colour of the lane of the episode. */
@@ -158,8 +176,16 @@ onBeforeUnmount(() => {
           <TimeMode v-else :key="player.shownIndex" :index="player.shownIndex" />
         </template>
       </div>
-      <div class="pcap" :class="{ blank: player.mode === 'cv' }" aria-hidden="true">
-        <span>{{ line }}</span>
+      <div
+        class="pcap"
+        :class="{ blank: player.mode === 'cv' || tags.length === 0, tags: player.mode !== 'cv' }"
+        :style="tagTint"
+        aria-hidden="true"
+      >
+        <span v-if="player.mode === 'cv'">{{ line }}</span>
+        <ul v-else class="ptags" data-testid="radio-player-tags">
+          <li v-for="tag in tags" :key="tag">{{ tag }}</li>
+        </ul>
       </div>
       <PlayerProgress />
       <PlayerControls />

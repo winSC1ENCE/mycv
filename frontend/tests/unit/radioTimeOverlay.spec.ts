@@ -120,9 +120,10 @@ describe("time travel: parts in the fixed zones", () => {
       "Beruf",
       "Ausbildung",
       "Hobby",
+      "Projekte",
       "Meilensteine",
     ]);
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(5);
     const slider = q('[role="slider"]');
     expect(slider.getAttribute("aria-valuemin")).toBe("1984");
     expect(slider.getAttribute("aria-valuemax")).toBe(String(player.model.axis.y1 - 1));
@@ -232,6 +233,7 @@ describe("time travel: parts in the fixed zones", () => {
       "Work",
       "Education",
       "Hobby",
+      "Projects",
       "Milestones",
     ]);
     expect(q(".stage .chip").textContent).toBe("Education");
@@ -264,7 +266,7 @@ describe("time travel: filter", () => {
     expect(player.count).toBe(all);
     await settle(clock);
     expect(title()).toBe("Kindheit");
-    expect(qa(".ln[aria-pressed=true]")).toHaveLength(4);
+    expect(qa(".ln[aria-pressed=true]")).toHaveLength(5);
   });
 
   it("follows the automaton: all -> one, add, remove, last -> all", async () => {
@@ -278,7 +280,7 @@ describe("time travel: filter", () => {
     time.toggle("work");
     expect([...time.active]).toEqual(["hobby"]);
     time.toggle("hobby");
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
   });
 
   it("ignores a lane without episodes (no key: no hobbies)", async () => {
@@ -288,7 +290,7 @@ describe("time travel: filter", () => {
     const count = player.count;
     chip("hobby").click();
     await nextTick();
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
     expect(player.count).toBe(count);
   });
 
@@ -301,7 +303,7 @@ describe("time travel: filter", () => {
     player.leave();
     player.begin("time", 0, false);
     await nextTick();
-    expect(time.active.size).toBe(4);
+    expect(time.active.size).toBe(5);
     expect(player.count).toBe(player.model.episodes.length);
   });
 
@@ -491,7 +493,7 @@ describe("time travel: stage and media tiles", () => {
     expect(qa(".stage .md.empty")).toHaveLength(2);
   });
 
-  it("without key only the cover is shown; no URL leaves the DOM", async () => {
+  it("without key cover and public gallery are shown; no URL is stored", async () => {
     const edit = (c: Chapters): void => {
       const first = c[0];
       if (first === undefined) return;
@@ -504,8 +506,7 @@ describe("time travel: stage and media tiles", () => {
     player.begin("time", 0, false);
     await nextTick();
     expect(q("[data-testid=radio-media-img-1]")).not.toBeNull();
-    expect(q("[data-testid=radio-media-img-2]")).toBeNull();
-    expect(q("[data-testid=radio-media-tile-2]")).not.toBeNull();
+    expect(q("[data-testid=radio-media-img-2]")).not.toBeNull();
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("/m/");
   });
 
@@ -558,5 +559,57 @@ describe("time travel: stage and media tiles", () => {
     await nextTick();
     expect(q(".stage .when").textContent).toBe("Ohne Datum");
     expect(q(".stage .md.doc")).not.toBeNull();
+  });
+});
+
+describe("time travel: gallery and large view (#140)", () => {
+  const gallery = (c: Chapters): void => {
+    const first = c[0];
+    if (first === undefined) return;
+    first.media = [
+      { id: 1, role: "cover", kind: "image", url: "/m/c.png", alt_text: "Cover" },
+      { id: 2, role: "gallery", kind: "image", url: "/m/g1.png", alt_text: "G1" },
+      { id: 3, role: "gallery", kind: "image", url: "/m/g2.png", alt_text: "G2" },
+      { id: 4, role: "gallery", kind: "image", url: "/m/g3.png", alt_text: "G3" },
+    ] as never;
+  };
+
+  it("browses the gallery in tile 2 with wrap-around", async () => {
+    const { player } = await setup(true, "de", gallery);
+    player.begin("time", 0, false);
+    await nextTick();
+    const img2 = (): string | null => q("[data-testid=radio-media-img-2]").getAttribute("alt");
+    expect(img2()).toBe("G1");
+    expect(q("[data-testid=radio-media-gallery-count]").textContent).toBe("1/3");
+    q<HTMLButtonElement>("[data-testid=radio-media-gallery-next]").click();
+    await nextTick();
+    expect(img2()).toBe("G2");
+    q<HTMLButtonElement>("[data-testid=radio-media-gallery-prev]").click();
+    q<HTMLButtonElement>("[data-testid=radio-media-gallery-prev]").click();
+    await nextTick();
+    expect(img2()).toBe("G3");
+    expect(player.seqIndex).toBe(0);
+  });
+
+  it("opens the large view at the clicked image, steps with keys, pauses AUTO", async () => {
+    const { player } = await setup(true, "de", gallery);
+    player.begin("time", 0, true);
+    await nextTick();
+    expect(player.auto).toBe(true);
+    q<HTMLButtonElement>("[data-testid=radio-media-zoom-open-2]").click();
+    await nextTick();
+    const zoom = q("[data-testid=radio-media-zoom]");
+    expect(player.auto).toBe(false);
+    const alt = (): string | null => q("[data-testid=radio-media-zoom-img]").getAttribute("alt");
+    expect(alt()).toBe("G1");
+    expect(q("[data-testid=radio-media-zoom-count]").textContent).toBe("2 / 4");
+    zoom.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await nextTick();
+    expect(alt()).toBe("G2");
+    expect(player.seqIndex).toBe(0);
+    q<HTMLButtonElement>("[data-testid=radio-media-zoom-close]").click();
+    await nextTick();
+    expect(document.querySelector("[data-testid=radio-media-zoom]")).toBeNull();
+    expect(player.auto).toBe(true);
   });
 });

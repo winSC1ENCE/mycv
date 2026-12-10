@@ -49,9 +49,24 @@ describe("locked tile choice", () => {
     expect(pickTiles([cover], false, [cert()]).second).toMatchObject({ id: -4, url: null });
     expect(pickTiles([cover], false, [cert({ has_file: false })]).second).toBeNull();
     expect(pickTiles([cover], false, [cert({ url: "/media/x.pdf?sig=1" })]).second).toBeNull();
-    // images or covers without URL never make a locked tile
-    expect(pickTiles([media({ id: 3, kind: "image" })], false).second).toBeNull();
+    // scanned reports (attachment images) are locked too; gallery images and covers never
+    expect(pickTiles([media({ id: 3, kind: "image" })], false).second).toMatchObject({ id: 3 });
+    expect(pickTiles([media({ id: 3, role: "gallery", kind: "image" })], false).second).toBeNull();
     expect(pickTiles([media({ id: 3, role: "cover" })], false).second).toBeNull();
+  });
+});
+
+describe("tile 2 with key", () => {
+  it("prefers attachments (PDF, then scanned image) over certificates and gallery", () => {
+    const url = (n: number): string => `/media/${n}.png?sig=1`;
+    const cover = media({ id: 1, role: "cover", kind: "image", url: url(1) });
+    const scan = media({ id: 2, kind: "image", url: url(2) });
+    const gallery = media({ id: 3, role: "gallery", kind: "image", url: url(3) });
+    const pdf = media({ id: 4, url: url(4) });
+    const withCert = [cert({ url: "/media/c.pdf?sig=1" })];
+    expect(pickTiles([cover, gallery, scan], true, withCert).second).toBe(scan);
+    expect(pickTiles([cover, gallery, scan, pdf], true, withCert).second).toBe(pdf);
+    expect(pickTiles([cover, gallery], true, withCert).second).toMatchObject({ id: -4 });
   });
 });
 

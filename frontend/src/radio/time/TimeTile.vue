@@ -31,7 +31,40 @@ const props = defineProps<{
   /** Placeholder with document icon and PDF badge (work and education lanes). */
   pdf: boolean;
   n: 1 | 2;
+  /** Gallery browsing in this tile (#140): position and size; null without browsing. */
+  browse?: { index: number; count: number } | null;
 }>();
+const emit = defineEmits<{ zoom: [item: ChapterMedia]; step: [delta: number] }>();
+
+// Horizontal swipe on a browsable tile: at least 40 px and more horizontal than
+// vertical. The events stop here, so the player neither steps nor holds.
+let swipeX = 0;
+let swipeY = 0;
+let swiped = false;
+function onPointerdown(e: PointerEvent): void {
+  if (!props.browse) return;
+  e.stopPropagation();
+  swipeX = e.clientX;
+  swipeY = e.clientY;
+  swiped = false;
+}
+function onPointerup(e: PointerEvent): void {
+  if (!props.browse) return;
+  e.stopPropagation();
+  const dx = e.clientX - swipeX;
+  const dy = e.clientY - swipeY;
+  if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+    swiped = true;
+    emit("step", dx < 0 ? 1 : -1);
+  }
+}
+function onZoom(): void {
+  if (swiped) {
+    swiped = false;
+    return;
+  }
+  if (props.item !== null) emit("zoom", props.item);
+}
 
 const { t } = useI18n();
 const chapters = useRadioChaptersStore();
@@ -97,19 +130,53 @@ function onError(): void {
     class="md has-img"
     :class="[doc ? 'doc' : 'photo', { tuning }]"
     :data-testid="`${MEDIA_PREFIX}tile-${n}`"
+    @pointerdown="onPointerdown"
+    @pointerup="onPointerup"
   >
-    <img
-      :key="item.url ?? ''"
-      :data-testid="`${MEDIA_PREFIX}img-${n}`"
-      :class="{ 'fit-contain': item.fit === 'contain' }"
-      :src="item.url ?? ''"
-      :srcset="srcset || undefined"
-      :sizes="srcset ? TILE_SIZES : undefined"
-      :style="{ objectPosition: position }"
-      :alt="item.alt_text"
-      decoding="async"
-      @error="onError"
-    />
+    <!-- Click opens the large view (#140); a button, so the player ignores the tap. -->
+    <button
+      type="button"
+      class="zhit"
+      :aria-label="`${item.alt_text || label}: ${t('radiomedia.zoom.open')}`"
+      :data-testid="`${MEDIA_PREFIX}zoom-open-${n}`"
+      @click="onZoom"
+    >
+      <img
+        :key="item.url ?? ''"
+        :data-testid="`${MEDIA_PREFIX}img-${n}`"
+        :class="{ 'fit-contain': item.fit === 'contain' }"
+        :src="item.url ?? ''"
+        :srcset="srcset || undefined"
+        :sizes="srcset ? TILE_SIZES : undefined"
+        :style="{ objectPosition: position }"
+        :alt="item.alt_text"
+        decoding="async"
+        @error="onError"
+      />
+    </button>
+    <template v-if="browse && browse.count > 1">
+      <button
+        type="button"
+        class="gnav prev"
+        :aria-label="t('radiomedia.tile.prev')"
+        :data-testid="`${MEDIA_PREFIX}gallery-prev`"
+        @click="emit('step', -1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+      </button>
+      <button
+        type="button"
+        class="gnav next"
+        :aria-label="t('radiomedia.tile.next')"
+        :data-testid="`${MEDIA_PREFIX}gallery-next`"
+        @click="emit('step', 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+      </button>
+      <em class="gcount" :data-testid="`${MEDIA_PREFIX}gallery-count`"
+        >{{ browse.index + 1 }}/{{ browse.count }}</em
+      >
+    </template>
   </div>
   <!-- Locked document (no access key): stylized page behind radio noise, never real content. -->
   <button

@@ -103,8 +103,8 @@ Stufe pro Datei (`media_level`, strengste Stufe aller Verweise gewinnt):
 
 | Stufe | Gilt fuer |
 |---|---|
-| `public` | `Person.photo`, `Person.photo_funny` (Annahme: wie das Hauptfoto), `ChapterMedia` Rolle `cover` eines Kapitels mit `public` |
-| `key` | `attachment`, `gallery`, `cover` eines `key`-Kapitels, `Certificate.media`, Medien von `Experience`, `Education`, `Project`, Dateien ohne Verweis |
+| `public` | `Person.photo`, `Person.photo_funny` (Annahme: wie das Hauptfoto), `ChapterMedia` Rollen `cover` und `gallery` eines Kapitels mit `public` (Galerie seit #140) |
+| `key` | `attachment`, `cover`/`gallery` eines `key`-Kapitels, `Certificate.media`, Medien, die nur an `Experience`, `Education`, `Project` haengen (sobald ein Kapitel verlinkt ist, zaehlen die Alt-Eintraege nicht mehr, #140), Dateien ohne Verweis |
 | `private` | Medien eines Kapitels mit `private` |
 
 Antworten:

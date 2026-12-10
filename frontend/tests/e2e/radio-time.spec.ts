@@ -107,21 +107,21 @@ for (const [prefix, width, height] of [
       expect(phead?.[0]).toBe(x);
       expect(phead?.[1]).toBe(0);
       expect(phead?.[3]).toBeCloseTo(mob ? 82.78 : 91.66, 1);
-      expect(tlbox).toEqual([x, phead?.[3], w, mob ? 122 : 140]);
-      expect(g[".pl .tl"]?.[3]).toBe(mob ? 118 : 136);
+      // Five lanes (#138): one row more than the POC box (122 / 140 px).
+      expect(tlbox).toEqual([x, phead?.[3], w, mob ? 146 : 168.5]);
+      expect(g[".pl .tl"]?.[3]).toBe(mob ? 142 : 164.5);
       expect(g[".pl .dg"]?.[2]).toBeCloseTo(mob ? 26.52 : 31.55, 1);
       expect(g[".pl .dg"]?.[3]).toBeCloseTo(mob ? 48.78 : 57.66, 1);
       const stage = g[".stage"];
       const media = g[".pl .media"];
       if (mob) {
-        expect(stage?.map((v) => Math.round(v))).toEqual([18, 209, 354, 241]);
-        expect(media?.map((v) => Math.round(v))).toEqual([18, 322, 354, 128]);
+        expect(stage?.map((v) => Math.round(v))).toEqual([18, 233, 354, 241]);
+        expect(media?.map((v) => Math.round(v))).toEqual([18, 346, 354, 128]);
       } else {
-        // POC: y 277 with a one-line caption; the caption is now always three lines (player
-        // zone), so the body is shorter and the stage, centred in it, sits higher.
+        // POC: stage centred in the body (y 277). Deliberate deviation (#136): the stage is
+        // anchored at the top of the body, so the distance to the lanes never changes.
         const pbody = g['[data-testid="radio-player-body"]'];
-        const centred = (pbody?.[1] ?? 0) + 4 + ((pbody?.[3] ?? 0) - 8 - (stage?.[3] ?? 0)) / 2;
-        expect(stage?.[1]).toBeCloseTo(centred, 1);
+        expect(stage?.[1]).toBeCloseTo((pbody?.[1] ?? 0) + 4, 1);
         expect([stage?.[0], stage?.[2], Math.round(stage?.[3] ?? 0)]).toEqual([120, 1040, 305]);
         expect([Math.round(media?.[0] ?? 0), Math.round(media?.[2] ?? 0)]).toEqual([693, 467]);
         expect(media?.[1]).toBe(stage?.[1]);
@@ -184,7 +184,7 @@ for (const [prefix, width, height] of [
       await openTime(page);
       const hobby = page.getByTestId(laneId("hobby"));
       const work = page.getByTestId(laneId("work"));
-      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(4);
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(5);
       await hobby.click();
       await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(1);
       await expect(hobby).toHaveAttribute("aria-pressed", "true");
@@ -193,7 +193,7 @@ for (const [prefix, width, height] of [
       await expect(page.locator(".stage .chip")).toHaveText("Hobby");
       await expect(page.locator(".pl .cap")).toContainText("Folge 1/");
       await hobby.click();
-      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(4);
+      await expect(page.locator(".pl .ln[aria-pressed=true]")).toHaveCount(5);
       await work.click();
       await expect(work).toHaveAttribute("aria-pressed", "true");
       await page.waitForTimeout(520);
@@ -406,7 +406,7 @@ test.describe("time travel variants", () => {
     await page.waitForTimeout(450);
     const tlbox = await measure(page, [".pl .tlbox"]);
     const vw = page.viewportSize()?.width ?? 1280;
-    expect(tlbox[".pl .tlbox"]?.[3]).toBe(vw < 820 ? 122 : 140);
+    expect(tlbox[".pl .tlbox"]?.[3]).toBe(vw < 820 ? 146 : 168.5);
     await expect(page.getByTestId(laneId("milestone"))).toHaveText("Meilensteine");
     const mark = page.locator('.pl .bars [data-id="901"]');
     await expect(mark).toHaveClass(/\bd\b/);

@@ -79,7 +79,9 @@ def test_upload_creates_asset_and_link(chapter: models.Chapter, staff: APIClient
     assert body["order"] == 0
     assert body["media"]["kind"] == "image"
     assert body["media"]["alt_text"] == "Foto"
-    assert "sig=" in body["media"]["url"]
+    # gallery of a public chapter is public (#140): plain URL without signature
+    assert body["media"]["url"].startswith("/media/uploads/")
+    assert "sig=" not in body["media"]["url"]
     asset = models.MediaAsset.objects.get(pk=body["media"]["id"])
     assert asset.file.name.startswith("uploads/")
     assert staff.get(url(chapter)).json()[0]["id"] == body["id"]

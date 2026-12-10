@@ -257,7 +257,7 @@ def test_api_exposes_preview_and_variants_only_with_key() -> None:
     )
     pdf = _asset(_pdf(), "doc.pdf")
     img = _asset(_image((2000, 1000)), "photo.jpg", focal_x=0.2, focal_y=0.8)
-    for role, asset in (("attachment", pdf), ("gallery", img)):
+    for role, asset in (("attachment", pdf), ("attachment", img)):
         models.ChapterMedia.objects.create(chapter=chapter, media=asset, role=role)
     token = AccessKeyFactory(person=person, expires_at=timezone.now() + dt.timedelta(days=1)).token
     anon = {m["kind"]: m for m in _chapters(Client())[0]["media"]}

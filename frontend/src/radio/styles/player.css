@@ -218,6 +218,53 @@
 .pl .pcap.blank {
   visibility: hidden;
 }
+/* Time travel: skills of the episode instead of the caption (#136); same fixed
+   zone height, no box, at most the lines that fit (overflow hidden). */
+.pl .pcap.tags {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px 0;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.pl .ptags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Whole rows only: at most two rows of 26 px chips, the rest stays hidden. */
+  max-height: calc(2 * 26px + 6px);
+  overflow: hidden;
+}
+/* Free-standing skill chips: soft lane tint, no frame, small lane dot. */
+.pl .ptags li {
+  --tc: var(--tagc, var(--accent));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  color: color-mix(in srgb, var(--tc) 55%, var(--ink));
+  font:
+    650 0.78rem/1.25 system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.pl .ptags li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tc);
+  flex: none;
+}
 .pl .pcap span {
   display: -webkit-box;
   -webkit-box-orient: vertical;

@@ -30,7 +30,16 @@
       "certificate": "Certificate",
       "document": "Document",
       "pdf": "PDF",
-      "locked": "Visible with key"
+      "locked": "Visible with key",
+      "prev": "Previous photo",
+      "next": "Next photo"
+    },
+    "zoom": {
+      "label": "Large image",
+      "close": "Close",
+      "prev": "Previous image",
+      "next": "Next image",
+      "open": "Show large"
     }
   }
 }

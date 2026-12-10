@@ -90,6 +90,15 @@
                 </option>
               </select>
             </label>
+            <label class="chapter-media__check">
+              <input
+                type="checkbox"
+                :checked="m.requires_key"
+                data-test="media-key"
+                @change="setRequiresKey(m, ($event.target as HTMLInputElement).checked)"
+              />
+              {{ $t("adminChapters.media.requiresKey") }}
+            </label>
             <label>
               {{ $t("adminChapters.media.altText") }}
               <input
@@ -213,6 +222,15 @@ async function setRole(m: ChapterMediaLink, role: string): Promise<void> {
   await guarded(async () => {
     await chapterMediaApi.update(id, m.id, { role: role as ChapterMediaRole });
     await load();
+  });
+}
+
+async function setRequiresKey(m: ChapterMediaLink, requiresKey: boolean): Promise<void> {
+  const id = props.chapterId;
+  if (!id) return;
+  await guarded(async () => {
+    const updated = await chapterMediaApi.update(id, m.id, { requires_key: requiresKey });
+    m.requires_key = updated.requires_key;
   });
 }
 
@@ -357,6 +375,11 @@ async function remove(m: ChapterMediaLink): Promise<void> {
 }
 .chapter-media__fields > * {
   flex: 1 1 10rem;
+}
+.chapter-media__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .chapter-media__actions {
   display: flex;

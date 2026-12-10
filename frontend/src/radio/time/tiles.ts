@@ -1,4 +1,4 @@
-import { isSafeMediaUrl } from "../media";
+import { isSafeBlur, isSafeMediaUrl } from "../media";
 import type { ChapterCertificate, ChapterMedia } from "../types";
 
 /** The two fixed media tiles of an episode; `null` means the tile stays empty. */
@@ -29,6 +29,8 @@ export function certificateTile(cert: ChapterCertificate, lang: "de" | "en"): Ch
     focal_x: 0.5,
     focal_y: 0.5,
     alt_text: name,
+    requires_key: false,
+    blur: null,
   };
 }
 
@@ -39,6 +41,7 @@ export function certificateTile(cert: ChapterCertificate, lang: "de" | "en"): Ch
  * @param item Tile content.
  */
 export function isLocked(item: ChapterMedia | null): boolean {
+  // Also true for a blurred key-only photo (#147): its `url` is null.
   return item !== null && !isSafeMediaUrl(item.url);
 }
 
@@ -63,10 +66,13 @@ export function pickTiles(
   const usable = media.filter((m) => isSafeMediaUrl(m.url));
   const first = usable.find((m) => m.role === "cover") ?? null;
   if (!accessGranted) {
-    // Without key: a locked document first, else the public gallery (#140).
+    // Without key: a locked document first, else the public gallery (#140), else a
+    // blurred key-only gallery photo (#147). A key-only cover is shown blurred too.
     const second =
-      lockedSecond(media, certificates, lang) ?? usable.find((m) => m.role === "gallery") ?? null;
-    return { first, second };
+      lockedSecond(media, certificates, lang) ??
+      usable.find((m) => m.role === "gallery") ??
+      blurredOf(media, "gallery");
+    return { first: first ?? blurredOf(media, "cover"), second };
   }
   const rest = usable.filter((m) => m !== first);
   const cert = certificates.find((c) => isSafeMediaUrl(c.url));
@@ -95,6 +101,18 @@ function lockedSecond(
   if (doc !== undefined) return { ...doc, preview_url: null, variants: [] };
   const cert = certificates.find((c) => c.has_file === true && c.url === null);
   return cert === undefined ? null : certificateTile(cert, lang);
+}
+
+/** First key-only image of `role` without URL but with a safe blurred placeholder (#147). */
+function blurredOf(
+  media: readonly ChapterMedia[],
+  role: ChapterMedia["role"],
+): ChapterMedia | null {
+  return (
+    media.find(
+      (m) => m.role === role && m.kind === "image" && m.url === null && isSafeBlur(m.blur),
+    ) ?? null
+  );
 }
 
 /** Gallery images of a chapter that can be shown (safe URL), in API order (#140). */

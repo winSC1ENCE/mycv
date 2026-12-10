@@ -510,6 +510,37 @@ describe("time travel: stage and media tiles", () => {
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("/m/");
   });
 
+  it("without key a key-only photo is a blurred locked tile that asks for the key (#147)", async () => {
+    const blur = "data:image/webp;base64,UklGRg==";
+    const { player } = await setup(false, "de", (c) => {
+      const first = c[0];
+      if (first === undefined) return;
+      first.media = [
+        { id: 1, role: "cover", kind: "image", url: null, alt_text: "C", requires_key: true, blur },
+        {
+          id: 2,
+          role: "gallery",
+          kind: "image",
+          url: null,
+          alt_text: "G",
+          requires_key: true,
+          blur,
+        },
+      ] as never;
+    });
+    player.begin("time", 0, false);
+    await nextTick();
+    for (const n of [1, 2]) {
+      const tile = q(`[data-testid=radio-media-locked-${n}]`);
+      expect(tile.classList.contains("blurred")).toBe(true);
+      expect(tile.classList.contains(n === 1 ? "photo" : "doc")).toBe(true);
+      expect(q(`[data-testid=radio-media-blur-${n}]`).getAttribute("src")).toBe(blur);
+      expect(tile.querySelector(".pg")).toBeNull();
+      expect(tile.querySelector("em")).toBeNull();
+    }
+    expect(q("[data-testid=radio-media-img-1]")).toBeNull();
+  });
+
   it("a broken image keeps its frame, shows the notice and reloads the chapters once", async () => {
     const { player } = await setup(true, "de", (c) => {
       const first = c[0];

@@ -85,6 +85,8 @@ def test_media_matrix(person: models.Person, token: str) -> None:
     assert set(granted["k"][0]) == {
         "id",
         "role",
+        "requires_key",
+        "blur",
         "kind",
         "url",
         "preview_url",

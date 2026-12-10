@@ -404,6 +404,15 @@
   height: 100%;
   opacity: 0.55;
 }
+/* Key-only photo (#147): the tiny placeholder scaled up and blurred once more. */
+.pl .md.locked .bl {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: cover;
+  filter: blur(12px) saturate(0.9);
+}
 .pl .md.locked .nz,
 .pl .md.tuning::after {
   position: absolute;

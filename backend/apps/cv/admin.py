@@ -97,5 +97,5 @@ class ChapterAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.ChapterMedia)
 class ChapterMediaAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("chapter", "media", "role", "order")
-    list_filter = ("role",)
+    list_display = ("chapter", "media", "role", "requires_key", "order")
+    list_filter = ("role", "requires_key")

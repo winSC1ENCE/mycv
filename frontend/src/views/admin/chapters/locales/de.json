@@ -85,6 +85,7 @@
         "attachment": "Anhang",
         "gallery": "Galerie"
       },
+      "requiresKey": "Nur mit Schlüssel (ohne Schlüssel unscharf)",
       "fit": "Bilddarstellung",
       "fits": {
         "auto": "Automatisch",

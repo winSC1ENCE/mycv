@@ -96,6 +96,7 @@ Bewusst korrigierte Zonen (kein POC-Sollwert): `pcap` hat eine feste Hoehe von 3
 - Zeitreise (#138): fuenf Bahnen (Beruf, Ausbildung, Hobby, Projekte, Meilensteine); Projekte haben eine eigene Bahn (statt per Subtyp auf Beruf/Hobby) und sind Punkte am Startdatum. Die Bahnbox ist eine Zeile hoeher (146 / 168.5 px statt 122 / 140 px); bei Hoehe < 720 px Zeilen 19.2 px, Box wie bisher.
 
 - Medien (#140): Kachel 2 blaettert durch die Galerie (Pfeile, Wischen, Zaehler); Klick auf ein Bild oeffnet eine Grossansicht (natives `<dialog>`, vor/zurueck, Pfeiltasten, Wischen, Escape), AUTO pausiert solange. Galerie oeffentlicher Kapitel ist ohne Schluessel sichtbar.
+- Fotos auf Schluessel (#147): ein einzelnes Foto kann den Schluessel verlangen (`requires_key`). Ohne Schluessel zeigen Kachel 1 (Titelbild) und Kachel 2 (nach gesperrtem Dokument und oeffentlicher Galerie) eine unscharfe Mini-Vorschau mit Schloss; nicht blaetterbar, nicht zoombar, Klick fragt nach dem Schluessel.
 
 ## Baselines und Testharness
 

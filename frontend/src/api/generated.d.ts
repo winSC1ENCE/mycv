@@ -92,7 +92,7 @@ export interface paths {
         delete: operations["admin_chapters_media_destroy"];
         options?: never;
         head?: never;
-        /** @description Update ``role``, ``order`` and/or the ``alt_text`` of the asset. */
+        /** @description Update ``role``, ``requires_key``, ``order`` and/or the ``alt_text`` of the asset. */
         patch: operations["admin_chapters_media_partial_update"];
         trace?: never;
     };
@@ -1114,6 +1114,9 @@ export interface components {
         ChapterMedia: {
             readonly id: number;
             role?: components["schemas"]["RoleEnum"];
+            requires_key?: boolean;
+            /** @description Blurred placeholder (data URI) of a key-only photo when ``url`` is null, else null. */
+            readonly blur: string | null;
             readonly kind: string;
             readonly url: string | null;
             /** @description First-page preview of a PDF; same access rules as ``url``. */
@@ -1159,12 +1162,15 @@ export interface components {
             alt_text?: string;
             /** @default attachment */
             role: components["schemas"]["RoleEnum"];
+            /** @default false */
+            requires_key: boolean;
             order?: number;
         };
         /** @description Read serializer of one chapter/media link. */
         ChapterMediaLink: {
             readonly id: number;
             role?: components["schemas"]["RoleEnum"];
+            requires_key?: boolean;
             /** Format: int64 */
             order?: number;
             readonly media: components["schemas"]["ChapterMediaAsset"];
@@ -1172,6 +1178,7 @@ export interface components {
         /** @description Media of a chapter; ``url`` is null when the role needs a key and none was given. */
         ChapterMediaRequest: {
             role?: components["schemas"]["RoleEnum"];
+            requires_key?: boolean;
         };
         /** @description One scaled WebP variant of an image (for ``srcset``). */
         ChapterMediaVariant: {
@@ -1678,7 +1685,7 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /** @description Input of ``PATCH``: ``role``, ``order`` and the asset ``alt_text``, ``fit``, focal point. */
+        /** @description Input of ``PATCH``: ``role``, ``requires_key``, ``order``; asset ``alt_text``, fit, focus. */
         PatchedChapterMediaUpdateRequest: {
             fit?: components["schemas"]["FitEnum"];
             /** Format: double */
@@ -1686,6 +1693,7 @@ export interface components {
             /** Format: double */
             focal_y?: number;
             role?: components["schemas"]["RoleEnum"];
+            requires_key?: boolean;
             order?: number;
             alt_text?: string;
         };

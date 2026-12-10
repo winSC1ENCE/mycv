@@ -111,12 +111,12 @@ describe("filter automaton", () => {
     expect(s.size).toBe(5);
   });
 
-  it("adds and removes lanes in between", () => {
+  it("switches to another lane with one tap: single selection", () => {
     let s = toggleLane(allLanes(), "work");
     s = toggleLane(s, "education");
-    expect([...s].sort()).toEqual(["education", "work"]);
-    s = toggleLane(s, "work");
     expect([...s]).toEqual(["education"]);
+    s = toggleLane(new Set<TimeLane>(["work", "education"]), "work");
+    expect([...s]).toEqual(["work"]);
     expect(seq(["work"]).size).toBe(1);
   });
 

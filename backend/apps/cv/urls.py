@@ -3,7 +3,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import admin_chapter_media, admin_chapters, views
+from . import admin_chapter_media, admin_chapters, media_credits, views
 
 router = DefaultRouter()
 router.register("cv", views.PersonViewSet, basename="cv")
@@ -33,5 +33,6 @@ urlpatterns = [
         name="admin-chapter-media-detail",
     ),
     path("admin/cv/", views.AdminCvView.as_view(), name="admin-cv"),
+    path("media-credits/", media_credits.MediaCreditsView.as_view(), name="media-credits"),
     *router.urls,
 ]

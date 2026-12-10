@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createI18n } from "vue-i18n";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -12,6 +12,8 @@ import { useLocaleStore } from "@/stores/locale";
 import { useRadioThemeStore } from "@/radio/stores/theme";
 
 vi.mock("@unhead/vue", () => ({ useHead: vi.fn() }));
+const credits = vi.hoisted(() => vi.fn());
+vi.mock("@/api/client", () => ({ fetchMediaCredits: credits }));
 
 import RadioPrivacyView from "@/radio/views/RadioPrivacyView.vue";
 
@@ -32,12 +34,17 @@ async function render(locale: "de" | "en") {
 }
 
 describe("RadioPrivacyView", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    credits.mockReset().mockResolvedValue([]);
+  });
 
   it("renders all sections in German", async () => {
     const w = await render("de");
     expect(w.find("h1").text()).toBe("Datenschutz");
-    expect(w.findAll("h2")).toHaveLength(6);
+    expect(w.findAll("h2")).toHaveLength(8);
+    expect(w.text()).toContain("Bildnachweise");
+    expect(w.text()).toContain("Externe Links");
     expect(w.text()).toContain("keine Cookies");
     expect(w.text()).toContain("Hetzner");
   });
@@ -46,6 +53,55 @@ describe("RadioPrivacyView", () => {
     const w = await render("en");
     expect(w.find("h1").text()).toBe("Privacy");
     expect(w.text()).toContain("no cookies");
+  });
+
+  it("lists the image credits with the localized chapter title (#153)", async () => {
+    credits.mockResolvedValue([
+      {
+        title: "Born",
+        title_de: "Geboren",
+        credit: {
+          author: "Roland zh",
+          source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
+          license: "cc-by-sa-3.0",
+          license_label: "CC BY-SA 3.0",
+          license_url: "https://creativecommons.org/licenses/by-sa/3.0/",
+          modified: false,
+        },
+      },
+      {
+        title: "Lake",
+        title_de: "",
+        credit: {
+          author: "A",
+          source_url: "https://a.example/",
+          license: "pd",
+          license_label: "Public domain",
+          license_url: "",
+          modified: false,
+        },
+      },
+    ]);
+    const w = await render("de");
+    expect(w.text()).toContain("Bildnachweise werden geladen.");
+    await flushPromises();
+    const items = w.findAll("[data-testid=radio-privacy-credits] li");
+    expect(items).toHaveLength(2);
+    expect(items[0]?.text()).toContain("Geboren");
+    expect(items[0]?.text()).toContain("Roland zh");
+    expect(items[1]?.text()).toContain("Lake");
+  });
+
+  it("shows an empty and a failed credits list", async () => {
+    const empty = await render("en");
+    await flushPromises();
+    expect(empty.get("[data-testid=radio-privacy-credits-empty]").text()).toContain(
+      "No third-party images",
+    );
+    credits.mockRejectedValue(new Error("offline"));
+    const failed = await render("en");
+    await flushPromises();
+    expect(failed.find("[data-testid=radio-privacy-credits-failed]").exists()).toBe(true);
   });
 
   it("links back to the radio home", async () => {

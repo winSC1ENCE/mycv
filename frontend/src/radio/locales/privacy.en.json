@@ -25,6 +25,17 @@
         "title": "Hosting",
         "body": "The site runs on an own server at Hetzner Online GmbH in Germany."
       },
+      "links": {
+        "title": "External links",
+        "body": "Links to other sites (for example GitHub, LinkedIn or image sources) open in a new tab. Their operators are responsible for their content and data processing. Viewing this site loads no content from third-party servers."
+      },
+      "credits": {
+        "title": "Image credits",
+        "body": "Photos and graphics are my own unless stated otherwise. Third-party images under free licences are credited at the image and in the list below with author, source and licence.",
+        "empty": "No third-party images at the moment.",
+        "loading": "Loading image credits.",
+        "failed": "Image credits could not be loaded."
+      },
       "contact": {
         "title": "Contact",
         "body": "Questions about privacy, access or deletion: see the contact on the start page."

@@ -228,7 +228,7 @@ describe("player overlay: keys and taps", () => {
     expect(player.open).toBe(true);
   });
 
-  it("a tap right of 35 percent goes forward, left goes back, buttons are ignored", async () => {
+  it("a tap in the right third goes forward, left third back, middle toggles play", async () => {
     const { player, clock } = await setup();
     player.begin("cv", 1, false);
     await nextTick();
@@ -247,6 +247,10 @@ describe("player overlay: keys and taps", () => {
     expect(player.seqIndex).toBe(2);
     clock.advance(500);
     body().dispatchEvent(new MouseEvent("click", { clientX: 10, bubbles: true }));
+    expect(player.seqIndex).toBe(1);
+    const auto = player.auto;
+    body().dispatchEvent(new MouseEvent("click", { clientX: 50, bubbles: true }));
+    expect(player.auto).toBe(!auto);
     expect(player.seqIndex).toBe(1);
   });
 

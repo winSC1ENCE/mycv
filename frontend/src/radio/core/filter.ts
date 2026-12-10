@@ -6,23 +6,16 @@ export function allLanes(): Set<TimeLane> {
 }
 
 /**
- * Filter automaton of the lane chips (POC `setFilter`):
- * all -> only `k`; `k` selected with others -> `k` off; last selected `k` -> all;
- * `k` not selected -> `k` added. Does not mutate the input.
+ * Filter of the lane chips: single selection (deviation from the POC multi-select).
+ * One tap shows only `lane` and greys out every other lane; a tap on the only
+ * selected lane shows all lanes again. Does not mutate the input.
  *
  * @param active Currently selected lanes.
- * @param lane Toggled lane.
+ * @param lane Tapped lane.
  */
 export function toggleLane(active: ReadonlySet<TimeLane>, lane: TimeLane): Set<TimeLane> {
-  if (active.size === TIME_LANES.length) return new Set([lane]);
-  const next = new Set(active);
-  if (next.has(lane)) {
-    if (next.size > 1) next.delete(lane);
-    else return allLanes();
-  } else {
-    next.add(lane);
-  }
-  return next;
+  if (active.size === 1 && active.has(lane)) return allLanes();
+  return new Set([lane]);
 }
 
 /** Episodes of the selected lanes, order kept. */

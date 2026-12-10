@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { expectA11yClean } from "./helpers/a11y";
 import { measure, pageScrollState } from "./helpers/geometry";
+import { clickTool, openTools } from "./helpers/home-tools";
 import { pocCvBody } from "./helpers/poc-data";
 import { preparePage, type Scenario } from "./helpers/radio-steps";
 import { TID, presetId } from "../../src/radio/testids";
@@ -156,15 +157,16 @@ for (const [width, height] of VIEWPORTS) {
         // Needle and station text are the only things that may change; boxes stay.
         const before = await frame(page, FIXED);
         const steps: [string, () => Promise<void>][] = [
-          ["language", () => page.getByTestId(TID.lang).click()],
-          ["language back", () => page.getByTestId(TID.lang).click()],
-          ["theme", () => page.getByTestId(TID.theme).click()],
-          ["theme back", () => page.getByTestId(TID.theme).click()],
-          ["sound", () => page.getByTestId(TID.sound).click()],
-          ["sound back", () => page.getByTestId(TID.sound).click()],
+          ["language", () => clickTool(page, TID.lang)],
+          ["language back", () => clickTool(page, TID.lang)],
+          ["theme", () => clickTool(page, TID.theme)],
+          ["theme back", () => clickTool(page, TID.theme)],
+          ["sound", () => clickTool(page, TID.sound)],
+          ["sound back", () => clickTool(page, TID.sound)],
           [
             "key dialog",
             async () => {
+              await openTools(page);
               await page.getByTestId(TID.keyOpen).focus();
               await page.getByTestId(TID.keyOpen).press("Enter");
               await expect(page.getByTestId(TID.keyDialog)).toBeVisible();
@@ -245,6 +247,7 @@ test.describe("home stability with notice, skeleton and unlock", () => {
     await waitReady(page);
     const before = await frame(page, FIXED);
     const publicEpisodes = await page.getByTestId(TID.heroTimeline).innerText();
+    await openTools(page);
     await page.getByTestId(TID.keyOpen).scrollIntoViewIfNeeded();
     await page.getByTestId(TID.keyOpen).click();
     await page.locator("#radio-key-input").fill("e2e-poc-key");

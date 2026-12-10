@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from . import media_derive
 from .chapters import end_for_precision, start_for_precision, unique_slug
+from .licenses import LICENSE_CHOICES, OWN, credit_errors
 
 
 def _generate_access_token() -> str:
@@ -99,6 +100,15 @@ class MediaAsset(Orderable):
         max_length=8, choices=Fit.choices[1:], default=Fit.COVER, editable=False
     )
     derived_for = models.CharField(max_length=255, blank=True, editable=False)
+    # Credit of a third-party image (#153); "own" needs none (see media_credits).
+    license = models.CharField(max_length=16, choices=LICENSE_CHOICES, default=OWN)
+    credit_author = models.CharField(max_length=200, blank=True)
+    credit_source_url = models.URLField(max_length=500, blank=True)
+    license_name = models.CharField(max_length=100, blank=True)
+    license_url = models.URLField(max_length=500, blank=True)
+    credit_modified = models.BooleanField(
+        default=False, help_text="The image was edited (needed for share-alike licences)."
+    )
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.file.name}"
@@ -120,6 +130,18 @@ class MediaAsset(Orderable):
         """Delete the row and its derived files."""
         media_derive.remove_derived(self)
         return super().delete(*args, **kwargs)
+
+    def clean(self) -> None:
+        """Require author and source for third-party images (Django admin forms call this)."""
+        errors = credit_errors(
+            self.license,
+            self.credit_author,
+            self.credit_source_url,
+            self.license_name,
+            self.license_url,
+        )
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def effective_fit(self) -> str:

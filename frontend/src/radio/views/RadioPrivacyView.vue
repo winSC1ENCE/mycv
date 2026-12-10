@@ -4,6 +4,7 @@ import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
 import { usePageMeta } from "@/composables/usePageMeta";
 import { useLocaleStore } from "@/stores/locale";
+import PrivacyCredits from "../privacy/PrivacyCredits.vue";
 import PrivacyHeader from "../privacy/PrivacyHeader.vue";
 import { registerPrivacyMessages } from "../privacy/i18n";
 import { useRadioThemeStore } from "../stores/theme";
@@ -18,7 +19,16 @@ registerPrivacyMessages(i18n);
 const { locale } = storeToRefs(useLocaleStore());
 const { theme } = storeToRefs(useRadioThemeStore());
 
-const SECTIONS = ["overview", "key", "logs", "hosting", "contact", "legal"] as const;
+const SECTIONS = [
+  "overview",
+  "key",
+  "logs",
+  "hosting",
+  "links",
+  "credits",
+  "contact",
+  "legal",
+] as const;
 
 usePageMeta({
   title: () => `${t("radioprivacy.title")} - ${t("radioprivacy.brand")}`,
@@ -41,6 +51,7 @@ useHead({
           <section v-for="id in SECTIONS" :key="id" class="pv-sec" :aria-labelledby="`pv-${id}`">
             <h2 :id="`pv-${id}`">{{ t(`radioprivacy.sections.${id}.title`) }}</h2>
             <p>{{ t(`radioprivacy.sections.${id}.body`) }}</p>
+            <PrivacyCredits v-if="id === 'credits'" :locale="locale" />
           </section>
         </main>
       </div>

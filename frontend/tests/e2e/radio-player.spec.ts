@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { measure } from "./helpers/geometry";
 import { HARNESS, ZONES, body, next, openPreset, prepare } from "./helpers/player-harness";
+import { undoPhoneDeviations } from "./helpers/home-tools";
 import { mockPocCv } from "./helpers/poc-data";
 import { TID, presetId } from "../../src/radio/testids";
 
@@ -23,14 +24,20 @@ for (const [prefix, width, height] of [
       const w = prefix === "mob" ? width : 1080;
       expect(g[".pl .segs"]).toEqual([x, 0, w, 14]);
       expect(g[".pl .phead"]).toEqual([x, 14, w, 64]);
-      expect(g[".pl .prog"]?.slice(1)).toEqual([height - 88 - 41, w, 41]);
-      expect(g[".pl .pctl"]).toEqual([x, height - 88, w, 88]);
-      // caption: always three lines (POC 77.73 px at 390 px width)
-      expect(g[".pl .pcap"]?.[3]).toBeCloseTo(77.73, 1);
       const bodyBox = g['[data-testid="radio-player-body"]'];
       expect(bodyBox?.[1]).toBe(78);
-      expect(bodyBox?.[3]).toBeCloseTo(height - 78 - 77.73 - 41 - 88, 1);
-      if (prefix === "mob") expect(bodyBox?.[3]).toBeCloseTo(559.27, 1);
+      if (prefix === "mob") {
+        // #151: compact bar below 820 px (progress 22 px, controls 64 px), no caption zone in the CV show
+        expect(g[".pl .prog"]?.slice(1)).toEqual([height - 64 - 22, w, 22]);
+        expect(g[".pl .pctl"]).toEqual([x, height - 64, w, 64]);
+        expect(bodyBox?.[3]).toBe(height - 78 - 22 - 64);
+      } else {
+        expect(g[".pl .prog"]?.slice(1)).toEqual([height - 88 - 41, w, 41]);
+        expect(g[".pl .pctl"]).toEqual([x, height - 88, w, 88]);
+        // caption: always three lines (POC 77.73 px at 390 px width)
+        expect(g[".pl .pcap"]?.[3]).toBeCloseTo(77.73, 1);
+        expect(bodyBox?.[3]).toBeCloseTo(height - 78 - 77.73 - 41 - 88, 1);
+      }
     });
   });
 }
@@ -138,6 +145,8 @@ for (const theme of ["light", "dark"] as const) {
           const centred = await page.addStyleTag({
             content: ".pl .pbody > .cx { margin: auto !important; }",
           });
+          // #151: the compact phone bar is a deliberate deviation as well.
+          if (prefix === "mob") await undoPhoneDeviations(page);
           await expect(page).toHaveScreenshot(`${prefix}-${theme}-02-player-station3-exp.png`, {
             maxDiffPixelRatio: tolerance,
           });

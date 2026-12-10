@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 import { createHead } from "@unhead/vue";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -230,6 +231,36 @@ describe("home view", () => {
     expect(tid(wrapper, TID.sound).attributes("aria-label")).toBe(
       "Sound: off. Activate to turn on",
     );
+    wrapper.unmount();
+  });
+
+  it("tools menu (phones): toggles, closes on Escape, outside tap and when the key opens", async () => {
+    const { wrapper } = mountView();
+    await flushPromises();
+    const menu = tid(wrapper, TID.toolsMenu);
+    const tools = wrapper.get(".tools");
+    expect(menu.attributes("aria-expanded")).toBe("false");
+    expect(menu.attributes("aria-controls")).toBe("radio-tools-tray");
+    expect(menu.attributes("aria-label")).toBe("Settings");
+    await menu.trigger("click");
+    expect(menu.attributes("aria-expanded")).toBe("true");
+    expect(menu.attributes("aria-label")).toBe("Close settings");
+    expect(tools.classes()).toContain("open");
+    // a tap inside the tray keeps it open
+    tid(wrapper, TID.theme).element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await nextTick();
+    expect(tools.classes()).toContain("open");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await nextTick();
+    expect(tools.classes()).not.toContain("open");
+    await menu.trigger("click");
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await nextTick();
+    expect(tools.classes()).not.toContain("open");
+    await menu.trigger("click");
+    await tid(wrapper, TID.keyOpen).trigger("click");
+    expect(tools.classes()).not.toContain("open");
+    expect(tid(wrapper, TID.keyDialog).attributes("open")).toBeDefined();
     wrapper.unmount();
   });
 

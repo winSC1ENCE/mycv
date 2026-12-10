@@ -25,6 +25,17 @@
         "title": "Hosting",
         "body": "Die Seite wird auf einem eigenen Server bei der Hetzner Online GmbH in Deutschland betrieben."
       },
+      "links": {
+        "title": "Externe Links",
+        "body": "Links zu anderen Seiten (zum Beispiel GitHub, LinkedIn oder Bildquellen) öffnen sich in einem neuen Tab. Für deren Inhalte und Datenbearbeitung sind die jeweiligen Betreiber verantwortlich. Beim Anzeigen dieser Seite werden keine Inhalte von fremden Servern geladen."
+      },
+      "credits": {
+        "title": "Bildnachweise",
+        "body": "Fotos und Grafiken stammen von mir, sofern nicht anders angegeben. Fremde Bilder unter freien Lizenzen werden beim Bild und in der folgenden Liste mit Urheber, Quelle und Lizenz genannt.",
+        "empty": "Zurzeit keine fremden Bilder.",
+        "loading": "Bildnachweise werden geladen.",
+        "failed": "Bildnachweise konnten nicht geladen werden."
+      },
       "contact": {
         "title": "Kontakt",
         "body": "Fragen zum Datenschutz, Auskunft oder Löschung: siehe Kontakt auf der Startseite."

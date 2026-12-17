@@ -58,8 +58,7 @@ describe("RadioPrivacyView", () => {
   it("lists the image credits with the localized chapter title (#153)", async () => {
     credits.mockResolvedValue([
       {
-        title: "Born",
-        title_de: "Geboren",
+        chapters: [{ title: "Born", title_de: "Geboren" }],
         credit: {
           author: "Roland zh",
           source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
@@ -70,8 +69,7 @@ describe("RadioPrivacyView", () => {
         },
       },
       {
-        title: "Lake",
-        title_de: "",
+        chapters: [{ title: "Lake", title_de: "" }],
         credit: {
           author: "A",
           source_url: "https://a.example/",

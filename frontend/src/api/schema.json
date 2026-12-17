@@ -2608,7 +2608,7 @@
         "/api/media-credits/": {
             "get": {
                 "operationId": "media_credits_list",
-                "description": "Credits of covers and gallery images of public chapters (not key-only).\n\nArgs:\n    request: Anonymous GET; an access key changes nothing.\n\nReturns:\n    Entries sorted by chapter order, then image order; each asset once.",
+                "description": "Credits of covers and gallery images of public chapters (not key-only).\n\nArgs:\n    request: Anonymous GET; an access key changes nothing.\n\nReturns:\n    Groups of identical credits (author, licence, modified), ordered by first\n    appearance (chapter order, then image order); each chapter once per group.",
                 "tags": [
                     "media-credits"
                 ],
@@ -5297,6 +5297,22 @@
                     "source_url"
                 ]
             },
+            "CreditChapter": {
+                "type": "object",
+                "description": "Chapter title of a credit group (schema only).",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "title_de": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "title",
+                    "title_de"
+                ]
+            },
             "CvPdfOptions": {
                 "type": "object",
                 "properties": {
@@ -5970,22 +5986,21 @@
             },
             "MediaCreditEntry": {
                 "type": "object",
-                "description": "One entry of the public credits list (schema only).",
+                "description": "One group of the public credits list (schema only).",
                 "properties": {
-                    "title": {
-                        "type": "string"
-                    },
-                    "title_de": {
-                        "type": "string"
-                    },
                     "credit": {
                         "$ref": "#/components/schemas/Credit"
+                    },
+                    "chapters": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CreditChapter"
+                        }
                     }
                 },
                 "required": [
-                    "credit",
-                    "title",
-                    "title_de"
+                    "chapters",
+                    "credit"
                 ]
             },
             "MediaKindEnum": {

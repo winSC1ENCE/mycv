@@ -63,6 +63,31 @@
         >
       </label>
       <label class="entity-form__wide">
+        {{ $t("admin.fields.imprint") }}
+        <textarea
+          v-model="form.imprint"
+          rows="4"
+          :maxlength="IMPRINT_MAX_CHARS"
+          data-test="imprint"
+        />
+        <small class="field-hint"
+          >{{ (form.imprint ?? "").length }} / {{ IMPRINT_MAX_CHARS }} -
+          {{ $t("admin.fields.imprintHint") }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
+        {{ $t("admin.fields.imprint_de") }}
+        <textarea
+          v-model="form.imprint_de"
+          rows="4"
+          :maxlength="IMPRINT_MAX_CHARS"
+          data-test="imprint-de"
+        />
+        <small class="field-hint"
+          >{{ (form.imprint_de ?? "").length }} / {{ IMPRINT_MAX_CHARS }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
         {{ $t("admin.fields.summary") }}
         <MarkdownField v-model="form.summary" :rows="4" />
       </label>
@@ -168,6 +193,8 @@ import FileUpload from "@/components/admin/FileUpload.vue";
 const TAGLINE_MAX_CHARS = 70;
 /** Same limit as `Person.radio_summary` in the backend (#159). */
 const RADIO_SUMMARY_MAX_CHARS = 400;
+/** Same limit as `Person.imprint` in the backend (#161). */
+const IMPRINT_MAX_CHARS = 1000;
 
 const form = ref<Partial<PersonWrite> | null>(null);
 const photoUrls = ref<{ photo: string | null; photo_funny: string | null }>({
@@ -233,6 +260,8 @@ async function load(): Promise<void> {
       tagline_de: cv.tagline_de ?? "",
       radio_summary: cv.radio_summary ?? "",
       radio_summary_de: cv.radio_summary_de ?? "",
+      imprint: cv.imprint ?? "",
+      imprint_de: cv.imprint_de ?? "",
       photo: cv.photo?.id ?? null,
       photo_funny: cv.photo_funny?.id ?? null,
       active_funny_theme: cv.active_funny_theme,

@@ -1859,6 +1859,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2027,6 +2029,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             readonly photo: components["schemas"]["MediaAsset"];
             readonly photo_funny: components["schemas"]["MediaAsset"];
             /**
@@ -2091,6 +2095,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2150,6 +2156,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;

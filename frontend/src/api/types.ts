@@ -198,6 +198,9 @@ export interface PersonWrite {
   /** Text of the first radio station (#159); empty keeps the static text. */
   radio_summary?: string;
   radio_summary_de?: string;
+  /** Imprint text of the privacy page (#161), plain text with line breaks. */
+  imprint?: string;
+  imprint_de?: string;
   photo: number | null;
   photo_funny: number | null;
   active_funny_theme?: string;
@@ -236,6 +239,9 @@ export interface Cv {
   /** Text of the first radio station (#159); empty keeps the static text. */
   radio_summary?: string;
   radio_summary_de?: string;
+  /** Imprint text of the privacy page (#161), plain text with line breaks. */
+  imprint?: string;
+  imprint_de?: string;
   photo: MediaAsset | null;
   photo_funny: MediaAsset | null;
   active_funny_theme: string;

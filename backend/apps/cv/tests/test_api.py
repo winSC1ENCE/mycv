@@ -650,3 +650,19 @@ def test_radio_summary_is_public_and_editable(
     bad = admin_client.patch(url, {"radio_summary": too_long}, format="json")
     assert bad.status_code == status.HTTP_400_BAD_REQUEST
     assert "radio_summary" in bad.json()
+
+
+def test_imprint_is_public_and_editable(api_client: APIClient, admin_client: APIClient) -> None:
+    """#161: the imprint text of the privacy page comes from the person and is limited."""
+    person = PersonFactory(imprint="Nicolas M.\nBern", imprint_de="Nicolas M.\nBern (DE)")
+    body = api_client.get("/api/cv/").json()
+    assert (body["imprint"], body["imprint_de"]) == ("Nicolas M.\nBern", "Nicolas M.\nBern (DE)")
+    url = f"/api/cv/{person.slug}/"
+    ok = admin_client.patch(url, {"imprint": "Neu"}, format="json")
+    assert ok.status_code == status.HTTP_200_OK
+    person.refresh_from_db()
+    assert person.imprint == "Neu"
+    too_long = "x" * (models.IMPRINT_MAX_CHARS + 1)
+    bad = admin_client.patch(url, {"imprint_de": too_long}, format="json")
+    assert bad.status_code == status.HTTP_400_BAD_REQUEST
+    assert "imprint_de" in bad.json()

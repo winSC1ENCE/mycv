@@ -206,6 +206,8 @@ export interface PersonWrite {
   pdf_palette?: string;
   order: number;
   is_published: boolean;
+  /** Write only: the `updated_at` the form loaded; the server answers 409 if the record is newer. */
+  expected_updated_at?: string;
 }
 
 export type PdfDesign = "a" | "b";
@@ -243,6 +245,8 @@ export interface Cv {
   pdf_variant: PdfVariant;
   /** Palette name; empty uses the server default. */
   pdf_palette: string;
+  /** Version token for `expected_updated_at` when saving the person (#162). */
+  updated_at?: string;
   experiences: Experience[];
   educations: Education[];
   certificates: Certificate[];

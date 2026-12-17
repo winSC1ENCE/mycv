@@ -68,6 +68,7 @@
           :server-errors="serverErrors"
           @submit="save"
           @cancel="close"
+          @reload="reload"
         />
       </div>
     </div>
@@ -78,7 +79,12 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { technologyApi } from "@/api/admin";
-import type { AdminChapter, ChapterKind, FieldErrors } from "@/api/adminChapters";
+import {
+  adminChapterApi,
+  type AdminChapter,
+  type ChapterKind,
+  type FieldErrors,
+} from "@/api/adminChapters";
 import { useEscClose } from "@/composables/useEscClose";
 import { registerChapterLocales } from "./registerLocales";
 import ChapterForm from "./ChapterForm.vue";
@@ -126,9 +132,30 @@ function openNew(): void {
   editing.value = newDraft(kind);
 }
 
-function openEdit(c: AdminChapter): void {
+/** Opens the form with the stored record (fetched fresh: the list may be minutes old). */
+async function openEdit(c: AdminChapter): Promise<void> {
   serverErrors.value = null;
-  editing.value = draftFromChapter(c);
+  let fresh = c;
+  try {
+    fresh = await adminChapterApi.retrieve(c.id);
+  } catch {
+    // keep the list copy; the version token still protects against overwriting
+  }
+  editing.value = draftFromChapter(fresh);
+}
+
+/** Show the stored record again (after a 409): the unsaved input is dropped on purpose. */
+async function reload(): Promise<void> {
+  const id = editing.value?.id;
+  if (!id) return;
+  try {
+    const fresh = await adminChapterApi.retrieve(id);
+    serverErrors.value = null;
+    editing.value = draftFromChapter(fresh);
+    await store.load();
+  } catch {
+    close(); // the chapter is gone
+  }
 }
 
 function close(): void {

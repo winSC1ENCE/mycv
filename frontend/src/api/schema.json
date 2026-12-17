@@ -264,7 +264,7 @@
         "/api/admin/chapters/": {
             "get": {
                 "operationId": "admin_chapters_list",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "query",
@@ -327,7 +327,7 @@
             },
             "post": {
                 "operationId": "admin_chapters_create",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "tags": [
                     "admin"
                 ],
@@ -563,7 +563,7 @@
         "/api/admin/chapters/{id}/": {
             "get": {
                 "operationId": "admin_chapters_retrieve",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -598,7 +598,7 @@
             },
             "put": {
                 "operationId": "admin_chapters_update",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -653,7 +653,7 @@
             },
             "patch": {
                 "operationId": "admin_chapters_partial_update",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -4407,6 +4407,11 @@
                         "type": "integer",
                         "readOnly": true,
                         "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -4417,7 +4422,8 @@
                     "legacy_model",
                     "media",
                     "technologies",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "AdminChapterRequest": {
@@ -7432,6 +7438,11 @@
                         "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
                         "maxLength": 40
                     },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
                     "experiences": {
                         "type": "array",
                         "items": {
@@ -7504,7 +7515,8 @@
                     "slug",
                     "social_links",
                     "timeline_entries",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "PersonWrite": {
@@ -7640,6 +7652,11 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -7648,7 +7665,8 @@
                     "id",
                     "last_name",
                     "slug",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "PersonWriteRequest": {

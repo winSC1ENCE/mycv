@@ -29,6 +29,7 @@ vi.mock("@/api/admin", () => ({
       pdf_design: "b",
       pdf_variant: "onepager",
       pdf_palette: "Salbei",
+      updated_at: "2026-12-10T10:00:00.000000+01:00",
     })),
     update: vi.fn(async () => ({})),
   },
@@ -135,5 +136,73 @@ describe("AdminPersonView PDF defaults", () => {
     vi.mocked(cvApi.pdfOptions).mockRejectedValueOnce(new Error("down"));
     const wrapper = await mountView();
     expect(wrapper.find('[data-test="pdf-palette"]').findAll("option")).toHaveLength(1);
+  });
+});
+
+describe("AdminPersonView version token (#162)", () => {
+  const mountIt = async () => {
+    const wrapper = mount(AdminPersonView, {
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: true, FileUpload: true, MarkdownField: true },
+      },
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  it("sends the loaded updated_at and uses the answer for the next save", async () => {
+    vi.mocked(personApi.update).mockResolvedValueOnce({ updated_at: "T2" } as never);
+    const wrapper = await mountIt();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenLastCalledWith(
+      "nm",
+      expect.objectContaining({ expected_updated_at: "2026-12-10T10:00:00.000000+01:00" }),
+    );
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenLastCalledWith(
+      "nm",
+      expect.objectContaining({ expected_updated_at: "T2" }),
+    );
+  });
+
+  it("keeps the old token when the answer carries none", async () => {
+    vi.mocked(personApi.update).mockResolvedValueOnce({} as never);
+    const wrapper = await mountIt();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenLastCalledWith(
+      "nm",
+      expect.objectContaining({ expected_updated_at: "2026-12-10T10:00:00.000000+01:00" }),
+    );
+  });
+
+  it("shows a reload message on 409 and reloads the stored person", async () => {
+    vi.mocked(personApi.update).mockRejectedValueOnce({
+      response: { status: 409, data: { code: "stale_update" } },
+    });
+    const wrapper = await mountIt();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get("[data-test=stale]").text()).toContain("Changed in the meantime");
+    expect(wrapper.text()).not.toContain("Save failed.");
+    const loads = vi.mocked(personApi.retrieve).mock.calls.length;
+    await wrapper.get("[data-test=reload]").trigger("click");
+    await flushPromises();
+    expect(personApi.retrieve).toHaveBeenCalledTimes(loads + 1);
+    expect(wrapper.find("[data-test=stale]").exists()).toBe(false);
+  });
+
+  it("shows a plain error for other failures", async () => {
+    vi.mocked(personApi.update).mockRejectedValueOnce({ response: { status: 500 } });
+    const wrapper = await mountIt();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Save failed.");
+    expect(wrapper.find("[data-test=stale]").exists()).toBe(false);
   });
 });

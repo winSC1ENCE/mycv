@@ -15,7 +15,7 @@
     },
     "subtype": "Subtype",
     "subtypes": {
-      "": "-",
+      "none": "-",
       "award": "Award",
       "transition": "Transition",
       "other": "Other",
@@ -65,6 +65,8 @@
     "edit": "Edit",
     "delete": "Delete",
     "confirmDelete": "Delete this chapter?",
+    "stale": "Changed in the meantime. Nothing was saved; please reload.",
+    "reload": "Reload",
     "optionalHobby": "optional for hobby",
     "errors": {
       "required": "Required.",

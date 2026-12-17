@@ -5,6 +5,7 @@ import { createI18n } from "vue-i18n";
 import en from "@/locales/en.json";
 import {
   draftFromChapter,
+  draftToPatch,
   draftToPayload,
   hasEnd,
   newDraft,
@@ -15,6 +16,7 @@ import type { AdminChapter } from "@/api/adminChapters";
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
+  retrieve: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   destroy: vi.fn(),
@@ -29,7 +31,7 @@ vi.mock("@/api/admin", () => ({
 }));
 
 import AdminChaptersView from "@/views/admin/chapters/AdminChaptersView.vue";
-import { useAdminChaptersStore } from "@/views/admin/chapters/store";
+import { STALE, useAdminChaptersStore } from "@/views/admin/chapters/store";
 
 function chapter(over: Partial<AdminChapter> = {}): AdminChapter {
   return {
@@ -60,6 +62,10 @@ beforeEach(() => {
     chapter(),
     chapter({ id: 2, kind: "hobby", title: "Football", visibility: "private", start: null }),
   ]);
+  // the form loads the stored record; by default it equals the list entry
+  api.retrieve.mockImplementation(async (id: number) =>
+    (await api.list.getMockImplementation()?.())?.find((c: AdminChapter) => c.id === id),
+  );
 });
 
 describe("chapterForm helpers", () => {
@@ -126,6 +132,23 @@ describe("chapterForm helpers", () => {
     expect("id" in p).toBe(false);
     const h = newDraft("hobby");
     expect(draftToPayload(h).start).toBeNull();
+  });
+});
+
+describe("draftToPatch", () => {
+  it("sends everything without a baseline and no token without updated_at", () => {
+    const d = { ...newDraft("project"), title: "x", subtype: "code" };
+    expect(draftToPatch(d)).toMatchObject({ title: "x", subtype: "code" });
+    expect(draftToPatch(d)).not.toHaveProperty("expected_updated_at");
+  });
+
+  it("sends only differences to the baseline plus the token", () => {
+    const d = draftFromChapter(
+      chapter({ kind: "project", subtype: "code", updated_at: "T" } as Partial<AdminChapter>),
+    );
+    expect(draftToPatch(d)).toEqual({ expected_updated_at: "T" });
+    d.summary = "changed";
+    expect(draftToPatch(d)).toEqual({ summary: "changed", expected_updated_at: "T" });
   });
 });
 
@@ -215,11 +238,111 @@ describe("AdminChaptersView", () => {
     const w = mountView();
     await flushPromises();
     await w.findAll("button[aria-label='Edit']")[0].trigger("click");
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(api.update).toHaveBeenCalledOnce();
     expect(w.text()).toContain("Too long.");
     w.unmount();
+  });
+
+  it("loads the subtype into the form and does not send it when unchanged (#162)", async () => {
+    const project = chapter({ id: 7, kind: "project", subtype: "code", title: "P" });
+    api.list.mockResolvedValue([project]);
+    api.retrieve.mockResolvedValue({ ...project, updated_at: "2026-12-10T10:00:00.000000+01:00" });
+    api.update.mockResolvedValue(project);
+    const w = mountView();
+    await flushPromises();
+    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
+    await flushPromises();
+    expect(api.retrieve).toHaveBeenCalledWith(7);
+    const sub = w.findAll("form select")[1];
+    expect((sub.element as HTMLSelectElement).value).toBe("code");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(7, {
+      expected_updated_at: "2026-12-10T10:00:00.000000+01:00",
+    });
+    w.unmount();
+  });
+
+  it("sends only changed fields, the subtype when it was changed", async () => {
+    const project = chapter({ id: 7, kind: "project", subtype: "code", title: "P" });
+    api.list.mockResolvedValue([project]);
+    api.retrieve.mockResolvedValue({ ...project, updated_at: "T1" });
+    api.update.mockResolvedValue(project);
+    const w = mountView();
+    await flushPromises();
+    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
+    await flushPromises();
+    await w.findAll("form select")[1].setValue("woodwork");
+    await w.find("form input[required]").setValue("P2");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.update).toHaveBeenCalledWith(7, {
+      title: "P2",
+      subtype: "woodwork",
+      expected_updated_at: "T1",
+    });
+    w.unmount();
+  });
+
+  it("falls back to the list copy when the fresh load fails", async () => {
+    api.retrieve.mockRejectedValue(new Error("offline"));
+    const w = mountView();
+    await flushPromises();
+    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
+    await flushPromises();
+    expect((w.find("form input[required]").element as HTMLInputElement).value).toBe("Engineer");
+    w.unmount();
+  });
+
+  describe("409 stale form", () => {
+    const stale = { response: { status: 409, data: { code: "stale_update", detail: "x" } } };
+
+    async function openStale() {
+      const first = chapter({ id: 1, title: "Old", updated_at: "T1" });
+      const second = chapter({ id: 1, title: "Script text", updated_at: "T2" });
+      api.list.mockResolvedValue([first]);
+      api.retrieve.mockResolvedValueOnce(first).mockResolvedValue(second);
+      api.update.mockRejectedValue(stale);
+      const w = mountView();
+      await flushPromises();
+      await w.findAll("button[aria-label='Edit']")[0].trigger("click");
+      await flushPromises();
+      await w.find("form input[required]").setValue("Form text");
+      await w.find("form").trigger("submit");
+      await flushPromises();
+      return w;
+    }
+
+    it("shows a message with a reload action and keeps the form open", async () => {
+      const w = await openStale();
+      expect(api.update).toHaveBeenCalledWith(1, { title: "Form text", expected_updated_at: "T1" });
+      expect(w.get("[data-test=stale]").text()).toContain("Changed in the meantime");
+      expect(w.find("form").exists()).toBe(true);
+      w.unmount();
+    });
+
+    it("reload shows the stored record instead of overwriting it", async () => {
+      const w = await openStale();
+      await w.get("[data-test=reload]").trigger("click");
+      await flushPromises();
+      expect(w.find("[data-test=stale]").exists()).toBe(false);
+      expect((w.find("form input[required]").element as HTMLInputElement).value).toBe(
+        "Script text",
+      );
+      w.unmount();
+    });
+
+    it("reload closes the form when the chapter is gone", async () => {
+      const w = await openStale();
+      api.retrieve.mockRejectedValue({ response: { status: 404 } });
+      await w.get("[data-test=reload]").trigger("click");
+      await flushPromises();
+      expect(w.find("form").exists()).toBe(false);
+      w.unmount();
+    });
   });
 
   it("deletes only after confirmation", async () => {
@@ -252,6 +375,10 @@ describe("store", () => {
     api.create.mockRejectedValueOnce(new Error("x"));
     const errs = await s.save({ ...newDraft(), title: "t" });
     expect(errs?._).toBeTruthy();
+    api.update.mockRejectedValueOnce({ response: { status: 409, data: { code: "other" } } });
+    expect((await s.save({ ...newDraft(), id: 3, title: "t" }))?.[STALE]).toBeUndefined();
+    api.update.mockRejectedValueOnce({ response: { status: 409, data: { code: "stale_update" } } });
+    expect((await s.save({ ...newDraft(), id: 3, title: "t" }))?.[STALE]).toBeTruthy();
   });
 
   it("ignores an older list reply that arrives after a newer one", async () => {

@@ -92,7 +92,7 @@ Felder am `MediaAsset`: `license` (`own`, `cc0`, `cc-by-3.0`, `cc-by-4.0`, `cc-b
 Gilt fuer `PATCH`/`PUT /api/admin/chapters/<id>/` und `PATCH`/`PUT /api/cv/<slug>/` (Person). Ein Formular, das lange offen war, darf neuere Daten (zum Beispiel von einem Skript) nicht ueberschreiben (optimistische Sperre).
 
 - Lesen: Kapitel (`/api/admin/chapters/`) und Person (`/api/cv/`, `/api/admin/cv/`) liefern das schreibgeschuetzte Feld `updated_at` (ISO 8601 mit Offset, Mikrosekunden).
-- Schreiben: der Client schickt den geladenen Wert im Body als `expected_updated_at`. Gewaehlt ist ein Body-Feld statt `If-Unmodified-Since` oder `If-Match`: HTTP-Datumswerte haben nur Sekundenauflosung, ein Skript im selben Moment bliebe unbemerkt, und das Feld reist mit dem JSON, das die Admin-Oberflaeche ohnehin baut.
+- Schreiben: der Client schickt den geladenen Wert im Body als `expected_updated_at`. Gewaehlt ist ein Body-Feld statt `If-Unmodified-Since` oder `If-Match`: HTTP-Datumswerte haben nur Sekundenaufloesung, ein Skript im selben Moment bliebe unbemerkt, und das Feld reist mit dem JSON, das die Admin-Oberflaeche ohnehin baut.
 - Ist der gespeicherte Datensatz neuer als `expected_updated_at`, antwortet der Server `409` mit `{"detail": "...", "code": "stale_update", "current_updated_at": "..."}` und speichert nichts. Gleicher Wert: speichert normal; neuer Wert danach in der Antwort.
 - Ohne das Feld (oder leer/`null`) wird nicht geprueft: Skripte und der Django-Admin arbeiten wie bisher. Ein Wert, der kein ISO-8601-Datum mit Offset ist, gibt `400` (`expected_updated_at`).
 - Umsetzung: `apps/cv/concurrency.py` (`OptimisticLockMixin`, geprueft vor dem Speichern). Medien eines Kapitels (`/media/`) aendern `updated_at` des Kapitels nicht.

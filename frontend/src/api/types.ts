@@ -195,6 +195,9 @@ export interface PersonWrite {
   summary_de: string;
   tagline: string;
   tagline_de: string;
+  /** Text of the first radio station (#159); empty keeps the static text. */
+  radio_summary?: string;
+  radio_summary_de?: string;
   photo: number | null;
   photo_funny: number | null;
   active_funny_theme?: string;
@@ -230,6 +233,9 @@ export interface Cv {
   summary_de: string;
   tagline: string;
   tagline_de: string;
+  /** Text of the first radio station (#159); empty keeps the static text. */
+  radio_summary?: string;
+  radio_summary_de?: string;
   photo: MediaAsset | null;
   photo_funny: MediaAsset | null;
   active_funny_theme: string;

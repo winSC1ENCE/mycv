@@ -38,6 +38,31 @@
         >
       </label>
       <label class="entity-form__wide">
+        {{ $t("admin.fields.radio_summary") }}
+        <textarea
+          v-model="form.radio_summary"
+          rows="3"
+          :maxlength="RADIO_SUMMARY_MAX_CHARS"
+          data-test="radio-summary"
+        />
+        <small class="field-hint"
+          >{{ (form.radio_summary ?? "").length }} / {{ RADIO_SUMMARY_MAX_CHARS }} -
+          {{ $t("admin.fields.radioSummaryHint") }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
+        {{ $t("admin.fields.radio_summary_de") }}
+        <textarea
+          v-model="form.radio_summary_de"
+          rows="3"
+          :maxlength="RADIO_SUMMARY_MAX_CHARS"
+          data-test="radio-summary-de"
+        />
+        <small class="field-hint"
+          >{{ (form.radio_summary_de ?? "").length }} / {{ RADIO_SUMMARY_MAX_CHARS }}</small
+        >
+      </label>
+      <label class="entity-form__wide">
         {{ $t("admin.fields.summary") }}
         <MarkdownField v-model="form.summary" :rows="4" />
       </label>
@@ -141,6 +166,8 @@ import FileUpload from "@/components/admin/FileUpload.vue";
 
 /** One line of the PDF header; keep in sync with `TAGLINE_MAX_CHARS` in the backend model. */
 const TAGLINE_MAX_CHARS = 70;
+/** Same limit as `Person.radio_summary` in the backend (#159). */
+const RADIO_SUMMARY_MAX_CHARS = 400;
 
 const form = ref<Partial<PersonWrite> | null>(null);
 const photoUrls = ref<{ photo: string | null; photo_funny: string | null }>({
@@ -204,6 +231,8 @@ async function load(): Promise<void> {
       summary_de: cv.summary_de,
       tagline: cv.tagline ?? "",
       tagline_de: cv.tagline_de ?? "",
+      radio_summary: cv.radio_summary ?? "",
+      radio_summary_de: cv.radio_summary_de ?? "",
       photo: cv.photo?.id ?? null,
       photo_funny: cv.photo_funny?.id ?? null,
       active_funny_theme: cv.active_funny_theme,

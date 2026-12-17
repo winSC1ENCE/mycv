@@ -115,6 +115,9 @@ export interface RadioPerson {
   title_de: string;
   tagline: string;
   tagline_de: string;
+  /** Text of the first CV-show station from the admin (#159); empty keeps the static text. */
+  radio_summary?: string;
+  radio_summary_de?: string;
   /** Public contact e-mail from `public_email` (rendered as mailto: link). */
   email?: string;
   /** Public profile links from the API (no phone, no address). */

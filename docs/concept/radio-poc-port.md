@@ -6,7 +6,7 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 
 - Palette: Salbei wie POC (Radio). Das PDF bleibt bei seiner Palette.
 - Ohne Schluessel fehlen `key`-Kapitel ganz (Entscheid 17), keine gesperrten Platzhalter.
-- Stack-Stufen, Sprachen (CEFR), Zusammenfassung: vorerst statisch DE/EN im Frontend. Aktualisiert 2026-12-08 (#121): Stack und Sprachen kommen aus dem Admin, der statische Stand ist nur noch Fallback (Zusammenfassung bleibt statisch).
+- Stack-Stufen, Sprachen (CEFR), Zusammenfassung: vorerst statisch DE/EN im Frontend. Aktualisiert 2026-12-08 (#121): Stack und Sprachen kommen aus dem Admin, der statische Stand ist nur noch Fallback (Zusammenfassung bleibt statisch). Aktualisiert 2026-12-17 (#159): der Text der ersten Station kommt aus `Person.radio_summary` / `radio_summary_de` (Admin Person, max. 400 Zeichen); leer gilt pro Sprache der statische Text.
 - Lauftext: RADIO BYNICO.CH.
 
 ## Annahmen (Defaults ohne Gegenstimme, bei Widerspruch aendern)
@@ -48,7 +48,7 @@ Strang 0 besitzt nur die im Auftrag genannten Dateien. Nicht in S0, aber abzusti
 | `short` | `short_title`, `short_title_de` |
 | `notes` | `summary` |
 | `bul[]` | `details` (Markdown-Liste) |
-| `PUB` Stationen, Summary | Frontend-Konstanten, statisch DE/EN (siehe Entscheide) |
+| `PUB` Stationen, Summary | Stationen: Frontend-Konstanten; Summary: `Person.radio_summary(_de)`, Fallback statisch DE/EN (#159) |
 | `CV.skills` (Stack), `CV.lang` | `skill_categories` der API (`Technology.show_in_radio`, Kategorie "Languages"), Fallback `core/profile.ts` (#121) |
 | `CV.headline` | `tagline` |
 | Zeitreise `hue=(i*47)%360`, `num=i+1` | im Frontend aus der Reihenfolge abgeleitet |

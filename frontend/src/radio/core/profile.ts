@@ -32,7 +32,7 @@ export interface StaticProfile {
   summary: Record<Lang, string>;
 }
 
-/** Static profile from the POC (design/poc/shared/rm.js `CV`, `T.summary`). */
+/** Static profile from the POC (design/poc/shared/rm.js `CV`); summary updated 2026-12-10 (Nicolas). */
 export const DEFAULT_PROFILE: StaticProfile = {
   skills: [
     { name: "Python", level: 5 },
@@ -51,8 +51,8 @@ export const DEFAULT_PROFILE: StaticProfile = {
     { code: "FR", de: "Französisch", en: "French", level: 3, cefr: "B1" },
   ],
   summary: {
-    de: "Senior Data-Platform Engineer mit Hintergrund in Medizintechnik, Softwareentwicklung und MAS in Data Science. Baut und betreibt klinische und öffentliche Datenplattformen mit Python, .NET C# und Open-Source-Tools auf Kubernetes.",
-    en: "Senior data platform engineer with a background in medical technology, software development and an MAS in Data Science. Builds and operates clinical and public-sector data platforms with Python, .NET C# and open-source tooling on Kubernetes.",
+    de: "Senior Data-Platform Engineer mit Hintergrund in Medizintechnik, Softwareentwicklung und MAS in Data Science. Baut und betreibt klinische und öffentliche Datenplattformen samt Frontends, mit Python und Open-Source-Tools auf Docker und Kubernetes.",
+    en: "Senior data platform engineer with a background in medical technology, software development and an MAS in Data Science. Builds and operates clinical and public-sector data platforms, frontends included, with Python and open-source tooling on Docker and Kubernetes.",
   },
 };
 

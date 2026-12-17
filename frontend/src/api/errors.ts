@@ -11,3 +11,12 @@ export function extractApiError(err: unknown, fallback = "Save failed."): string
   }
   return fallback;
 }
+
+/**
+ * True for the 409 of the backend's optimistic lock (`code: "stale_update"`, #162): the record
+ * was changed after the form loaded it.
+ */
+export function isStaleUpdate(err: unknown): boolean {
+  const resp = (err as AxiosError<{ code?: string }>)?.response;
+  return resp?.status === 409 && resp.data?.code === "stale_update";
+}

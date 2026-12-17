@@ -22,11 +22,10 @@ export async function fetchCv(): Promise<Cv> {
   return request<Cv>("GET", url);
 }
 
-/** One public image credit (#153): chapter title and credit of a third-party image. */
+/** One public credit group (#157): identical credit and the chapters it appears in. */
 export interface MediaCreditEntry {
-  title: string;
-  title_de: string;
   credit: MediaCredit;
+  chapters: { title: string; title_de: string }[];
 }
 
 /** Credits of all publicly visible third-party images (anonymous, no key). */

@@ -49,10 +49,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        /**
+         * @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+         *
+         *     Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+         *     :mod:`apps.cv.concurrency`).
+         */
         get: operations["admin_chapters_list"];
         put?: never;
-        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        /**
+         * @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+         *
+         *     Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+         *     :mod:`apps.cv.concurrency`).
+         */
         post: operations["admin_chapters_create"];
         delete?: never;
         options?: never;
@@ -103,16 +113,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        /**
+         * @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+         *
+         *     Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+         *     :mod:`apps.cv.concurrency`).
+         */
         get: operations["admin_chapters_retrieve"];
-        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        /**
+         * @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+         *
+         *     Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+         *     :mod:`apps.cv.concurrency`).
+         */
         put: operations["admin_chapters_update"];
         post?: never;
         /** @description Delete a chapter; 409 while media is still attached. */
         delete: operations["admin_chapters_destroy"];
         options?: never;
         head?: never;
-        /** @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``. */
+        /**
+         * @description Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+         *
+         *     Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+         *     :mod:`apps.cv.concurrency`).
+         */
         patch: operations["admin_chapters_partial_update"];
         trace?: never;
     };
@@ -550,7 +575,8 @@ export interface paths {
          *         request: Anonymous GET; an access key changes nothing.
          *
          *     Returns:
-         *         Entries sorted by chapter order, then image order; each asset once.
+         *         Groups of identical credits (author, licence, modified), ordered by first
+         *         appearance (chapter order, then image order); each chapter once per group.
          */
         get: operations["media_credits_list"];
         put?: never;
@@ -958,6 +984,8 @@ export interface components {
             is_published?: boolean;
             readonly legacy_model: string;
             readonly legacy_id: number | null;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         /** @description Read and write serializer for the admin chapter endpoint. */
         AdminChapterRequest: {
@@ -1238,6 +1266,11 @@ export interface components {
             license_url: string;
             modified: boolean;
         };
+        /** @description Chapter title of a credit group (schema only). */
+        CreditChapter: {
+            title: string;
+            title_de: string;
+        };
         CvPdfOptions: {
             palettes: unknown[];
             default_palette: string;
@@ -1460,11 +1493,10 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /** @description One entry of the public credits list (schema only). */
+        /** @description One group of the public credits list (schema only). */
         MediaCreditEntry: {
-            title: string;
-            title_de: string;
             credit: components["schemas"]["Credit"];
+            chapters: components["schemas"]["CreditChapter"][];
         };
         /**
          * @description * `image` - Image
@@ -1854,6 +1886,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2022,6 +2056,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             readonly photo: components["schemas"]["MediaAsset"];
             readonly photo_funny: components["schemas"]["MediaAsset"];
             /**
@@ -2049,6 +2085,8 @@ export interface components {
             pdf_variant?: components["schemas"]["PdfVariantEnum"];
             /** @description Default PDF palette (name from palettes.toml); empty uses the default. */
             pdf_palette?: string;
+            /** Format: date-time */
+            readonly updated_at: string;
             readonly experiences: components["schemas"]["Experience"][];
             readonly educations: components["schemas"]["Education"][];
             readonly certificates: components["schemas"]["Certificate"][];
@@ -2086,6 +2124,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2117,6 +2157,8 @@ export interface components {
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         PersonWriteRequest: {
             slug: string;
@@ -2145,6 +2187,8 @@ export interface components {
             tagline_de?: string;
             radio_summary?: string;
             radio_summary_de?: string;
+            imprint?: string;
+            imprint_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;

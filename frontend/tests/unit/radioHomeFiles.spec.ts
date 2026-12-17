@@ -32,6 +32,7 @@ const OWNED: string[] = [
   join(SRC, "styles", "home.css"),
   join(SRC, "home", "useTuneSweep.ts"),
   join(SRC, "composables", "useScrollLock.ts"),
+  join(SRC, "composables", "useRefreshGuard.ts"),
   join(SRC, "locales", "home.de.json"),
   join(SRC, "locales", "home.en.json"),
   ...readdirSync(TESTS)

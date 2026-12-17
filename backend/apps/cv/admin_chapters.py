@@ -21,6 +21,7 @@ from rest_framework.response import Response
 
 from . import models
 from .chapters_api import ChapterSerializer
+from .concurrency import OptimisticLockMixin
 from .views import _default_person
 
 _Kind = models.Chapter.Kind
@@ -50,8 +51,9 @@ class AdminChapterSerializer(ChapterSerializer):
             "is_published",
             "legacy_model",
             "legacy_id",
+            "updated_at",
         ]
-        read_only_fields = ["legacy_model", "legacy_id"]
+        read_only_fields = ["legacy_model", "legacy_id", "updated_at"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check kind-dependent rules on the merged old and new values."""
@@ -100,8 +102,12 @@ class AdminChapterSerializer(ChapterSerializer):
         return chapter
 
 
-class AdminChapterViewSet(viewsets.ModelViewSet[models.Chapter]):
-    """Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``."""
+class AdminChapterViewSet(OptimisticLockMixin, viewsets.ModelViewSet[models.Chapter]):
+    """Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.
+
+    Updates honour ``expected_updated_at`` (409 ``stale_update``, see
+    :mod:`apps.cv.concurrency`).
+    """
 
     permission_classes = [permissions.IsAdminUser]
     serializer_class = AdminChapterSerializer

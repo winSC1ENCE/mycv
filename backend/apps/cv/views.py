@@ -16,6 +16,7 @@ from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
 from . import models, serializers
+from .concurrency import OptimisticLockMixin
 from .permissions import IsAdminOrReadOnly
 
 _SerializerClass = type[BaseSerializer[Any]]
@@ -72,7 +73,7 @@ class PersonOwnedCreateMixin:
         serializer.save(person=person)
 
 
-class PersonViewSet(viewsets.ModelViewSet[models.Person]):
+class PersonViewSet(OptimisticLockMixin, viewsets.ModelViewSet[models.Person]):
     """The CV root resource.
 
     ``GET /api/cv/`` returns the primary published person (not a list).

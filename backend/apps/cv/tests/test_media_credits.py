@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 
 from apps.cv import models
 from apps.cv.licenses import credit_errors
-from apps.cv.media_credits import credit_of
+from apps.cv.media_credits import _common_source, credit_of
 
 from .factories import MediaAssetFactory, PersonFactory
 
@@ -124,4 +124,63 @@ def test_public_credits_list() -> None:
     unpublished = MediaAssetFactory(**CC, is_published=False)
     models.ChapterMedia.objects.create(chapter=born, media=unpublished, role="gallery")
     body = APIClient().get("/api/media-credits/").json()
-    assert body == [{"title": "Born", "title_de": "Geboren", "credit": credit_of(cc)}]
+    assert body == [
+        {"credit": credit_of(cc), "chapters": [{"title": "Born", "title_de": "Geboren"}]}
+    ]
+
+
+def _link(chapter: models.Chapter, **asset: Any) -> None:
+    models.ChapterMedia.objects.create(
+        chapter=chapter, media=MediaAssetFactory(**asset), role="gallery"
+    )
+
+
+def _icon(name: str, host: str = "lucide.dev", **kw: Any) -> dict[str, Any]:
+    return {
+        "license": "other",
+        "credit_author": "Lucide Icons",
+        "credit_source_url": f"https://{host}/icons/{name}",
+        "license_name": "ISC License",
+        "license_url": "https://lucide.dev/license",
+        "credit_modified": True,
+        **kw,
+    }
+
+
+def test_credits_grouped_by_identical_credit() -> None:
+    person = PersonFactory()
+    metas = _chapter(person, title="METAS", title_de="", order=0)
+    bazg = _chapter(person, title="BAZG", title_de="BAZG de", order=1)
+    _link(metas, **_icon("a"))
+    _link(metas, **_icon("b"))  # same chapter again: listed once
+    _link(metas, **CC)
+    _link(bazg, **_icon("c"))
+    _link(bazg, **_icon("e", credit_modified=False))
+    body = APIClient().get("/api/media-credits/").json()
+    assert [g["credit"]["author"] for g in body] == ["Lucide Icons", "Roland zh", "Lucide Icons"]
+    assert body[0]["credit"]["source_url"] == "https://lucide.dev/"
+    assert body[0]["chapters"] == [
+        {"title": "METAS", "title_de": ""},
+        {"title": "BAZG", "title_de": "BAZG de"},
+    ]
+    assert body[1]["credit"]["source_url"] == CC["credit_source_url"]
+    assert body[2]["credit"]["modified"] is False
+    assert body[2]["credit"]["source_url"] == "https://lucide.dev/icons/e"
+    assert body[2]["chapters"] == [{"title": "BAZG", "title_de": "BAZG de"}]
+
+
+def test_group_source_rules() -> None:
+    person = PersonFactory()
+    ch = _chapter(person)
+    _link(ch, **_icon("a"))
+    _link(ch, **_icon("a"))
+    same = APIClient().get("/api/media-credits/").json()
+    assert same[0]["credit"]["source_url"] == "https://lucide.dev/icons/a"
+    _link(ch, **_icon("b", host="other.example"))
+    mixed = APIClient().get("/api/media-credits/").json()
+    assert mixed[0]["credit"]["source_url"] == "https://lucide.dev/icons/a"
+
+
+def test_common_source_without_host() -> None:
+    assert _common_source(["a", "b"]) == "a"
+    assert _common_source(["https://h/x", "https://h/y"]) == "https://h/"

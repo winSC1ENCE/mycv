@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { usePageMeta } from "@/composables/usePageMeta";
 import { useLocaleStore } from "@/stores/locale";
 import PrivacyCredits from "../privacy/PrivacyCredits.vue";
+import PrivacyImprint from "../privacy/PrivacyImprint.vue";
 import PrivacyHeader from "../privacy/PrivacyHeader.vue";
 import { registerPrivacyMessages } from "../privacy/i18n";
 import { useRadioThemeStore } from "../stores/theme";
@@ -28,6 +29,7 @@ const SECTIONS = [
   "credits",
   "contact",
   "legal",
+  "imprint",
 ] as const;
 
 usePageMeta({
@@ -47,11 +49,11 @@ useHead({
         <PrivacyHeader />
         <main class="pv-main">
           <h1 class="pv-title">{{ t("radioprivacy.title") }}</h1>
-          <p class="pv-draft">{{ t("radioprivacy.draft") }}</p>
           <section v-for="id in SECTIONS" :key="id" class="pv-sec" :aria-labelledby="`pv-${id}`">
             <h2 :id="`pv-${id}`">{{ t(`radioprivacy.sections.${id}.title`) }}</h2>
-            <p>{{ t(`radioprivacy.sections.${id}.body`) }}</p>
+            <p v-if="id !== 'imprint'">{{ t(`radioprivacy.sections.${id}.body`) }}</p>
             <PrivacyCredits v-if="id === 'credits'" :locale="locale" />
+            <PrivacyImprint v-if="id === 'imprint'" :locale="locale" />
           </section>
         </main>
       </div>

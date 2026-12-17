@@ -19,8 +19,8 @@ onMounted(async () => {
   }
 });
 
-const titleOf = (e: MediaCreditEntry): string =>
-  props.locale === "de" && e.title_de ? e.title_de : e.title;
+const titlesOf = (e: MediaCreditEntry): string =>
+  e.chapters.map((c) => (props.locale === "de" && c.title_de ? c.title_de : c.title)).join(", ");
 </script>
 
 <template>
@@ -33,8 +33,7 @@ const titleOf = (e: MediaCreditEntry): string =>
   </p>
   <ul v-else class="pv-credits" data-testid="radio-privacy-credits">
     <li v-for="(e, i) in entries" :key="i">
-      <strong>{{ titleOf(e) }}</strong>
-      <CreditLine :credit="e.credit" :n="`list-${i}`" />
+      <CreditLine :credit="e.credit" :chapters="titlesOf(e)" :n="`list-${i}`" />
     </li>
   </ul>
 </template>

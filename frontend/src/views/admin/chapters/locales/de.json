@@ -15,7 +15,7 @@
     },
     "subtype": "Untertyp",
     "subtypes": {
-      "": "-",
+      "none": "-",
       "award": "Auszeichnung",
       "transition": "Uebergang",
       "other": "Sonstiges",
@@ -65,6 +65,8 @@
     "edit": "Bearbeiten",
     "delete": "Loeschen",
     "confirmDelete": "Dieses Kapitel loeschen?",
+    "stale": "Inzwischen geändert. Es wurde nichts gespeichert, bitte neu laden.",
+    "reload": "Neu laden",
     "optionalHobby": "optional bei Hobby",
     "errors": {
       "required": "Pflichtfeld.",

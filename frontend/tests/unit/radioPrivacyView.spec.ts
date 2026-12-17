@@ -13,7 +13,8 @@ import { useRadioThemeStore } from "@/radio/stores/theme";
 
 vi.mock("@unhead/vue", () => ({ useHead: vi.fn() }));
 const credits = vi.hoisted(() => vi.fn());
-vi.mock("@/api/client", () => ({ fetchMediaCredits: credits }));
+const cvMock = vi.hoisted(() => vi.fn());
+vi.mock("@/api/client", () => ({ fetchMediaCredits: credits, fetchCv: cvMock }));
 
 import RadioPrivacyView from "@/radio/views/RadioPrivacyView.vue";
 
@@ -37,12 +38,13 @@ describe("RadioPrivacyView", () => {
   beforeEach(() => {
     window.localStorage.clear();
     credits.mockReset().mockResolvedValue([]);
+    cvMock.mockReset().mockResolvedValue({ full_name: "", location: "" });
   });
 
   it("renders all sections in German", async () => {
     const w = await render("de");
     expect(w.find("h1").text()).toBe("Datenschutz");
-    expect(w.findAll("h2")).toHaveLength(8);
+    expect(w.findAll("h2")).toHaveLength(9);
     expect(w.text()).toContain("Bildnachweise");
     expect(w.text()).toContain("Externe Links");
     expect(w.text()).toContain("keine Cookies");
@@ -58,8 +60,7 @@ describe("RadioPrivacyView", () => {
   it("lists the image credits with the localized chapter title (#153)", async () => {
     credits.mockResolvedValue([
       {
-        title: "Born",
-        title_de: "Geboren",
+        chapters: [{ title: "Born", title_de: "Geboren" }],
         credit: {
           author: "Roland zh",
           source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
@@ -70,8 +71,7 @@ describe("RadioPrivacyView", () => {
         },
       },
       {
-        title: "Lake",
-        title_de: "",
+        chapters: [{ title: "Lake", title_de: "" }],
         credit: {
           author: "A",
           source_url: "https://a.example/",
@@ -102,6 +102,89 @@ describe("RadioPrivacyView", () => {
     const failed = await render("en");
     await flushPromises();
     expect(failed.find("[data-testid=radio-privacy-credits-failed]").exists()).toBe(true);
+  });
+
+  it("has no draft notice (#161)", async () => {
+    const de = await render("de");
+    expect(de.text()).not.toContain("Entwurf");
+    expect(de.text()).not.toContain("Rechtsrat");
+    const en = await render("en");
+    expect(en.text()).not.toContain("not legal advice");
+  });
+
+  describe("imprint (#161)", () => {
+    const cv = {
+      full_name: "Nicolas M.",
+      location: "Bern",
+      public_email: "hi@example.ch",
+      email: "private@example.ch",
+      phone: "+41 79 000 00 00",
+      address: "Secret Street 1",
+      imprint: "English text\n[Site](https://example.ch)",
+      imprint_de: "",
+    };
+
+    it("shows name, location, mailto link and the imprint text", async () => {
+      cvMock.mockResolvedValue(cv);
+      const w = await render("en");
+      expect(w.text()).toContain("Loading imprint.");
+      await flushPromises();
+      const box = w.get("[data-testid=radio-privacy-imprint]");
+      expect(box.text()).toContain("Nicolas M.");
+      expect(box.text()).toContain("Bern");
+      expect(w.get("[data-testid=radio-privacy-imprint-mail]").attributes("href")).toBe(
+        "mailto:hi@example.ch",
+      );
+      expect(box.get("[data-testid=radio-privacy-imprint-text] a").attributes("href")).toBe(
+        "https://example.ch",
+      );
+      expect(box.text()).not.toContain("private@example.ch");
+      expect(box.text()).not.toContain("+41");
+      expect(box.text()).not.toContain("Secret Street");
+    });
+
+    it("falls back to the other language when the text is empty", async () => {
+      cvMock.mockResolvedValue(cv);
+      const w = await render("de");
+      await flushPromises();
+      expect(w.get("[data-testid=radio-privacy-imprint-text]").text()).toContain("English text");
+    });
+
+    it("prefers the text of the current language", async () => {
+      cvMock.mockResolvedValue({ ...cv, imprint_de: "Deutscher Text" });
+      const w = await render("de");
+      await flushPromises();
+      expect(w.get("[data-testid=radio-privacy-imprint-text]").text()).toBe("Deutscher Text");
+    });
+
+    it("omits the mail link and the text when they are empty", async () => {
+      cvMock.mockResolvedValue({ full_name: "Nicolas M.", location: "", imprint: "" });
+      const w = await render("en");
+      await flushPromises();
+      expect(w.find("[data-testid=radio-privacy-imprint-mail]").exists()).toBe(false);
+      expect(w.find("[data-testid=radio-privacy-imprint-text]").exists()).toBe(false);
+    });
+
+    it("shows a neutral fallback without data or when loading fails", async () => {
+      const empty = await render("de");
+      await flushPromises();
+      expect(empty.get("[data-testid=radio-privacy-imprint-empty]").text()).toContain(
+        "keine Angaben",
+      );
+      cvMock.mockRejectedValue(new Error("offline"));
+      const failed = await render("en");
+      await flushPromises();
+      expect(failed.get("[data-testid=radio-privacy-imprint-empty]").text()).toContain(
+        "No imprint details",
+      );
+    });
+
+    it("does not link unsafe targets", async () => {
+      cvMock.mockResolvedValue({ ...cv, imprint: "[x](javascript:alert(1))" });
+      const w = await render("en");
+      await flushPromises();
+      expect(w.find("[data-testid=radio-privacy-imprint-text] a").exists()).toBe(false);
+    });
   });
 
   it("links back to the radio home", async () => {

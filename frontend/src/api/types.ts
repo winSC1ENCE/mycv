@@ -195,6 +195,12 @@ export interface PersonWrite {
   summary_de: string;
   tagline: string;
   tagline_de: string;
+  /** Text of the first radio station (#159); empty keeps the static text. */
+  radio_summary?: string;
+  radio_summary_de?: string;
+  /** Imprint text of the privacy page (#161), plain text with line breaks. */
+  imprint?: string;
+  imprint_de?: string;
   photo: number | null;
   photo_funny: number | null;
   active_funny_theme?: string;
@@ -203,6 +209,8 @@ export interface PersonWrite {
   pdf_palette?: string;
   order: number;
   is_published: boolean;
+  /** Write only: the `updated_at` the form loaded; the server answers 409 if the record is newer. */
+  expected_updated_at?: string;
 }
 
 export type PdfDesign = "a" | "b";
@@ -230,6 +238,12 @@ export interface Cv {
   summary_de: string;
   tagline: string;
   tagline_de: string;
+  /** Text of the first radio station (#159); empty keeps the static text. */
+  radio_summary?: string;
+  radio_summary_de?: string;
+  /** Imprint text of the privacy page (#161), plain text with line breaks. */
+  imprint?: string;
+  imprint_de?: string;
   photo: MediaAsset | null;
   photo_funny: MediaAsset | null;
   active_funny_theme: string;
@@ -237,6 +251,8 @@ export interface Cv {
   pdf_variant: PdfVariant;
   /** Palette name; empty uses the server default. */
   pdf_palette: string;
+  /** Version token for `expected_updated_at` when saving the person (#162). */
+  updated_at?: string;
   experiences: Experience[];
   educations: Education[];
   certificates: Certificate[];

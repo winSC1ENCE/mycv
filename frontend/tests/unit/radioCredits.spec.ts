@@ -27,7 +27,7 @@ const i18n = (locale = "en") =>
 describe("CreditLine", () => {
   it("links author to the source and the licence to its text", () => {
     const w = mount(CreditLine, { props: { credit: CC, n: 1 }, global: { plugins: [i18n()] } });
-    expect(w.text().replace(/\s+/g, " ")).toBe("Photo: Roland zh, CC BY-SA 3.0");
+    expect(w.text().replace(/\s+/g, " ")).toBe("Image: Roland zh, CC BY-SA 3.0");
     const [author, licence] = w.findAll("a");
     expect(author?.attributes()).toMatchObject({
       href: CC.source_url,
@@ -43,7 +43,7 @@ describe("CreditLine", () => {
     const credit = { ...CC, source_url: "javascript:alert(1)", license_url: "", modified: true };
     const w = mount(CreditLine, { props: { credit }, global: { plugins: [i18n("de")] } });
     expect(w.findAll("a")).toHaveLength(0);
-    expect(w.text().replace(/\s+/g, " ")).toBe("Foto: Roland zh, CC BY-SA 3.0 (bearbeitet)");
+    expect(w.text().replace(/\s+/g, " ")).toBe("Bild: Roland zh, CC BY-SA 3.0 (bearbeitet)");
     expect(w.attributes("data-testid")).toBe("radio-media-credit-0");
   });
 

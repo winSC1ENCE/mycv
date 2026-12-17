@@ -264,7 +264,7 @@
         "/api/admin/chapters/": {
             "get": {
                 "operationId": "admin_chapters_list",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "query",
@@ -327,7 +327,7 @@
             },
             "post": {
                 "operationId": "admin_chapters_create",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "tags": [
                     "admin"
                 ],
@@ -563,7 +563,7 @@
         "/api/admin/chapters/{id}/": {
             "get": {
                 "operationId": "admin_chapters_retrieve",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -598,7 +598,7 @@
             },
             "put": {
                 "operationId": "admin_chapters_update",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -653,7 +653,7 @@
             },
             "patch": {
                 "operationId": "admin_chapters_partial_update",
-                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.",
+                "description": "Staff-only CRUD for chapters, filterable by ``kind`` and ``visibility``.\n\nUpdates honour ``expected_updated_at`` (409 ``stale_update``, see\n:mod:`apps.cv.concurrency`).",
                 "parameters": [
                     {
                         "in": "path",
@@ -1141,13 +1141,15 @@
         "/api/auth/me/": {
             "get": {
                 "operationId": "auth_me_retrieve",
+                "description": "Session probe of the SPA: 200 with the user, 204 for anonymous visitors.\n\nAnonymous is a normal state, not an error. A 403 would be logged as a\ndjango.request WARNING on every page view and show up as a failed request in\nthe browser console. Staff and regular users see the same 200 body as before.",
                 "tags": [
                     "auth"
                 ],
                 "security": [
                     {
                         "cookieAuth": []
-                    }
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -1159,6 +1161,9 @@
                             }
                         },
                         "description": ""
+                    },
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -2608,7 +2613,7 @@
         "/api/media-credits/": {
             "get": {
                 "operationId": "media_credits_list",
-                "description": "Credits of covers and gallery images of public chapters (not key-only).\n\nArgs:\n    request: Anonymous GET; an access key changes nothing.\n\nReturns:\n    Entries sorted by chapter order, then image order; each asset once.",
+                "description": "Credits of covers and gallery images of public chapters (not key-only).\n\nArgs:\n    request: Anonymous GET; an access key changes nothing.\n\nReturns:\n    Groups of identical credits (author, licence, modified), ordered by first\n    appearance (chapter order, then image order); each chapter once per group.",
                 "tags": [
                     "media-credits"
                 ],
@@ -4407,6 +4412,11 @@
                         "type": "integer",
                         "readOnly": true,
                         "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -4417,7 +4427,8 @@
                     "legacy_model",
                     "media",
                     "technologies",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "AdminChapterRequest": {
@@ -5297,6 +5308,22 @@
                     "source_url"
                 ]
             },
+            "CreditChapter": {
+                "type": "object",
+                "description": "Chapter title of a credit group (schema only).",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "title_de": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "title",
+                    "title_de"
+                ]
+            },
             "CvPdfOptions": {
                 "type": "object",
                 "properties": {
@@ -5970,22 +5997,21 @@
             },
             "MediaCreditEntry": {
                 "type": "object",
-                "description": "One entry of the public credits list (schema only).",
+                "description": "One group of the public credits list (schema only).",
                 "properties": {
-                    "title": {
-                        "type": "string"
-                    },
-                    "title_de": {
-                        "type": "string"
-                    },
                     "credit": {
                         "$ref": "#/components/schemas/Credit"
+                    },
+                    "chapters": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CreditChapter"
+                        }
                     }
                 },
                 "required": [
-                    "credit",
-                    "title",
-                    "title_de"
+                    "chapters",
+                    "credit"
                 ]
             },
             "MediaKindEnum": {
@@ -6923,6 +6949,22 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7371,6 +7413,22 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "allOf": [
                             {
@@ -7415,6 +7473,11 @@
                         "type": "string",
                         "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
                         "maxLength": 40
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
                     },
                     "experiences": {
                         "type": "array",
@@ -7488,7 +7551,8 @@
                     "slug",
                     "social_links",
                     "timeline_entries",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "PersonWrite": {
@@ -7570,6 +7634,22 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7616,6 +7696,11 @@
                     },
                     "is_published": {
                         "type": "boolean"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -7624,7 +7709,8 @@
                     "id",
                     "last_name",
                     "slug",
-                    "title"
+                    "title",
+                    "updated_at"
                 ]
             },
             "PersonWriteRequest": {
@@ -7706,6 +7792,22 @@
                     "tagline_de": {
                         "type": "string",
                         "maxLength": 70
+                    },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
                     },
                     "photo": {
                         "type": "integer",

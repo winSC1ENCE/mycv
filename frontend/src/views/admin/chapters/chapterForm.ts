@@ -1,5 +1,6 @@
 import type {
   AdminChapter,
+  AdminChapterPatch,
   AdminChapterWrite,
   ChapterKind,
   DatePrecision,
@@ -13,6 +14,10 @@ export interface DateParts {
 
 export interface ChapterDraft extends Omit<AdminChapterWrite, "start" | "end"> {
   id?: number;
+  /** `updated_at` of the loaded record: the version token sent back when saving (#162). */
+  updated_at?: string;
+  /** Payload as loaded; only fields that differ from it are sent when editing. */
+  baseline?: Partial<AdminChapterWrite>;
   start: DateParts;
   end: DateParts;
   /** true = no end date, shown as "until today". */
@@ -68,13 +73,15 @@ export function parseIso(iso: string | null): DateParts {
 }
 
 export function draftFromChapter(c: AdminChapter): ChapterDraft {
-  return {
+  const draft: ChapterDraft = {
     ...newDraft(c.kind),
     ...c,
     start: parseIso(c.start),
     end: parseIso(c.end),
     ongoing: c.end === null || !hasEnd(c.kind),
   };
+  draft.baseline = draftToPayload(draft);
+  return draft;
 }
 
 const pad = (n: number, w = 2): string => String(n).padStart(w, "0");
@@ -122,8 +129,10 @@ export function validateDraft(d: ChapterDraft): Record<string, string> {
 }
 
 export function draftToPayload(d: ChapterDraft): Partial<AdminChapterWrite> {
-  const { id: _id, start, end, ongoing, ...rest } = d;
+  const { id: _id, updated_at: _at, baseline: _base, start, end, ongoing, ...rest } = d;
   void _id;
+  void _at;
+  void _base;
   const startEmpty = !start.year.trim() && !start.month.trim() && !start.day.trim();
   return {
     ...rest,
@@ -132,4 +141,23 @@ export function draftToPayload(d: ChapterDraft): Partial<AdminChapterWrite> {
     end: ongoing || !hasEnd(d.kind) ? null : toIso(end, d.end_precision, true),
     end_precision: hasEnd(d.kind) ? d.end_precision : "month",
   };
+}
+
+/**
+ * PATCH body for an existing chapter: only the fields that changed since the draft was loaded
+ * (a form that was left open must not write back values it never touched), plus the version
+ * token `expected_updated_at`. Without a baseline every field is sent.
+ */
+export function draftToPatch(d: ChapterDraft): AdminChapterPatch {
+  const full = draftToPayload(d);
+  const base = d.baseline;
+  const changed: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(full)) {
+    if (!base || JSON.stringify(value) !== JSON.stringify((base as Record<string, unknown>)[key])) {
+      changed[key] = value;
+    }
+  }
+  const patch: AdminChapterPatch = changed;
+  if (d.updated_at) patch.expected_updated_at = d.updated_at;
+  return patch;
 }

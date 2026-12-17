@@ -2,7 +2,6 @@
   "radioprivacy": {
     "title": "Datenschutz",
     "description": "Datenschutzerklärung von CV Radio bynico.ch",
-    "draft": "Entwurf, kein Rechtsrat.",
     "back": "Zurück zur Startseite",
     "brand": "CV Radio",
     "language": "Sprache",
@@ -38,11 +37,16 @@
       },
       "contact": {
         "title": "Kontakt",
-        "body": "Fragen zum Datenschutz, Auskunft oder Löschung: siehe Kontakt auf der Startseite."
+        "body": "Fragen zum Datenschutz, Auskunft oder Löschung: siehe Impressum am Ende dieser Seite."
       },
       "legal": {
         "title": "Rechtsgrundlage",
         "body": "Die Bearbeitung erfolgt nach dem Schweizer Datenschutzgesetz (DSG), soweit zum Betrieb der Seite und zur Darstellung des Lebenslaufs erforderlich (Treu und Glauben, Verhältnismässigkeit)."
+      },
+      "imprint": {
+        "title": "Impressum",
+        "loading": "Impressum wird geladen.",
+        "empty": "Zurzeit sind keine Angaben für das Impressum hinterlegt."
       }
     }
   }

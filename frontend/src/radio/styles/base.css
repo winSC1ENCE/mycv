@@ -8,7 +8,15 @@ html.radio-lock body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  overscroll-behavior: none;
+  /* Horizontal overscroll (back swipe, rubber band) stays off. Vertical stays on, so the
+     browser's pull-to-refresh works on the home; useRefreshGuard sets html.radio-no-refresh
+     while the player, the time travel or a dialog is open, which turns it off again. */
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
+}
+html.radio-lock.radio-no-refresh,
+html.radio-lock.radio-no-refresh body {
+  overscroll-behavior-y: none;
 }
 
 .radio-root {

@@ -259,12 +259,17 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "summary_de",
             "tagline",
             "tagline_de",
+            "radio_summary",
+            "radio_summary_de",
+            "imprint",
+            "imprint_de",
             "photo",
             "photo_funny",
             "active_funny_theme",
             "pdf_design",
             "pdf_variant",
             "pdf_palette",
+            "updated_at",
             "experiences",
             "educations",
             "certificates",
@@ -332,6 +337,10 @@ class PersonWriteSerializer(serializers.ModelSerializer[models.Person]):
             "summary_de",
             "tagline",
             "tagline_de",
+            "radio_summary",
+            "radio_summary_de",
+            "imprint",
+            "imprint_de",
             "photo",
             "photo_funny",
             "active_funny_theme",
@@ -340,7 +349,9 @@ class PersonWriteSerializer(serializers.ModelSerializer[models.Person]):
             "pdf_palette",
             "order",
             "is_published",
+            "updated_at",
         ]
+        read_only_fields = ["updated_at"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check the PDF defaults as a whole (partial updates merge with the stored values)."""

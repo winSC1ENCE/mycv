@@ -550,7 +550,8 @@ export interface paths {
          *         request: Anonymous GET; an access key changes nothing.
          *
          *     Returns:
-         *         Entries sorted by chapter order, then image order; each asset once.
+         *         Groups of identical credits (author, licence, modified), ordered by first
+         *         appearance (chapter order, then image order); each chapter once per group.
          */
         get: operations["media_credits_list"];
         put?: never;
@@ -1238,6 +1239,11 @@ export interface components {
             license_url: string;
             modified: boolean;
         };
+        /** @description Chapter title of a credit group (schema only). */
+        CreditChapter: {
+            title: string;
+            title_de: string;
+        };
         CvPdfOptions: {
             palettes: unknown[];
             default_palette: string;
@@ -1460,11 +1466,10 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        /** @description One entry of the public credits list (schema only). */
+        /** @description One group of the public credits list (schema only). */
         MediaCreditEntry: {
-            title: string;
-            title_de: string;
             credit: components["schemas"]["Credit"];
+            chapters: components["schemas"]["CreditChapter"][];
         };
         /**
          * @description * `image` - Image

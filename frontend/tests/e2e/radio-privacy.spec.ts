@@ -20,8 +20,7 @@ async function open(page: import("@playwright/test").Page, locale: "de" | "en", 
     route.fulfill({
       json: [
         {
-          title: "Born",
-          title_de: "Geboren",
+          chapters: [{ title: "Born", title_de: "Geboren" }],
           credit: {
             author: "Roland zh",
             source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",

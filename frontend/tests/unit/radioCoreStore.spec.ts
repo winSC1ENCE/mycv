@@ -48,6 +48,14 @@ describe("chapters store model", () => {
     expect(store.model.stations[5]?.line).toContain("E-Mail");
   });
 
+  it("maps the radio text of the person, empty when the API omits it (#159)", async () => {
+    fetchCvMock.mockResolvedValue({ ...body(false), radio_summary: "Builds platforms." });
+    const store = useRadioChaptersStore();
+    await store.load();
+    expect(store.person.radio_summary).toBe("Builds platforms.");
+    expect(store.person.radio_summary_de).toBe("");
+  });
+
   it("keeps the current chapter when the key unlocks the data", async () => {
     fetchCvMock.mockResolvedValueOnce(body(false));
     const store = useRadioChaptersStore();

@@ -22,6 +22,7 @@ vi.mock("@/api/admin", () => ({
       summary_de: "",
       tagline: "driven data engineer",
       tagline_de: "",
+      radio_summary: "Builds platforms.",
       photo: null,
       photo_funny: null,
       active_funny_theme: "none",
@@ -60,6 +61,32 @@ describe("AdminPersonView header line", () => {
     expect((inputs[0].element as HTMLInputElement).value).toBe("driven data engineer");
     expect(wrapper.text()).toContain("20 / 70");
     expect(wrapper.text()).toContain("0 / 70");
+  });
+});
+
+describe("AdminPersonView radio text (#159)", () => {
+  it("shows both radio texts with counters and saves them", async () => {
+    const wrapper = mount(AdminPersonView, {
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: true, FileUpload: true, MarkdownField: true },
+      },
+    });
+    await flushPromises();
+    const en = wrapper.get("[data-test=radio-summary]");
+    expect((en.element as HTMLTextAreaElement).value).toBe("Builds platforms.");
+    expect(en.attributes("maxlength")).toBe("400");
+    expect(wrapper.text()).toContain("17 / 400");
+    await wrapper.get("[data-test=radio-summary-de]").setValue("Baut Plattformen.");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenCalledWith(
+      "nm",
+      expect.objectContaining({
+        radio_summary: "Builds platforms.",
+        radio_summary_de: "Baut Plattformen.",
+      }),
+    );
   });
 });
 

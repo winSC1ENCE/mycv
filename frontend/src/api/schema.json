@@ -6923,6 +6923,14 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7371,6 +7379,14 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
                     "photo": {
                         "allOf": [
                             {
@@ -7570,6 +7586,14 @@
                         "type": "string",
                         "maxLength": 70
                     },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7706,6 +7730,14 @@
                     "tagline_de": {
                         "type": "string",
                         "maxLength": 70
+                    },
+                    "radio_summary": {
+                        "type": "string",
+                        "maxLength": 400
+                    },
+                    "radio_summary_de": {
+                        "type": "string",
+                        "maxLength": 400
                     },
                     "photo": {
                         "type": "integer",

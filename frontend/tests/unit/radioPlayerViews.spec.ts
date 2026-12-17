@@ -7,6 +7,7 @@ import {
   expRows,
   isSafeContactUrl,
   languageRows,
+  personSummary,
   roleView,
   skillLevels,
 } from "@/radio/player/cv/stationViews";
@@ -74,6 +75,17 @@ describe("role view", () => {
     const view = roleView(model("en"), person, "en", NOW);
     expect(view.summary).toContain("Senior data platform engineer");
     expect(view.now?.since).toBe("November 2023");
+  });
+
+  it("takes the summary from the admin per language, static text when empty (#159)", () => {
+    const own = { ...person, radio_summary: "Builds platforms.", radio_summary_de: "  " };
+    expect(roleView(model("en"), own, "en", NOW).summary).toBe("Builds platforms.");
+    // blank German text falls back to the static German summary
+    expect(roleView(model("de"), own, "de", NOW).summary).toContain(
+      "Senior Data-Platform Engineer",
+    );
+    expect(personSummary({ ...own, radio_summary_de: " Baut. " }, "de")).toBe("Baut.");
+    expect(personSummary(person, "en")).toBeNull();
   });
 
   it("copes with a person and chapters without data", () => {

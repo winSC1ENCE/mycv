@@ -50,6 +50,8 @@ def upload_to_random(instance: models.Model, filename: str) -> str:
 
 # The PDF header line is one line wide; longer text would wrap into the summary.
 TAGLINE_MAX_CHARS = 70
+# The first radio station shows the summary in a few lines (#159).
+RADIO_SUMMARY_MAX_CHARS = 400
 
 
 class Orderable(models.Model):
@@ -196,6 +198,9 @@ class Person(Orderable):
         help_text='Header line of the PDF, parts separated by " · ". Empty uses the default.',
     )
     tagline_de = models.CharField(max_length=TAGLINE_MAX_CHARS, blank=True)
+    # Text of the first CV-show station (#159); empty keeps the static radio text.
+    radio_summary = models.TextField(blank=True, max_length=RADIO_SUMMARY_MAX_CHARS)
+    radio_summary_de = models.TextField(blank=True, max_length=RADIO_SUMMARY_MAX_CHARS)
     photo = models.ForeignKey(
         MediaAsset, null=True, blank=True, on_delete=models.PROTECT, related_name="people"
     )

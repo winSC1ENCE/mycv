@@ -629,3 +629,24 @@ def test_legacy_media_urls_follow_visibility(api_client: APIClient) -> None:
     urls = [m["url"] for p in granted["projects"] for m in p["media"]]
     assert urls and all("?sig=" in u and "key=" not in u for u in urls)
     assert "?sig=" not in granted["photo"]["url"]
+
+
+def test_radio_summary_is_public_and_editable(
+    api_client: APIClient, admin_client: APIClient
+) -> None:
+    """#159: the first radio station text comes from the person and is limited in length."""
+    person = PersonFactory(radio_summary="Builds platforms.", radio_summary_de="Baut Plattformen.")
+    body = api_client.get("/api/cv/").json()
+    assert (body["radio_summary"], body["radio_summary_de"]) == (
+        "Builds platforms.",
+        "Baut Plattformen.",
+    )
+    url = f"/api/cv/{person.slug}/"
+    ok = admin_client.patch(url, {"radio_summary_de": "Neu."}, format="json")
+    assert ok.status_code == status.HTTP_200_OK
+    person.refresh_from_db()
+    assert person.radio_summary_de == "Neu."
+    too_long = "x" * (models.RADIO_SUMMARY_MAX_CHARS + 1)
+    bad = admin_client.patch(url, {"radio_summary": too_long}, format="json")
+    assert bad.status_code == status.HTTP_400_BAD_REQUEST
+    assert "radio_summary" in bad.json()

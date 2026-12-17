@@ -143,6 +143,12 @@ export function eduRows(model: RadioModel): EduRow[] {
   });
 }
 
+/** Summary of the first station from the admin (#159) in `lang`; null when empty. */
+export function personSummary(person: RadioPerson, lang: Lang): string | null {
+  const text = (lang === "de" ? person.radio_summary_de : person.radio_summary)?.trim() ?? "";
+  return text === "" ? null : text;
+}
+
 /** Role view: person line, summary, three facts and the current position. */
 export function roleView(
   model: RadioModel,
@@ -164,7 +170,7 @@ export function roleView(
   return {
     kicker: [person.full_name, title].filter(Boolean).join(", "),
     headline: tagline,
-    summary: profile.summary[lang],
+    summary: personSummary(person, lang) ?? profile.summary[lang],
     years:
       first === undefined || months === null
         ? null

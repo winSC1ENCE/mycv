@@ -1852,6 +1852,8 @@ export interface components {
             /** @description Header line of the PDF, parts separated by " · ". Empty uses the default. */
             tagline?: string;
             tagline_de?: string;
+            radio_summary?: string;
+            radio_summary_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2018,6 +2020,8 @@ export interface components {
             /** @description Header line of the PDF, parts separated by " · ". Empty uses the default. */
             tagline?: string;
             tagline_de?: string;
+            radio_summary?: string;
+            radio_summary_de?: string;
             readonly photo: components["schemas"]["MediaAsset"];
             readonly photo_funny: components["schemas"]["MediaAsset"];
             /**
@@ -2080,6 +2084,8 @@ export interface components {
             /** @description Header line of the PDF, parts separated by " · ". Empty uses the default. */
             tagline?: string;
             tagline_de?: string;
+            radio_summary?: string;
+            radio_summary_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;
@@ -2137,6 +2143,8 @@ export interface components {
             /** @description Header line of the PDF, parts separated by " · ". Empty uses the default. */
             tagline?: string;
             tagline_de?: string;
+            radio_summary?: string;
+            radio_summary_de?: string;
             photo?: number | null;
             /** @description Profile picture for the active funny theme; falls back to the theme default. */
             photo_funny?: number | null;

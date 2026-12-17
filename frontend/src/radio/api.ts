@@ -42,6 +42,8 @@ export async function loadRadioData(): Promise<RadioData> {
           title_de: cv.title_de,
           tagline: cv.tagline,
           tagline_de: cv.tagline_de,
+          radio_summary: cv.radio_summary ?? "",
+          radio_summary_de: cv.radio_summary_de ?? "",
           // Only the public contact address; the private `email` is masked without key
           // and never used by the radio (decision 2026-12-08, #117).
           email: cv.public_email ?? "",

@@ -7,8 +7,11 @@ import {
   type ChapterFilter,
   type FieldErrors,
 } from "@/api/adminChapters";
-import { extractApiError } from "@/api/errors";
-import { draftToPayload, type ChapterDraft } from "./chapterForm";
+import { extractApiError, isStaleUpdate } from "@/api/errors";
+import { draftToPatch, draftToPayload, type ChapterDraft } from "./chapterForm";
+
+/** Key in the field errors of `save` that marks a 409 (stale form). */
+export const STALE = "_stale";
 
 export const useAdminChaptersStore = defineStore("adminChapters", () => {
   const items = ref<AdminChapter[]>([]);
@@ -32,15 +35,18 @@ export const useAdminChaptersStore = defineStore("adminChapters", () => {
     }
   }
 
-  /** Save a draft. Returns null on success, else field errors ("_" = general). */
+  /**
+   * Save a draft. Returns null on success, else field errors ("_" = general,
+   * `STALE` = the record was changed meanwhile, 409, nothing was saved).
+   */
   async function save(draft: ChapterDraft): Promise<FieldErrors | null> {
     try {
-      const payload = draftToPayload(draft);
-      if (draft.id) await adminChapterApi.update(draft.id, payload);
-      else await adminChapterApi.create(payload);
+      if (draft.id) await adminChapterApi.update(draft.id, draftToPatch(draft));
+      else await adminChapterApi.create(draftToPayload(draft));
       await load();
       return null;
     } catch (err) {
+      if (isStaleUpdate(err)) return { [STALE]: [""] };
       return fieldErrorsOf(err) ?? { _: [extractApiError(err)] };
     }
   }

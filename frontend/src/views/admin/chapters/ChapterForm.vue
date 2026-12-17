@@ -12,7 +12,7 @@
       <label v-if="SUBTYPES[draft.kind].length">
         {{ $t("adminChapters.subtype") }}
         <select v-model="draft.subtype">
-          <option value="">{{ $t("adminChapters.subtypes.") }}</option>
+          <option value="">{{ $t("adminChapters.subtypes.none") }}</option>
           <option v-for="s in SUBTYPES[draft.kind]" :key="s" :value="s">
             {{ $t("adminChapters.subtypes." + s) }}
           </option>
@@ -148,8 +148,14 @@
 
     <ChapterMediaSection :chapter-id="draft.id" />
 
+    <p v-if="stale" class="form-error" role="alert" data-test="stale">
+      {{ $t("adminChapters.stale") }}
+      <button class="btn" type="button" data-test="reload" @click="$emit('reload')">
+        {{ $t("adminChapters.reload") }}
+      </button>
+    </p>
     <p
-      v-if="serverMsg('_') || serverMsg('non_field_errors') || serverMsg('detail')"
+      v-else-if="serverMsg('_') || serverMsg('non_field_errors') || serverMsg('detail')"
       class="form-error"
       role="alert"
     >
@@ -165,12 +171,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { FieldErrors } from "@/api/adminChapters";
 import ChapterDateField from "./ChapterDateField.vue";
 import ChapterMediaSection from "./ChapterMediaSection.vue";
 import { KINDS, SUBTYPES, hasEnd, validateDraft, type ChapterDraft } from "./chapterForm";
+import { STALE } from "./store";
 
 const VISIBILITIES = ["public", "key", "private"];
 const draft = defineModel<ChapterDraft>("draft", { required: true });
@@ -178,13 +185,16 @@ const props = defineProps<{
   technologies: Array<{ id: number; name: string }>;
   serverErrors: FieldErrors | null;
 }>();
-const emit = defineEmits<{ submit: []; cancel: [] }>();
+const emit = defineEmits<{ submit: []; cancel: []; reload: [] }>();
 
 const { t } = useI18n();
 const clientErrors = ref<Record<string, string>>({});
 const titleInput = ref<HTMLInputElement | null>(null);
 
 onMounted(() => titleInput.value?.focus());
+
+/** The record was changed after this form loaded it (409); nothing was saved. */
+const stale = computed(() => props.serverErrors?.[STALE] !== undefined);
 
 function msg(field: string): string {
   const key = clientErrors.value[field];

@@ -133,6 +133,8 @@
     "edit": "Bearbeiten",
     "save": "Speichern",
     "saved": "Gespeichert",
+    "stale": "Inzwischen geändert. Es wurde nichts gespeichert, bitte neu laden.",
+    "reload": "Neu laden",
     "cancel": "Abbrechen",
     "crop": "Zuschneiden & hochladen",
     "chooseFile": "Datei auswählen…",

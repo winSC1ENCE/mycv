@@ -169,7 +169,13 @@
         </div>
       </div>
 
-      <p v-if="saveError" class="form-error">{{ saveError }}</p>
+      <p v-if="stale" class="form-error" role="alert" data-test="stale">
+        {{ $t("admin.stale") }}
+        <button class="btn" type="button" data-test="reload" @click="load">
+          {{ $t("admin.reload") }}
+        </button>
+      </p>
+      <p v-else-if="saveError" class="form-error">{{ saveError }}</p>
       <p v-if="saved" class="form-success">{{ $t("admin.saved") }}</p>
 
       <div class="form-panel__footer">
@@ -184,6 +190,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { cvApi, personApi } from "@/api/admin";
+import { isStaleUpdate } from "@/api/errors";
 import type { Cv, MediaAsset, PersonWrite } from "@/api/types";
 import { FUNNY_OPTIONS, packFor } from "@/themes/registry";
 import MarkdownField from "@/components/base/MarkdownField.vue";
@@ -215,6 +222,10 @@ const error = ref<string | null>(null);
 const saving = ref(false);
 const saveError = ref<string | null>(null);
 const saved = ref(false);
+/** True after a 409: the person was changed meanwhile, nothing was saved. */
+const stale = ref(false);
+/** `updated_at` of the loaded person: the version token sent back when saving (#162). */
+const updatedAt = ref<string | undefined>(undefined);
 
 onMounted(load);
 onMounted(loadPalettes);
@@ -238,9 +249,12 @@ async function loadPalettes(): Promise<void> {
 
 async function load(): Promise<void> {
   loading.value = true;
+  stale.value = false;
+  saveError.value = null;
   try {
     const cv: Cv = await personApi.retrieve();
     originalSlug.value = cv.slug;
+    updatedAt.value = cv.updated_at;
     form.value = {
       slug: cv.slug,
       first_name: cv.first_name,
@@ -298,12 +312,18 @@ async function save(): Promise<void> {
   saved.value = false;
   saving.value = true;
   try {
-    await personApi.update(originalSlug.value, form.value);
+    const stored = await personApi.update(originalSlug.value, {
+      ...form.value,
+      expected_updated_at: updatedAt.value,
+    });
+    updatedAt.value = stored.updated_at ?? updatedAt.value;
+    stale.value = false;
     saved.value = true;
     if (form.value.slug) originalSlug.value = form.value.slug;
     setTimeout(() => (saved.value = false), 2000);
-  } catch {
-    saveError.value = "Save failed.";
+  } catch (err) {
+    if (isStaleUpdate(err)) stale.value = true;
+    else saveError.value = "Save failed.";
   } finally {
     saving.value = false;
   }

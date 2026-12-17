@@ -27,22 +27,32 @@ describe("lane geometry", () => {
   });
 
   it("places a bar on its row, a point on the middle of the row", () => {
-    const bar = markStyle({ lane: "education", point: false, geo });
+    const bar = markStyle({ lane: "education", point: false, geo, track: 0, tracks: 1 });
     expect(bar.left).toBe("10.000%");
     expect(bar.width).toBe("20.000%");
-    expect(bar.top).toBe("calc(1 * var(--rowh) + (var(--rowh) - var(--bh)) / 2)");
+    expect(bar.top).toBe(
+      "calc(1 * var(--rowh) + (var(--rowh) - var(--bh)) / 2 + 0 * min(var(--bh) + 1.5px, (var(--rowh) - var(--bh) - 2px) / 1))",
+    );
     expect(bar["--kc"]).toBe("var(--c-school)");
-    const point = markStyle({ lane: "hobby", point: true, geo });
+    const point = markStyle({ lane: "hobby", point: true, geo, track: 0, tracks: 1 });
     expect(point.left).toBe("20.000%");
     expect(point.width).toBeUndefined();
     expect(point.top).toBe("calc(2 * var(--rowh) + var(--rowh) / 2)");
   });
 
+  it("offsets sub-tracks around the row centre inside the constant row", () => {
+    const a = markStyle({ lane: "work", point: false, geo, track: 0, tracks: 2 });
+    const b = markStyle({ lane: "work", point: false, geo, track: 1, tracks: 2 });
+    expect(a.top).toContain("+ -0.5 * min(");
+    expect(b.top).toContain("+ 0.5 * min(");
+    expect(a.top).toContain("/ 1))");
+  });
+
   it("puts projects on the fourth and milestones on the fifth row with own colours", () => {
-    const proj = markStyle({ lane: "project", point: true, geo });
+    const proj = markStyle({ lane: "project", point: true, geo, track: 0, tracks: 1 });
     expect(proj.top).toBe("calc(3 * var(--rowh) + var(--rowh) / 2)");
     expect(proj["--kc"]).toBe("var(--c-proj)");
-    const mile = markStyle({ lane: "milestone", point: true, geo });
+    const mile = markStyle({ lane: "milestone", point: true, geo, track: 0, tracks: 1 });
     expect(mile.width).toBeUndefined();
     expect(mile.top).toBe("calc(4 * var(--rowh) + var(--rowh) / 2)");
     expect(mile["--kc"]).toBe("var(--c-mile)");

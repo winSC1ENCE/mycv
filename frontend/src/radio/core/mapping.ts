@@ -201,11 +201,12 @@ export function chapterLine(chapter: Chapter, lang: Lang): string {
 
 function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now: Date): Episode {
   const chapter = draft.chapter;
-  // POC `ph`: every hobby is drawn as a point, dated or not. Projects are points at
-  // their start (#138), so overlapping ongoing projects stay pickable one by one.
+  // Projects are points at their start (#138), so overlapping ongoing projects stay
+  // pickable one by one. A hobby with a start is a line (end empty = until today, #169);
+  // a hobby without a start stays a point.
   const undatedPoint =
     chapter.kind === "milestone" || chapter.kind === "project" || chapter.start === null;
-  const point = undatedPoint || draft.lane === "hobby";
+  const point = undatedPoint;
   const title = titleOf(chapter, lang);
   const shortTitle = shortTitleOf(chapter, lang);
   const months = monthsBetween(chapter.start, chapter.end, now);
@@ -229,7 +230,28 @@ function episodeOf(draft: Draft, index: number, axis: TimeAxis, lang: Lang, now:
     line,
     dur: durOf(line),
     geo: geometryOf(draft, point, axis),
+    track: 0,
+    tracks: 1,
   };
+}
+
+/**
+ * Give overlapping bars of one lane their own sub-track (greedy interval packing in
+ * sequence order, so the result is stable). Sets `track` on every bar and `tracks`
+ * (the track count of the lane) on all episodes of the lane; points stay on track 0.
+ */
+export function packTracks(episodes: Episode[]): void {
+  const ends = new Map<TimeLane, number[]>();
+  for (const e of episodes) {
+    if (e.point) continue;
+    const lane = ends.get(e.lane) ?? [];
+    ends.set(e.lane, lane);
+    let t = lane.findIndex((end) => end <= e.geo.a);
+    if (t < 0) t = lane.length;
+    lane[t] = e.geo.b;
+    e.track = t;
+  }
+  for (const e of episodes) e.tracks = Math.max(1, ends.get(e.lane)?.length ?? 1);
 }
 
 /** Episodes of the visible chapters in sequence order (ord ascending). */
@@ -242,7 +264,9 @@ export function buildEpisodes(
   const visible = filterVisible(chapters, accessGranted);
   const axis = buildAxis(visible, now);
   const drafts = draftsOf(visible, axis);
-  return { episodes: drafts.map((d, i) => episodeOf(d, i, axis, lang, now)), axis };
+  const episodes = drafts.map((d, i) => episodeOf(d, i, axis, lang, now));
+  packTracks(episodes);
+  return { episodes, axis };
 }
 
 /** The newest chapter of a lane: ongoing first, else the latest start. */

@@ -28,7 +28,7 @@ export interface Episode {
   ord: number;
   /** Floor of `ord`; the year shown on the flip clock. */
   year: number;
-  /** True for milestones, projects (own lanes) and all hobbies (drawn as a point, POC `ph`). */
+  /** True for milestones, projects (own lanes) and hobbies without a start (drawn as a point). */
   point: boolean;
   /** 1-based number in the visible, sorted list. */
   num: number;
@@ -48,6 +48,10 @@ export interface Episode {
   /** Duration in auto mode [ms]. */
   dur: number;
   geo: Geometry;
+  /** Sub-track of a bar inside its lane (0 = first); points use 0. */
+  track: number;
+  /** Number of sub-tracks of the lane of this episode (at least 1). */
+  tracks: number;
 }
 
 export interface TimeAxis {

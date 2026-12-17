@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { DEFAULT_ROW_HEIGHT } from "../core/pick";
+import { DEFAULT_BAR_HEIGHT, DEFAULT_ROW_HEIGHT } from "../core/pick";
 import { TIME_LANES } from "../core/types";
 import { useRadioPlayerStore } from "../stores/player";
 import { TID, laneId } from "../testids";
@@ -49,8 +49,18 @@ function pointerPick(e: PointerEvent): void {
     r.height > 0
       ? parseFloat(getComputedStyle(host).getPropertyValue("--rowh")) || DEFAULT_ROW_HEIGHT
       : DEFAULT_ROW_HEIGHT;
+  const barHeight =
+    r.height > 0
+      ? parseFloat(getComputedStyle(host).getPropertyValue("--bh")) || DEFAULT_BAR_HEIGHT
+      : DEFAULT_BAR_HEIGHT;
   time.scrubTo(
-    time.pick({ x: e.clientX - r.left, y: e.clientY - r.top, width: r.width, rowHeight }),
+    time.pick({
+      x: e.clientX - r.left,
+      y: e.clientY - r.top,
+      width: r.width,
+      rowHeight,
+      barHeight,
+    }),
   );
 }
 

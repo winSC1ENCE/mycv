@@ -23,6 +23,7 @@ vi.mock("@/api/admin", () => ({
       tagline: "driven data engineer",
       tagline_de: "",
       radio_summary: "Builds platforms.",
+      imprint: "Nicolas M.",
       photo: null,
       photo_funny: null,
       active_funny_theme: "none",
@@ -86,6 +87,30 @@ describe("AdminPersonView radio text (#159)", () => {
         radio_summary: "Builds platforms.",
         radio_summary_de: "Baut Plattformen.",
       }),
+    );
+  });
+});
+
+describe("AdminPersonView imprint (#161)", () => {
+  it("shows both imprint texts with counters and saves them", async () => {
+    const wrapper = mount(AdminPersonView, {
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: true, FileUpload: true, MarkdownField: true },
+      },
+    });
+    await flushPromises();
+    const en = wrapper.get("[data-test=imprint]");
+    expect((en.element as HTMLTextAreaElement).value).toBe("Nicolas M.");
+    expect(en.attributes("maxlength")).toBe("1000");
+    expect(wrapper.text()).toContain("10 / 1000");
+    expect(wrapper.text()).toContain("Imprint (DE)");
+    await wrapper.get("[data-test=imprint-de]").setValue("Nicolas M.\nBern");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(personApi.update).toHaveBeenCalledWith(
+      "nm",
+      expect.objectContaining({ imprint: "Nicolas M.", imprint_de: "Nicolas M.\nBern" }),
     );
   });
 });

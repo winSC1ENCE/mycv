@@ -6931,6 +6931,14 @@
                         "type": "string",
                         "maxLength": 400
                     },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7387,6 +7395,14 @@
                         "type": "string",
                         "maxLength": 400
                     },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "allOf": [
                             {
@@ -7594,6 +7610,14 @@
                         "type": "string",
                         "maxLength": 400
                     },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
                     "photo": {
                         "type": "integer",
                         "nullable": true
@@ -7738,6 +7762,14 @@
                     "radio_summary_de": {
                         "type": "string",
                         "maxLength": 400
+                    },
+                    "imprint": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "imprint_de": {
+                        "type": "string",
+                        "maxLength": 1000
                     },
                     "photo": {
                         "type": "integer",

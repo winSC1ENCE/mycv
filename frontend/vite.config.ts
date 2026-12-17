@@ -10,6 +10,11 @@ export default defineConfig({
   build: {
     // dist/.vite/manifest.json lets scripts/check-bundle.mjs resolve the initial chunks of a route.
     manifest: true,
+    // The only chunks above 500 kB are mermaid.core and its lazy diagram chunks (cynefin, ...).
+    // Mermaid is imported dynamically in utils/readme.ts and loads on the admin README preview
+    // only, never on the public site, so splitting further would not help. 750 kB keeps the
+    // warning for any other chunk that grows.
+    chunkSizeWarningLimit: 750,
   },
   server: {
     port: 3000,

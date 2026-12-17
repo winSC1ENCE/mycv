@@ -87,4 +87,9 @@ describe("start page calls", () => {
     ]);
     expect(fetchMock.mock.calls[0][1].body).toBe('{"username":"u","password":"p"}');
   });
+
+  it("fetchMe returns null for an anonymous 204 answer", async () => {
+    fetchMock.mockResolvedValue(reply(204, ""));
+    expect(await fetchMe()).toBeNull();
+  });
 });

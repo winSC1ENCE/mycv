@@ -269,6 +269,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description Session probe of the SPA: 200 with the user, 204 for anonymous visitors.
+         *
+         *     Anonymous is a normal state, not an error. A 403 would be logged as a
+         *     django.request WARNING on every page view and show up as a failed request in
+         *     the browser console. Staff and regular users see the same 200 body as before.
+         */
         get: operations["auth_me_retrieve"];
         put?: never;
         post?: never;
@@ -3256,6 +3263,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

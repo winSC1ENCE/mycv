@@ -44,6 +44,11 @@ dev = [
     "pytest-xdist>=3.6",
 ]
 
+[tool.uv]
+# Minimum uv only: the shared lint-test workflow (ci-workflows v1) installs the latest uv,
+# so an upper bound fails CI. The pinned version lives in pipeline.yml (setup-uv) and the Dockerfile.
+required-version = ">=0.9.18"
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"

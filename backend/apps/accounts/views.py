@@ -35,8 +35,17 @@ class LogoutView(APIView):
 
 
 class MeView(APIView):
-    permission_classes = [IsAuthenticated]
+    """Session probe of the SPA: 200 with the user, 204 for anonymous visitors.
 
-    @extend_schema(responses={200: UserSerializer})
+    Anonymous is a normal state, not an error. A 403 would be logged as a
+    django.request WARNING on every page view and show up as a failed request in
+    the browser console. Staff and regular users see the same 200 body as before.
+    """
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: UserSerializer, 204: None})
     def get(self, request: Request) -> Response:
-        return Response(UserSerializer(request.user).data)  # type: ignore[arg-type]
+        if not request.user.is_authenticated:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(UserSerializer(request.user).data)

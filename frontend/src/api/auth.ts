@@ -9,6 +9,7 @@ export async function logout(): Promise<void> {
   await request<void>("POST", "/auth/logout/");
 }
 
-export async function fetchMe(): Promise<User> {
-  return request<User>("GET", "/auth/me/");
+/** The session user, or null for anonymous visitors (the API answers 204, not an error). */
+export async function fetchMe(): Promise<User | null> {
+  return (await request<User | undefined>("GET", "/auth/me/")) ?? null;
 }

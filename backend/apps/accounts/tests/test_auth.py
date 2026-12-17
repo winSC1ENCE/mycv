@@ -94,6 +94,9 @@ def test_me_authenticated(client, user):
     assert resp.json()["username"] == "nicolas"
 
 
-def test_me_anonymous(client):
-    resp = client.get(reverse("auth-me"))
-    assert resp.status_code == 403
+def test_me_anonymous(client, caplog):
+    with caplog.at_level("WARNING", logger="django.request"):
+        resp = client.get(reverse("auth-me"))
+    assert resp.status_code == 204
+    assert not resp.content
+    assert not [r for r in caplog.records if r.name == "django.request"]

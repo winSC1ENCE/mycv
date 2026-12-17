@@ -26,8 +26,10 @@ const fixture = JSON.parse(
 ) as { person: Record<string, unknown>; chapters: unknown[] };
 
 // The production build has no fixture fallback, so GET /api/cv/ is answered with the
-// Radio fixture. Keeps the gate deterministic and independent of a backend.
+// Radio fixture and the anonymous session probe with 204. Keeps the gate deterministic and independent of a backend.
 async function mockCv(page: Page): Promise<void> {
+  // vite preview has no backend; without this the proxy logs ECONNREFUSED for the session probe.
+  await page.route("**/api/auth/me/", (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/cv/**", (route) =>
     route.fulfill({
       json: {

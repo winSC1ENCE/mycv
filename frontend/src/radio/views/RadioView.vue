@@ -17,6 +17,7 @@ import { useI18n } from "vue-i18n";
 import { getStoredAccessKey, storeAccessKey } from "@/api/client";
 import { usePageMeta } from "@/composables/usePageMeta";
 import { useLocaleStore } from "@/stores/locale";
+import { useRefreshGuard } from "../composables/useRefreshGuard";
 import { useScrollLock } from "../composables/useScrollLock";
 import { approxMinutes } from "../core/format";
 import { msg } from "../core/text";
@@ -153,6 +154,8 @@ watch(
 const keyOpen = ref(false);
 const keyDialog = ref<InstanceType<typeof HomeKeyDialog> | null>(null);
 const keyBusy = ref(false);
+// Native pull-to-refresh only on the plain home: off while the player/time overlay or the key dialog is open.
+useRefreshGuard(computed(() => player.open || keyOpen.value));
 const keyError = ref<"" | "wrong" | "error">("");
 
 async function submitKey(key: string): Promise<void> {

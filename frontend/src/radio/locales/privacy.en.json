@@ -2,7 +2,6 @@
   "radioprivacy": {
     "title": "Privacy",
     "description": "Privacy notice of CV Radio bynico.ch",
-    "draft": "Draft, not legal advice.",
     "back": "Back to home",
     "brand": "CV Radio",
     "language": "Language",
@@ -38,11 +37,16 @@
       },
       "contact": {
         "title": "Contact",
-        "body": "Questions about privacy, access or deletion: see the contact on the start page."
+        "body": "Questions about privacy, access or deletion: see the imprint at the end of this page."
       },
       "legal": {
         "title": "Legal basis",
         "body": "Processing follows the Swiss Federal Act on Data Protection (FADP/DSG), as far as needed to run the site and present the CV (good faith, proportionality)."
+      },
+      "imprint": {
+        "title": "Imprint",
+        "loading": "Loading imprint.",
+        "empty": "No imprint details are available at the moment."
       }
     }
   }

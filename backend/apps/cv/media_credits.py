@@ -9,6 +9,7 @@ the credit at the image and the privacy page lists all public credits
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from django.db.models import Q
 from drf_spectacular.utils import extend_schema
@@ -54,12 +55,38 @@ class CreditSerializer(serializers.Serializer[Any]):
     modified = serializers.BooleanField()
 
 
-class MediaCreditEntrySerializer(serializers.Serializer[Any]):
-    """One entry of the public credits list (schema only)."""
+class CreditChapterSerializer(serializers.Serializer[Any]):
+    """Chapter title of a credit group (schema only)."""
 
     title = serializers.CharField()
     title_de = serializers.CharField()
+
+
+class MediaCreditEntrySerializer(serializers.Serializer[Any]):
+    """One group of the public credits list (schema only)."""
+
     credit = CreditSerializer()
+    chapters = CreditChapterSerializer(many=True)
+
+
+def _common_source(urls: list[str]) -> str:
+    """Return the source URL shared by a group of credits.
+
+    Args:
+        urls: Source URLs of the grouped images, in order of appearance.
+
+    Returns:
+        The URL if all are equal, else ``https://<host>/`` if all share one host,
+        else the first URL.
+    """
+    unique = list(dict.fromkeys(urls))
+    if len(unique) == 1:
+        return unique[0]
+    parts = [urlsplit(u) for u in unique]
+    hosts = {p.netloc for p in parts}
+    if len(hosts) == 1 and parts[0].scheme and parts[0].netloc:
+        return f"{parts[0].scheme}://{parts[0].netloc}/"
+    return unique[0]
 
 
 class MediaCreditsView(APIView):
@@ -76,7 +103,8 @@ class MediaCreditsView(APIView):
             request: Anonymous GET; an access key changes nothing.
 
         Returns:
-            Entries sorted by chapter order, then image order; each asset once.
+            Groups of identical credits (author, licence, modified), ordered by first
+            appearance (chapter order, then image order); each chapter once per group.
         """
         links = (
             models.ChapterMedia.objects.filter(
@@ -92,16 +120,30 @@ class MediaCreditsView(APIView):
             .order_by("chapter__order", "chapter__id", "order", "id")
         )
         seen: set[int] = set()
-        entries: list[dict[str, Any]] = []
+        groups: dict[tuple[Any, ...], dict[str, Any]] = {}
         for link in links:
             if link.media_id in seen:
                 continue
             seen.add(link.media_id)
-            entries.append(
-                {
-                    "title": link.chapter.title,
-                    "title_de": link.chapter.title_de,
-                    "credit": credit_of(link.media),
-                }
+            credit = credit_of(link.media)
+            assert credit is not None  # own images are excluded above
+            key = (
+                credit["author"],
+                credit["license"],
+                credit["license_label"],
+                credit["license_url"],
+                credit["modified"],
             )
+            group = groups.setdefault(key, {"credit": credit, "sources": [], "chapters": {}})
+            group["sources"].append(credit["source_url"])
+            group["chapters"].setdefault(
+                link.chapter_id, {"title": link.chapter.title, "title_de": link.chapter.title_de}
+            )
+        entries = [
+            {
+                "credit": {**g["credit"], "source_url": _common_source(g["sources"])},
+                "chapters": list(g["chapters"].values()),
+            }
+            for g in groups.values()
+        ]
         return Response(entries)

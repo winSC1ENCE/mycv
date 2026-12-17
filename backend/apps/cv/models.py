@@ -52,6 +52,8 @@ def upload_to_random(instance: models.Model, filename: str) -> str:
 TAGLINE_MAX_CHARS = 70
 # The first radio station shows the summary in a few lines (#159).
 RADIO_SUMMARY_MAX_CHARS = 400
+# Imprint text on the privacy page, plain text with line breaks (#161).
+IMPRINT_MAX_CHARS = 1000
 
 
 class Orderable(models.Model):
@@ -201,6 +203,9 @@ class Person(Orderable):
     # Text of the first CV-show station (#159); empty keeps the static radio text.
     radio_summary = models.TextField(blank=True, max_length=RADIO_SUMMARY_MAX_CHARS)
     radio_summary_de = models.TextField(blank=True, max_length=RADIO_SUMMARY_MAX_CHARS)
+    # Imprint text of the privacy page (#161); name, location, e-mail come from the person.
+    imprint = models.TextField(blank=True, max_length=IMPRINT_MAX_CHARS)
+    imprint_de = models.TextField(blank=True, max_length=IMPRINT_MAX_CHARS)
     photo = models.ForeignKey(
         MediaAsset, null=True, blank=True, on_delete=models.PROTECT, related_name="people"
     )

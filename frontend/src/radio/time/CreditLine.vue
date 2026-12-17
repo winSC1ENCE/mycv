@@ -5,10 +5,10 @@ import { MEDIA_PREFIX } from "../testids";
 import type { MediaCredit } from "../types";
 
 /**
- * Credit of a third-party image (#153): "Photo: author, licence (modified)", with links
+ * Credit of a third-party image (#153): "Image: author, licence (modified)", with links
  * to the source and the licence. Only http(s) links are rendered; others stay text.
  */
-const props = defineProps<{ credit: MediaCredit; n?: number | string }>();
+const props = defineProps<{ credit: MediaCredit; n?: number | string; chapters?: string }>();
 const { t } = useI18n();
 
 const isWeb = (url: string): boolean => /^https?:\/\/[^\s]+$/i.test(url);
@@ -29,5 +29,6 @@ const licence = computed(() => (isWeb(props.credit.license_url) ? props.credit.l
     }}</a>
     <template v-else>{{ credit.license_label }}</template>
     <template v-if="credit.modified"> ({{ t("radiomedia.credit.modified") }})</template>
+    <template v-if="chapters">: {{ chapters }}</template>
   </small>
 </template>

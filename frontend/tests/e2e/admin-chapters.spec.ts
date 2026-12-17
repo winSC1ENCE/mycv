@@ -113,6 +113,40 @@ test("edit a chapter and persist the change", async ({ page }) => {
   await expect(edited.locator('[data-test="visibility-badge"]')).toHaveText("Private");
 });
 
+test("an unchanged save keeps the subtype and sends only the token (#162)", async ({ page }) => {
+  await row(page, projectTitle).getByRole("button", { name: "Edit" }).click();
+  await expect(formSelect(page, "Subtype")).toHaveValue("code");
+  const request = page.waitForRequest(
+    (r) => r.url().includes("/api/admin/chapters/") && r.method() === "PATCH",
+  );
+  expect(await save(page, "PATCH")).toBe(200);
+  const body = (await request).postDataJSON() as Record<string, unknown>;
+  expect(Object.keys(body)).toEqual(["expected_updated_at"]);
+  await row(page, projectTitle).getByRole("button", { name: "Edit" }).click();
+  await expect(formSelect(page, "Subtype")).toHaveValue("code");
+});
+
+test("a stale form is refused with 409 and offers a reload (#162)", async ({ page }) => {
+  await row(page, projectTitle).getByRole("button", { name: "Edit" }).click();
+  // Pretend the form was loaded long ago: the stored record is newer than the token.
+  await page.route("**/api/admin/chapters/*/", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    await route.continue({
+      postData: JSON.stringify({ ...body, expected_updated_at: "2000-01-01T00:00:00+00:00" }),
+    });
+  });
+  await page.getByLabel("Title (EN)", { exact: true }).fill(`${projectTitle} stale`);
+  expect(await save(page, "PATCH")).toBe(409);
+  await expect(page.locator(".form-panel [data-test='stale']")).toContainText(
+    "Changed in the meantime",
+  );
+  await page.unroute("**/api/admin/chapters/*/");
+  await page.locator(".form-panel [data-test='reload']").click();
+  await expect(page.locator(".form-panel [data-test='stale']")).toHaveCount(0);
+  await expect(page.getByLabel("Title (EN)", { exact: true })).toHaveValue(projectTitle);
+});
+
 test("filter by kind and visibility", async ({ page }) => {
   await filterSelect(page, "Kind").selectOption("hobby");
   await expect(row(page, hobbyTitle)).toHaveCount(1);

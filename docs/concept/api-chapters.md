@@ -83,6 +83,17 @@ Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 
 ## Bildnachweise (#153)
 
-`GET /api/media-credits/` (anonym, ohne Schluessel): Liste `[{"title", "title_de", "credit"}]` aller fremden Bilder, die oeffentlich sichtbar sind (Titelbild und Galerie oeffentlicher Kapitel, nicht `requires_key`, veroeffentlicht). Jedes Bild einmal, sortiert nach Kapitel- und Bildreihenfolge. Die Datenschutzseite listet sie unter "Bildnachweise".
+`GET /api/media-credits/` (anonym, ohne Schluessel): Liste `[{"credit", "chapters": [{"title", "title_de"}]}]` aller fremden Bilder, die oeffentlich sichtbar sind (Titelbild und Galerie oeffentlicher Kapitel, nicht `requires_key`, veroeffentlicht). Seit #157 gruppiert das Backend identische Nachweise (gleicher Urheber, gleiche Lizenz inkl. Label und URL, gleiches `modified`) zu einem Eintrag. `credit` entspricht dem Nachweis am Bild; `source_url` ist die gemeinsame Quelle, wenn alle gleich sind, sonst `https://<host>/` wenn alle denselben Host haben, sonst die erste Quelle. `chapters` nennt jedes Kapitel einmal in Kapitelreihenfolge. Sortiert nach dem ersten Auftreten (Kapitel-, dann Bildreihenfolge). Die Datenschutzseite zeigt eine Zeile je Gruppe unter "Bildnachweise", z. B. "Bild: Lucide Icons, ISC License (bearbeitet): METAS, BAZG, USZ". Das Label an Kacheln, Grossansicht und Liste lautet "Bild:" / "Image:".
 
 Felder am `MediaAsset`: `license` (`own`, `cc0`, `cc-by-3.0`, `cc-by-4.0`, `cc-by-sa-3.0`, `cc-by-sa-4.0`, `pd`, `other`; Default `own`), `credit_author`, `credit_source_url`, `license_name`, `license_url` (nur bei `other`), `credit_modified`. Ausser bei `own` sind Urheber und Quelle Pflicht, bei `other` zusaetzlich Name und URL der Lizenz (Admin-API `PATCH .../media/<id>/` prueft mit den gespeicherten Werten, Django-Admin ueber `clean()`). Fremde Bilder werden hochgeladen und lokal ausgeliefert, nie direkt verlinkt.
+
+## Admin: Schutz vor veraltetem Formular (#162)
+
+Gilt fuer `PATCH`/`PUT /api/admin/chapters/<id>/` und `PATCH`/`PUT /api/cv/<slug>/` (Person). Ein Formular, das lange offen war, darf neuere Daten (zum Beispiel von einem Skript) nicht ueberschreiben (optimistische Sperre).
+
+- Lesen: Kapitel (`/api/admin/chapters/`) und Person (`/api/cv/`, `/api/admin/cv/`) liefern das schreibgeschuetzte Feld `updated_at` (ISO 8601 mit Offset, Mikrosekunden).
+- Schreiben: der Client schickt den geladenen Wert im Body als `expected_updated_at`. Gewaehlt ist ein Body-Feld statt `If-Unmodified-Since` oder `If-Match`: HTTP-Datumswerte haben nur Sekundenaufloesung, ein Skript im selben Moment bliebe unbemerkt, und das Feld reist mit dem JSON, das die Admin-Oberflaeche ohnehin baut.
+- Ist der gespeicherte Datensatz neuer als `expected_updated_at`, antwortet der Server `409` mit `{"detail": "...", "code": "stale_update", "current_updated_at": "..."}` und speichert nichts. Gleicher Wert: speichert normal; neuer Wert danach in der Antwort.
+- Ohne das Feld (oder leer/`null`) wird nicht geprueft: Skripte und der Django-Admin arbeiten wie bisher. Ein Wert, der kein ISO-8601-Datum mit Offset ist, gibt `400` (`expected_updated_at`).
+- Umsetzung: `apps/cv/concurrency.py` (`OptimisticLockMixin`, geprueft vor dem Speichern). Medien eines Kapitels (`/media/`) aendern `updated_at` des Kapitels nicht.
+- Vue-Admin: oeffnet ein Kapitel mit dem frisch geladenen Datensatz (nicht mit der alten Liste), sendet beim Bearbeiten nur die geaenderten Felder plus `expected_updated_at` (ein Speichern ohne Aenderung sendet nur den Token) und zeigt bei `409` "Inzwischen geaendert" (DE/EN) mit der Aktion "Neu laden", die den gespeicherten Stand zeigt statt zu ueberschreiben. Die Personenseite sendet das ganze Formular plus `expected_updated_at` und zeigt dieselbe Meldung.

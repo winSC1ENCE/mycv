@@ -14,14 +14,23 @@ async function open(page: import("@playwright/test").Page, locale: "de" | "en", 
     [LOCALE_KEY, locale, THEME_KEY, theme],
   );
   await page.route("**/api/cv/**", (route) =>
-    route.fulfill({ json: { full_name: "Test", social_links: [], chapters: [] } }),
+    route.fulfill({
+      json: {
+        full_name: "Test Person",
+        location: "Bern",
+        public_email: "hi@example.ch",
+        imprint: "Imprint text",
+        imprint_de: "Impressum Text",
+        social_links: [],
+        chapters: [],
+      },
+    }),
   );
   await page.route("**/api/media-credits/", (route) =>
     route.fulfill({
       json: [
         {
-          title: "Born",
-          title_de: "Geboren",
+          chapters: [{ title: "Born", title_de: "Geboren" }],
           credit: {
             author: "Roland zh",
             source_url: "https://commons.wikimedia.org/wiki/File:X.jpg",
@@ -42,7 +51,7 @@ test.describe("radio privacy page", () => {
   test("renders in German", async ({ page }) => {
     await open(page, "de");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Datenschutz");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(8);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
     // #153: image credits with links to source and licence
     const credits = page.getByTestId("radio-privacy-credits");
     await expect(credits).toContainText("Geboren");
@@ -51,6 +60,16 @@ test.describe("radio privacy page", () => {
       "https://commons.wikimedia.org/wiki/File:X.jpg",
     );
     await expect(page.getByText("Hetzner Online GmbH")).toBeVisible();
+    // #161: no draft notice, imprint with person data and the German text
+    await expect(page.getByText("Entwurf")).toHaveCount(0);
+    const imprint = page.getByTestId("radio-privacy-imprint");
+    await expect(imprint).toContainText("Test Person");
+    await expect(imprint).toContainText("Bern");
+    await expect(imprint).toContainText("Impressum Text");
+    await expect(imprint.getByRole("link", { name: "hi@example.ch" })).toHaveAttribute(
+      "href",
+      "mailto:hi@example.ch",
+    );
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
   });
 

@@ -123,7 +123,7 @@ test.describe("radio media", () => {
       ]);
       await openTime(page);
       const line = page.getByTestId("radio-media-credit-1");
-      await expect(line).toHaveText(/Foto: Roland zh, CC BY-SA 3.0 \(bearbeitet\)/);
+      await expect(line).toHaveText(/Bild: Roland zh, CC BY-SA 3.0 \(bearbeitet\)/);
       await expect(line.getByRole("link", { name: "CC BY-SA 3.0" })).toHaveAttribute(
         "href",
         "https://creativecommons.org/licenses/by-sa/3.0/",

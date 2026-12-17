@@ -128,6 +128,8 @@
     "edit": "Edit",
     "save": "Save",
     "saved": "Saved",
+    "stale": "Changed in the meantime. Nothing was saved; please reload.",
+    "reload": "Reload",
     "cancel": "Cancel",
     "crop": "Crop & Upload",
     "chooseFile": "Choose file…",
@@ -219,6 +221,9 @@
       "radio_summary": "Radio text first station (EN)",
       "radio_summary_de": "Radio text first station (DE)",
       "radioSummaryHint": "Empty: the radio default text.",
+      "imprint": "Imprint (EN)",
+      "imprint_de": "Imprint (DE)",
+      "imprintHint": "Name, location and public e-mail are taken from the person automatically. Plain text with line breaks; links as [text](https://...).",
       "taglineHint": "parts separated by ·; empty uses the default",
       "pdf_design": "PDF design (default)",
       "pdf_variant": "PDF variant (default)",
@@ -270,7 +275,6 @@
   "privacy": {
     "title": "Privacy",
     "description": "Privacy notice of CV Radio bynico.ch",
-    "draft": "Draft, not legal advice.",
     "backHome": "Back to home",
     "sections": {
       "overview": {

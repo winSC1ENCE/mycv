@@ -141,7 +141,7 @@ describe("filter automaton", () => {
 
 describe("pick", () => {
   const ep = (id: number, lane: TimeLane, a: number, b: number): Episode =>
-    ({ id, lane, geo: { a, b } }) as unknown as Episode;
+    ({ id, lane, geo: { a, b }, track: 0, tracks: 1 }) as unknown as Episode;
   const seq = [ep(1, "work", 0.1, 0.4), ep(2, "work", 0.5, 0.9), ep(3, "education", 0.2, 0.3)];
   const at = (x: number, y: number): number | undefined =>
     pickEpisode(seq, { x, y, width: 100, rowHeight: 32 })?.id;
@@ -157,6 +157,20 @@ describe("pick", () => {
     expect(at(25, 70)).toBe(3);
     expect(at(-50, 500)).toBe(1);
     expect(at(500, 0)).toBe(2);
+  });
+
+  it("picks the sub-track under the pointer for overlapping bars (#169)", () => {
+    const sub = (id: number, a: number, b: number, track: number): Episode =>
+      ({ id, lane: "work", geo: { a, b }, track, tracks: 2 }) as unknown as Episode;
+    const two = [sub(1, 0.1, 0.8, 0), sub(2, 0.3, 0.6, 1)];
+    // Row 0 (32 px): centre 16 px, pitch min(6.5, 25) = 6.5 px.
+    const at2 = (y: number): number | undefined =>
+      pickEpisode(two, { x: 45, y, width: 100, rowHeight: 32 })?.id;
+    expect(at2(12)).toBe(1);
+    expect(at2(20)).toBe(2);
+    expect(pickEpisode(two, { x: 20, y: 20, width: 100, rowHeight: 32 })?.id).toBe(1);
+    // A narrow row squeezes the pitch: (24 - 5 - 2) / 1 = 17 > 6.5, so 6.5 px still.
+    expect(pickEpisode(two, { x: 45, y: 14, width: 100, rowHeight: 24, barHeight: 6 })?.id).toBe(2);
   });
 
   it("prefers the narrower range on a tie and handles empty input", () => {

@@ -15,7 +15,8 @@ Verbindlicher Plan: `docs/concept/plan-radio-poc.md` (inkl. Abschnitte "Entschei
 - Rauschen auch bei reduced motion wie im POC (Ton-Schalter, Default an, nicht persistiert).
 - Datenschutz, Classic und Mail als kleine feste Zeile unten im Home.
 - `project` auf eigener Bahn "Projekte" als Punkt am Startdatum (#138, ersetzt woodwork -> Hobby, code -> Beruf), `milestone` als Punkt auf einer eigenen Bahn "Meilensteine" (U4-17, ersetzt die Zuordnung zur zeitlich naechsten Bahn).
-- Hobby ohne `start`: Punkt am Bahnende, deterministisch.
+- Hobby ohne `start`: Punkt am Bahnende, deterministisch. Hobby mit `start` ist eine feine Linie wie Beruf und Ausbildung (leeres `end` = bis heute, U4-39, #169).
+- Ueberlappende Balken einer Bahn bekommen je eine eigene Unterspur (`packTracks` in `core/mapping.ts`, greedy in Folgenreihenfolge, daher stabil). Die Zeilenhoehe bleibt konstant: die Unterspuren teilen sich die Zeile (Abstand Balkenhoehe + 1,5 px, bei vielen Spuren enger). Das Antippen nimmt die Unterspur unter dem Finger (`pickEpisode`, `trackPitch`).
 - Persistenz: bestehende Keys bleiben (`mycv:radio-theme`, Sprache aus dem globalen locale-Store, `mycv:access_key`). Der POC-Key `rm-lang`/`rm-theme` wird nicht gelesen. Kein neuer Key ohne Eintrag im Datenschutzhinweis (keine Analytics).
 - Entschieden (Home-Strang): `theme-color` entspricht dem Seitenhintergrund, hell `#f4f6f1`, dunkel `#131717` (POC-Code `#dfe3e9`/`#0b0c0f` und POC-index.html sind untereinander inkonsistent).
 - Offen (niedrig): reduced motion; Annahme RDS statisch (abgeschnitten, kein Scroll), Signal-Jitter aus, Rausch-Burst weiter. Zu bestaetigen durch Nicolas.

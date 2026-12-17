@@ -241,15 +241,43 @@ describe("lanes: milestone and project table", () => {
     expect((bar?.geo.b ?? 0) - (bar?.geo.a ?? 0)).toBeGreaterThanOrEqual(0.012);
   });
 
-  it("draws every hobby as a point, dated or not (POC ph)", () => {
+  it("draws a hobby with a period as a line, an open end runs to today (#169)", () => {
     const m = model([
       mk({ id: 1, kind: "hobby", start: "2010-01-01", end: "2012-12-31" }),
-      mk({ id: 2, kind: "work", start: "2010-01-01", end: "2012-12-31" }),
+      mk({ id: 2, kind: "hobby", start: "2015-01-01", end: null }),
+      mk({ id: 3, kind: "hobby", start: null, end: null }),
     ]);
-    const hobby = m.episodes.find((e) => e.id === 1);
-    expect(hobby?.point).toBe(true);
-    expect((hobby?.geo.b ?? 0) - (hobby?.geo.a ?? 0)).toBeCloseTo(0.02);
-    expect(m.episodes.find((e) => e.id === 2)?.point).toBe(false);
+    const closed = m.episodes.find((e) => e.id === 1);
+    expect(closed?.point).toBe(false);
+    expect((closed?.geo.b ?? 0) - (closed?.geo.a ?? 0)).toBeGreaterThan(0.05);
+    const open = m.episodes.find((e) => e.id === 2);
+    expect(open?.point).toBe(false);
+    expect(open?.geo.b).toBeCloseTo(1, 1);
+    expect(m.episodes.find((e) => e.id === 3)?.point).toBe(true);
+  });
+
+  it("packs overlapping bars of a lane into sub-tracks, stable and per lane (#169)", () => {
+    const m = model([
+      mk({ id: 1, kind: "work", start: "2010-01-01", end: "2014-12-31" }),
+      mk({ id: 2, kind: "work", start: "2012-01-01", end: "2013-12-31" }),
+      mk({ id: 3, kind: "work", start: "2013-01-01", end: "2016-12-31" }),
+      mk({ id: 4, kind: "work", start: "2017-01-01", end: "2018-12-31" }),
+      mk({ id: 5, kind: "education", start: "2010-01-01", end: "2018-12-31" }),
+      mk({ id: 6, kind: "milestone", start: "2012-06-01", end: null }),
+    ]);
+    const by = (id: number) => m.episodes.find((e) => e.id === id);
+    expect([1, 2, 3, 4].map((id) => by(id)?.track)).toEqual([0, 1, 2, 0]);
+    expect([1, 2, 3, 4].map((id) => by(id)?.tracks)).toEqual([3, 3, 3, 3]);
+    expect(by(5)).toMatchObject({ track: 0, tracks: 1 });
+    expect(by(6)).toMatchObject({ track: 0, tracks: 1 });
+  });
+
+  it("keeps touching bars on one track", () => {
+    const m = model([
+      mk({ id: 1, kind: "work", start: "2010-01-01", end: "2010-12-31" }),
+      mk({ id: 2, kind: "work", start: "2011-01-01", end: "2012-12-31" }),
+    ]);
+    expect(m.episodes.map((e) => e.tracks)).toEqual([1, 1]);
   });
 
   it("places hobbies without start deterministically at the end of the lane", () => {

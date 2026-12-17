@@ -1,4 +1,5 @@
 import type { Episode, TimeAxis, TimeLane } from "../core/types";
+import { TRACK_GAP } from "../core/pick";
 import { TIME_LANES } from "../core/types";
 
 /** Colour token of a lane (`--c-<token>`): the POC names are work, school, life; mile and proj are new. */
@@ -25,7 +26,9 @@ export function isRing(e: Pick<Episode, "lane" | "point" | "chapter">): boolean 
 }
 
 /** Style of a bar or a point of an episode on the lane box. */
-export function markStyle(e: Pick<Episode, "lane" | "point" | "geo">): Record<string, string> {
+export function markStyle(
+  e: Pick<Episode, "lane" | "point" | "geo" | "track" | "tracks">,
+): Record<string, string> {
   const row = TIME_LANES.indexOf(e.lane);
   const kc = `var(--c-${LANE_TOKEN[e.lane]})`;
   if (e.point) {
@@ -35,10 +38,13 @@ export function markStyle(e: Pick<Episode, "lane" | "point" | "geo">): Record<st
       "--kc": kc,
     };
   }
+  // Sub-tracks share the constant row: offset (in pitches) from the row centre, pitch as in `trackPitch`.
+  const slot = e.track - (e.tracks - 1) / 2;
+  const pitch = `min(var(--bh) + ${TRACK_GAP}px, (var(--rowh) - var(--bh) - 2px) / ${Math.max(1, e.tracks - 1)})`;
   return {
     left: pct(e.geo.a),
     width: pct(e.geo.b - e.geo.a),
-    top: `calc(${row} * var(--rowh) + (var(--rowh) - var(--bh)) / 2)`,
+    top: `calc(${row} * var(--rowh) + (var(--rowh) - var(--bh)) / 2 + ${slot} * ${pitch})`,
     "--kc": kc,
   };
 }

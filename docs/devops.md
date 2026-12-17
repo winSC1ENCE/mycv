@@ -41,8 +41,8 @@ feature/<desc> ──PR──▶ develop ──release PR──▶ main ──me
 | Tool                    | Version | Notes                                                               |
 | ----------------------- | ------- | ------------------------------------------------------------------- |
 | Docker + Compose plugin | recent  | runs the whole stack                                                |
-| `uv`                    | latest  | Python deps/runner (backend runs `uv run` **inside** the container) |
-| Node                    | 20      | only needed for editor tooling; tests/build also run in CI          |
+| `uv`                    | 0.9.x   | Python deps/runner (backend runs `uv run` **inside** the container) |
+| Node                    | 22      | only needed for editor tooling; tests/build also run in CI          |
 | `pre-commit`            | latest  | install the hooks once: `pre-commit install`                        |
 
 ```bash
@@ -136,7 +136,8 @@ gh pr create --base develop --fill        # or open the PR in the GitHub UI
 `pipeline.yml` runs on the PR (targets `develop` and `main`) and must be **fully green** before merge:
 
 - **Backend** - `ruff`, `black --check`, `mypy`, `bandit`, `pytest` (100% coverage), Python 3.14.
-- **Frontend** - `eslint`, `prettier --check` (`npm run format:check`), `vue-tsc` typecheck, `vitest`, `vite build`, Node 20.
+- **Frontend** - `eslint`, `prettier --check` (`npm run format:check`), `vue-tsc` typecheck, `vitest`, `vite build`, Node 22. `uv` is pinned to 0.9.18 (`setup-uv` `version` in the pipeline, `required-version` in `backend/pyproject.toml`).
+- **Session probe** - `GET /api/auth/me/` answers 204 for anonymous visitors instead of 403, so `django.request` logs no WARNING per page view. The perf suite mocks it via `page.route` (vite preview has no backend).
 - **Playwright E2E + a11y** - runs in parallel to the other gates, split into two jobs:
   `e2e (app)` (project `chromium`, shared DB, 1 worker, plus the performance suite) and
   `e2e (layout)` (project `chromium-scrollbars`, mocked API, 3 workers).

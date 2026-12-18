@@ -55,7 +55,6 @@ function mountView(): { wrapper: VueWrapper; i18n: ReturnType<typeof createI18n>
     history: createMemoryHistory(),
     routes: [
       { path: "/", name: "home", component: stub },
-      { path: "/classic", name: "classic", component: stub },
       { path: "/datenschutz", name: "privacy", component: stub },
     ],
   });
@@ -334,11 +333,10 @@ describe("home view", () => {
     wrapper.unmount();
   });
 
-  it("footer has privacy and mail links, no classic link", async () => {
+  it("footer has privacy and mail links", async () => {
     const { wrapper } = mountView();
     await flushPromises();
     expect(tid(wrapper, TID.footerPrivacy).attributes("href")).toBe("/datenschutz");
-    expect(wrapper.find(`[data-testid="${TID.footerClassic}"]`).exists()).toBe(false);
     expect(tid(wrapper, TID.footerMail).attributes("href")).toBe(`mailto:${poc.person.email}`);
     wrapper.unmount();
   });

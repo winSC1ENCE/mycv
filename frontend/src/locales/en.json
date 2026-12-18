@@ -1,66 +1,8 @@
 {
-  "sensitive": {
-    "tooltip": "Order access via info{'@'}bynico.ch",
-    "ariaLabel": "Sensitive - request access via info{'@'}bynico.ch"
-  },
   "nav": {
     "brand": "Nicolas Mischler",
-    "summary": "Profile",
-    "timeline": "Timeline",
-    "experience": "Experience",
-    "education": "Education",
     "skills": "Skills",
-    "certificates": "Certificates",
-    "projects": "Projects",
-    "contact": "Contact"
-  },
-  "projects": {
-    "source_code": "Source code"
-  },
-  "themes": {
-    "virus": {
-      "counter": "{n} infections contained",
-      "profile": {
-        "lead": "Specialist in containing:",
-        "items": ["Data chaos", "Legacy systems", "Manual Excel processes", "Unknown data sources"]
-      },
-      "egg": {
-        "button": "🦠 Trace pathogens",
-        "title": "National Surveillance System",
-        "intro": "R₀ (reproduction number) — spread of best practices:",
-        "valueHead": "R₀",
-        "footnote": "Warning: the candidate spreads best practices at epidemic speed.",
-        "rows": {
-          "python": "Python knowledge",
-          "sql": "SQL skills",
-          "automation": "Automation"
-        }
-      }
-    },
-    "power": {
-      "counter": "{n} volts jolted",
-      "profile": {
-        "lead": "Powered by:",
-        "items": [
-          "Rapid iteration",
-          "High-voltage debugging",
-          "Full-stack current",
-          "Short-circuit fixes"
-        ]
-      },
-      "egg": {
-        "button": "⚡ Check voltage",
-        "title": "Power Grid Diagnostics",
-        "intro": "Voltage readings — output under full load:",
-        "valueHead": "Voltage",
-        "footnote": "Warning: the candidate operates at superhero-grade voltage at all times.",
-        "rows": {
-          "python": "Python knowledge",
-          "sql": "SQL skills",
-          "automation": "Automation"
-        }
-      }
-    }
+    "certificates": "Certificates"
   },
   "skills": {
     "levels": {
@@ -71,25 +13,9 @@
       "5": "Expert"
     }
   },
-  "timeline": {
-    "title": "Career Timeline",
-    "lead": "Click any entry to expand details.",
-    "linked_certificates": "Certificates earned",
-    "empty": "No timeline entries yet.",
-    "locked_file": "Locked file",
-    "pet_counter": "{n} pets",
-    "kind": {
-      "experience": "Work",
-      "education": "Education",
-      "certificate": "Certificate",
-      "milestone": "Milestone"
-    }
-  },
   "actions": {
-    "toggle_theme": "Toggle theme",
     "toggle_language": "Switch language",
     "download_pdf": "Download CV",
-    "zoom_image": "Zoom image",
     "close": "Close",
     "previous": "Previous",
     "next": "Next",
@@ -139,13 +65,9 @@
     "pdfNone": "Remove all from PDF",
     "profilePictures": "Profile pictures",
     "photoDefaultHint": "Default picture is used",
-    "funnyTheme": {
-      "none": "None (normal only)"
-    },
     "nav": {
       "dashboard": "Dashboard",
       "person": "Profile",
-      "timeline": "Timeline",
       "technologies": "Technologies",
       "socialLinks": "Social links",
       "accessKeys": "Access keys",
@@ -190,9 +112,6 @@
       "first_name": "First name",
       "last_name": "Last name",
       "slug": "Slug",
-      "role": "Role",
-      "role_de": "Role (DE)",
-      "company": "Company",
       "location": "Location",
       "start_date": "Start date",
       "end_date": "End date",
@@ -202,9 +121,6 @@
       "content_de": "Content (DE)",
       "created": "Created",
       "reference": "Reference",
-      "degree": "Degree",
-      "degree_de": "Degree (DE)",
-      "institution": "Institution",
       "issuer": "Issuer",
       "issue_date": "Issue date",
       "title": "Title",
@@ -230,11 +146,9 @@
       "pdf_palette": "PDF palette (default)",
       "pdfPaletteServerDefault": "Server default",
       "pdfDefaultsHint": "Used by the PDF export unless the Dashboard overrides it. The full version only exists as design A.",
-      "active_funny_theme": "Funny theme",
       "photo_normal": "Picture – normal CV",
       "photo_funny": "Picture – comic CV",
       "url": "URL",
-      "repo_url": "Repository URL",
       "published": "Published",
       "showInRadio": "Show in radio (Stack station)",
       "showInPdf": "Show in PDF",

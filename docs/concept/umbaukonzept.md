@@ -31,7 +31,7 @@ Nicht Teil dieses Konzepts: Serverbetrieb, Backup-Infrastruktur und CI/CD (liege
 | Admin | 14 Vue-Ansichten unter `frontend/src/views/admin/` mit gemeinsamem `admin-shared.css`, eine Ansicht pro Entität | Repo |
 | Audio | Nur im Design-Pilot (`design/poc/`): Kapitel-Clips (28 mp3, nur Deutsch, ElevenLabs "Charlie"), Ansage "Podcast Nummer N" fehlt noch als Clip (Browser-Stimme als Fallback) | `design/poc/audio/` |
 | Qualität | 100 Prozent Backend-Coverage, ruff, black, mypy strict, bandit, safety, eslint, prettier, vitest, Playwright, pre-commit | `CLAUDE.md` |
-| Themen | Normal, Dog, Virus, Power (pro Person ein aktives "funny theme") | `CLAUDE.md` |
+| Themen | Normal, Dog, Virus, Power (pro Person ein aktives "funny theme"); mit #173 aus dem Frontend entfernt (Backend-Feld `active_funny_theme` folgt mit #174) | `CLAUDE.md` |
 
 Annahme: Zustand und Phasenstand der Serverkonsolidierung (Phase 1 mycv-Pilot ff.) sind hier nicht verifiziert. Laut `infra` ist Phase 0 am 2026-12-02 abgeschlossen. Offen: O1.
 
@@ -92,7 +92,7 @@ Fertig, wenn: alle Inhalte ohne Umwege gepflegt werden können und die Bedienung
 
 - Basis ist `design/poc/` (Radio-Startseite, Player, Zeitreise Podcast, Stack mit Linien). Umsetzung als Vue-Komponenten mit Pinia, `vue-i18n`, getypten API-Wrappern in `src/api/` (Vorgaben aus `CLAUDE.md`).
 - Der Farbschalter und die Testpaletten des Piloten sind nur zum Testen und werden nicht übernommen. Die endgültige Palette wird entschieden (O4).
-- Offen: Verbleib der Themen Dog, Virus, Power und der bisherigen Startseite (O4).
+- Entschieden (#75, umgesetzt mit #173): Themen Dog, Virus, Power und die bisherige Startseite `/classic` entfallen; `/classic` antwortet mit 301 auf `/`. Das KI-Avatar-Foto `Person.photo_funny` bleibt, wird aber vom Radio nicht gerendert (nur im Admin pflegbar).
 - Barrierefreiheit: Tastaturbedienung, sichtbarer Text zur Audiospur, reduzierte Bewegung.
 - Parallelbetrieb unter einer Test-Subdomain bis zur Umschaltung (Vorschlag, O8, Abstimmung mit `infra`).
 

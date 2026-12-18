@@ -148,27 +148,11 @@ export interface Page<T> {
 // Write payloads (flat, FK fields as IDs)
 // ---------------------------------------------------------------------------
 
-export type ExperienceWrite = Omit<Experience, "technologies" | "media"> & {
-  technologies: number[];
-  media?: number | null;
-  person?: number;
-};
-export type EducationWrite = Omit<Education, "technologies" | "media"> & {
-  technologies: number[];
-  media?: number | null;
-  person?: number;
-};
 export type CertificateWrite = Omit<Certificate, "media" | "technologies"> & {
   technologies: number[];
   media: number | null;
   person?: number;
 };
-export type ProjectWrite = Omit<Project, "technologies" | "media"> & {
-  technologies: number[];
-  media: number[];
-  person?: number;
-};
-export type TimelineEntryWrite = TimelineEntry & { person?: number };
 export type TechnologyWrite = Technology & { is_published: boolean };
 export type SkillCategoryWrite = Omit<SkillCategory, "skills"> & { is_published: boolean };
 export type SkillWrite = Omit<Skill, "technologies"> & {

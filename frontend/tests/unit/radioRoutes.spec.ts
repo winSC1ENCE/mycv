@@ -8,10 +8,9 @@ describe("router: radio is the start page", () => {
     expect(r.meta.layout).toBe("radio");
   });
 
-  it("serves the old start page at /classic without radio layout", () => {
-    const r = router.resolve("/classic");
-    expect(r.name).toBe("classic");
-    expect(r.meta.layout).toBeUndefined();
+  it("redirects /classic to /", async () => {
+    await router.push("/classic");
+    expect(router.currentRoute.value.fullPath).toBe("/");
   });
 
   it("redirects /radio to /", async () => {
@@ -19,8 +18,8 @@ describe("router: radio is the start page", () => {
     expect(router.currentRoute.value.fullPath).toBe("/");
   });
 
-  it("keeps /projects/:slug and /datenschutz", () => {
-    expect(router.resolve("/projects/abc").name).toBe("project");
+  it("keeps /datenschutz and drops /projects/:slug", () => {
+    expect(router.resolve("/projects/abc").name).toBe("not-found");
     expect(router.resolve("/datenschutz").name).toBe("privacy");
   });
 });

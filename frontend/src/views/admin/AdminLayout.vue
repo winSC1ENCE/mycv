@@ -16,23 +16,11 @@
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-chapters' }">
           {{ $t("adminChapters.title") }}
         </RouterLink>
-        <RouterLink class="admin-nav__link" :to="{ name: 'admin-experiences' }">
-          {{ $t("nav.experience") }}
-        </RouterLink>
-        <RouterLink class="admin-nav__link" :to="{ name: 'admin-education' }">
-          {{ $t("nav.education") }}
-        </RouterLink>
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-skills' }">
           {{ $t("nav.skills") }}
         </RouterLink>
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-certificates' }">
           {{ $t("nav.certificates") }}
-        </RouterLink>
-        <RouterLink class="admin-nav__link" :to="{ name: 'admin-projects' }">
-          {{ $t("nav.projects") }}
-        </RouterLink>
-        <RouterLink class="admin-nav__link" :to="{ name: 'admin-timeline' }">
-          {{ $t("admin.nav.timeline") }}
         </RouterLink>
         <RouterLink class="admin-nav__link" :to="{ name: 'admin-technologies' }">
           {{ $t("admin.nav.technologies") }}

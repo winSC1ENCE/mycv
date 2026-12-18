@@ -17,7 +17,7 @@ Legende: **Behalten** (Funktion bleibt, neue Bedienung), **Zusammengelegt** (in 
 | Zugangsschluessel | Bezeichnung, Ablauf, Link kopieren, widerrufen | **Zugangslinks** (Pflichtfeld "Fuer wen?", 7/30/90 Tage, sperren/aktivieren) und direkt in der Bewerbung | Behalten |
 | Readmes | Firma, README DE/EN, Version, Status, Zugangslink | **Bewerbungen** | Zusammengelegt |
 | Letters | Motivationsschreiben DE/EN, Referenz | **Bewerbungen** | Zusammengelegt |
-| Zertifikate | Name DE/EN, Aussteller, Datum, Beschreibung DE/EN, Kapitel, Technologien, Datei, veroeffentlicht | **Zertifikate** Liste (neueste zuerst, fehlende Datei markiert) + Detail | Behalten |
+| Zertifikate | Name DE/EN, Aussteller, Datum, Beschreibung DE/EN, Kapitel, Technologien, Datei, veroeffentlicht | Karte **Zertifikate im Kapitel-Detail** (aufklappbar bearbeiten, Reihenfolge ziehen, oberstes mit Datei = Radio-Kachel). Keine eigene Seite (E6) | Zusammengelegt |
 
 ## Neu
 
@@ -36,6 +36,7 @@ Legende: **Behalten** (Funktion bleibt, neue Bedienung), **Zusammengelegt** (in 
 - **E2 Sichtbarkeit:** Kapitel haben nur noch die Sichtbarkeit (Oeffentlich / Mit Link / Privat), `is_published` entfaellt ("nicht veroeffentlicht" = Privat). Zertifikate und Links behalten einen Schalter "Sichtbar".
 - **E3 Slug:** nicht mehr im Formular, automatisch aus dem Namen.
 - **E4 Datumsgenauigkeit:** Monat als Standard, Jahr oder Tag per kleinem Umschalter je Datum (im Pilot umgesetzt).
+- **E6 Zertifikate im Kapitel:** keine eigene Seite. Jedes Zertifikat gehoert zu einem Kapitel (Pflicht); Kurse ohne passendes Kapitel bekommen ein Kapitel "Weiterbildung" oder einen Meilenstein. Altbestand ohne Kapitel listet die Uebersicht einmalig zum Zuordnen. Hinweis "Datei fehlt" und Export "Zertifikate (ein PDF)" bleiben in der Uebersicht. Kapitel-Liste filtert "Mit Zertifikat".
 - **E5 Medien-Details** (Rolle, Fokuspunkt, Lizenz, Urheber): in der Medienbibliothek (#40), nicht im Kapitel.
 
 Im Pilot vereinfacht: Untertyp, Medien-Details, echte Exporte.

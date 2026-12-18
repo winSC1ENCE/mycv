@@ -12,7 +12,7 @@ Open `index.html` in a browser (file or any static server). Look and tokens foll
 - **Stack** (#158): one row per technology, level 1-5 by tapping the bars, "Radio" switch, search that doubles as "add", reorder, languages with CEFR, live preview of the radio station, warning when nothing is in the radio.
 - **Person**: name and contact, texts DE/EN (title, tagline, summary, radio text), photos, links (former Social Links), personal data for the PDF only, PDF defaults.
 - **Bewerbungen**: one bundle per application (former Readmes, Letters and the access key): company (required), reference, status, access link, cover letter and README DE/EN with character count, PDF export with chapter selection.
-- **Zertifikate**: list newest first with missing file or translation marked, detail with issuer, date, chapter, technologies, file.
+- **Zertifikate** (inside Kapitel-Detail, no own page): expandable rows with name DE/EN, issuer, date, file, technologies, drag to reorder, hint where the certificate appears in the radio. Certificates without a chapter are listed once on the overview for assignment.
 - **Rechtliches**: imprint and privacy texts DE/EN (#176).
 - **Zugangslinks**: create with a required label and validity (7/30/90 days), copy link, enable/disable.
 

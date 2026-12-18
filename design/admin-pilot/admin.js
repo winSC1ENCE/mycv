@@ -10,7 +10,7 @@ const LANES = {
   project: { de: "Projekt", color: "var(--c-proj)" },
 };
 const VIS = { public: "Oeffentlich", key: "Mit Link", private: "Privat" };
-const STORE = "admin-pilot-v4";
+const STORE = "admin-pilot-v5";
 const APP_STATUS = { draft: "Entwurf", sent: "Gesendet", interview: "Gespraech", closed: "Erledigt" };
 const PDF_VARIANTS = { A: "Klassisch", B: "Zweispaltig", D: "Einseiter" };
 
@@ -59,6 +59,7 @@ const seed = () => ({
     { id: 1, name: "Databricks Data Engineer Associate", name_de: "", issuer: "Databricks", date: "2024-05-14", chapter: 1, tech: [2, 4], desc: "", desc_de: "", file: "Zertifikat.pdf" },
     { id: 2, name: "Azure Fundamentals", name_de: "Azure Grundlagen", issuer: "Microsoft", date: "2021-11-02", chapter: 2, tech: [], desc: "", desc_de: "", file: "" },
     { id: 3, name: "", name_de: "Diplom MSc", issuer: "Hochschule Gamma", date: "2018-06-30", chapter: 3, tech: [1, 13], desc: "", desc_de: "", file: "Diplom.pdf" },
+    { id: 4, name: "SQL Online Course", name_de: "SQL Online-Kurs", issuer: "Lernplattform", date: "2020-03-10", chapter: null, tech: [3], desc: "", desc_de: "", file: "Kurs.pdf" },
   ],
 });
 function ch(id, kind, title, title_de, org, start, end, visibility, pdf, summary, summary_de) {
@@ -135,7 +136,6 @@ function renderNav(route) {
     ["#/stack", "Stack", `<span class="count">${radioCount()} im Radio</span>`],
     ["#/person", "Person", ""],
     ["#/bewerbungen", "Bewerbungen", `<span class="count">${db.apps.filter((a) => a.status !== "closed").length} offen</span>`],
-    ["#/zertifikate", "Zertifikate", db.certs.some((c) => !c.file) ? `<span class="count warn">Datei fehlt</span>` : ""],
     ["#/rechtliches", "Rechtliches", ""],
     ["#/schluessel", "Zugangslinks", `<span class="count">${db.keys.filter((k) => k.active).length} aktiv</span>`],
   ];
@@ -181,8 +181,7 @@ function render() {
   else if (route.startsWith("#/rechtliches")) title = viewLegal(view);
   else if ((m2 = route.match(/^#\/bewerbungen\/(\d+|neu)$/))) title = viewApp(view, m2[1]);
   else if (route.startsWith("#/bewerbungen")) title = viewApps(view);
-  else if ((m2 = route.match(/^#\/zertifikate\/(\d+|neu)$/))) title = viewCert(view, m2[1]);
-  else if (route.startsWith("#/zertifikate")) title = viewCerts(view);
+  else if (route.startsWith("#/zertifikate")) { location.replace("#/kapitel"); return; }
   else viewHome(view);
   $("#top-title").textContent = title;
   document.title = title + " - Admin-Pilot";
@@ -205,9 +204,9 @@ function viewHome(v) {
   if (missD.length) notes.push(`<a class="notice" href="#/kapitel/${missD[0].id}"><b>DE fehlt</b><span>${missD.length} Kapitel ohne deutschen Text</span><span class="go">Ergaenzen</span></a>`);
   if (!radioCount()) notes.push(`<a class="notice" href="#/stack"><b>Stack leer</b><span>Nichts ist "im Radio" markiert, die Station bleibt leer.</span><span class="go">Waehlen</span></a>`);
   const noLetter = db.apps.filter((a) => a.status !== "closed" && !a.letter_de && !a.letter_en);
-  if (noLetter.length) notes.push(`<a class="notice" href="#/bewerbungen/${noLetter[0].id}"><b>Schreiben fehlt</b><span>${noLetter.length} offene Bewerbung ohne Motivationsschreiben</span><span class="go">Schreiben</span></a>`);
-  const noFile = db.certs.filter((c) => !c.file);
-  if (noFile.length) notes.push(`<a class="notice" href="#/zertifikate/${noFile[0].id}"><b>Datei fehlt</b><span>${noFile.length} Zertifikat ohne Datei</span><span class="go">Zuordnen</span></a>`);
+  if (noLetter.length) notes.push(`<a class="notice" href="#/bewerbungen/${noLetter[0].id}"><b>Schreiben fehlt</b><span>${noLetter.length} ${noLetter.length === 1 ? "offene Bewerbung" : "offene Bewerbungen"} ohne Motivationsschreiben</span><span class="go">Schreiben</span></a>`);
+  const noFile = db.certs.filter((c) => !c.file && db.chapters.some((x) => x.id === c.chapter));
+  if (noFile.length) notes.push(`<a class="notice" href="#/kapitel/${noFile[0].chapter}"><b>Datei fehlt</b><span>${noFile.length} ${noFile.length === 1 ? "Zertifikat" : "Zertifikate"} ohne Datei</span><span class="go">Hochladen</span></a>`);
   const expiring = db.keys.filter((k) => k.active);
   if (!notes.length) notes.push(`<div class="notice ok"><b>Alles vollstaendig</b><span>Keine offenen Punkte.</span></div>`);
   v.innerHTML =
@@ -230,14 +229,21 @@ function viewHome(v) {
         </div>
       </section>
     </div>
+    ${orphanCard()}
     <p class="pilot-note">Pilot: Daten sind Platzhalter und bleiben nur in diesem Browser (localStorage). <button class="btn ghost" type="button" id="reset">Pilot zuruecksetzen</button></p>`;
+  v.querySelectorAll("[data-orphan]").forEach((sel) => sel.addEventListener("change", () => {
+    if (!sel.value) return;
+    db.certs.find((x) => x.id === +sel.dataset.orphan).chapter = +sel.value;
+    changed("Zertifikat zugeordnet");
+    render();
+  }));
   v.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click", () => snapshotForUndo("Pilot: Export ist nur angedeutet")));
   $("#reset").addEventListener("click", () => { localStorage.removeItem(STORE); db = seed(); render(); });
   return "Uebersicht";
 }
 
 /* ---------- Kapitel: Liste ---------- */
-let filter = { q: "", lane: "" };
+let filter = { q: "", lane: "", cert: false };
 function viewChapters(v) {
   v.innerHTML =
     pageHead("Inhalt", "Kapitel", `<a class="btn pri" href="#/kapitel/neu">${icon.plus}<span>Neu</span></a>`) +
@@ -247,6 +253,7 @@ function viewChapters(v) {
      <div class="chips" role="group" aria-label="Nach Bahn filtern" style="margin-bottom:16px">
        <button class="chip" type="button" data-lane="" aria-pressed="${!filter.lane}">Alle</button>
        ${Object.entries(LANES).map(([k, l]) => `<button class="chip" type="button" data-lane="${k}" aria-pressed="${filter.lane === k}"><span class="sw" style="background:${l.color}"></span>${l.de}</button>`).join("")}
+       <button class="chip" type="button" id="f-cert" aria-pressed="${filter.cert}">Mit Zertifikat</button>
      </div>
      <div class="list" id="list"></div>
      <p class="pilot-note">Reihenfolge: am Griff ziehen (Maus oder Finger). Alt+Pfeil hoch/runter am Griff verschiebt per Tastatur.</p>`;
@@ -254,13 +261,14 @@ function viewChapters(v) {
   v.querySelectorAll("[data-lane]").forEach((b) =>
     b.addEventListener("click", () => { filter.lane = b.dataset.lane; render(); }),
   );
+  $("#f-cert").addEventListener("click", () => { filter.cert = !filter.cert; render(); });
   drawList();
   return "Kapitel";
 }
 function drawList() {
   const q = filter.q.toLowerCase();
   const rows = db.chapters.filter(
-    (c) => (!filter.lane || c.kind === filter.lane) && (!q || [c.title, c.title_de, c.org].join(" ").toLowerCase().includes(q)),
+    (c) => (!filter.lane || c.kind === filter.lane) && (!filter.cert || certsOf(c.id).length) && (!q || [c.title, c.title_de, c.org].join(" ").toLowerCase().includes(q)),
   );
   const list = $("#list");
   if (!rows.length) { list.innerHTML = `<div class="empty">Keine Kapitel gefunden.</div>`; return; }
@@ -272,6 +280,8 @@ function drawList() {
         missingEn(c) ? `<span class="badge warn">EN fehlt</span>` : "",
         missingDe(c) ? `<span class="badge warn">DE fehlt</span>` : "",
         c.pdf ? `<span class="badge">PDF</span>` : "",
+        certsOf(c.id).length ? `<span class="badge">${certsOf(c.id).length} Zertifikat${certsOf(c.id).length > 1 ? "e" : ""}</span>` : "",
+        certsOf(c.id).some((x) => !x.file) ? `<span class="badge warn">Datei fehlt</span>` : "",
       ].join("");
       return `<div class="row" data-id="${c.id}" style="--lane:${LANES[c.kind].color}">
         <button class="handle" type="button" aria-label="${esc(c.title_de || c.title)} verschieben">${icon.grip}</button>
@@ -405,6 +415,8 @@ function viewChapter(v, id) {
           <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-cht="${t.id}" aria-pressed="${(c.tech || []).includes(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>
       </section>
 
+      ${certSection(c)}
+
       <section class="card"><h2>Sichtbarkeit</h2>
         <div class="seg" role="group" aria-label="Sichtbarkeit">${Object.entries(VIS).map(([k, l]) => `<button type="button" data-vis="${k}" aria-pressed="${c.visibility === k}">${l}</button>`).join("")}</div>
         <p class="hint" style="color:var(--muted);font-size:.85rem">${c.visibility === "key" ? "Nur sichtbar mit einem Zugangslink (Bewerbung)." : c.visibility === "private" ? "Nur hier im Admin sichtbar." : "Fuer alle sichtbar."}</p>
@@ -413,8 +425,6 @@ function viewChapter(v, id) {
 
       <section class="card"><h2>Medien</h2>
         <div class="media"><div class="thumb">Foto.jpg</div><div class="thumb">Zeugnis.pdf</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Medium hinzufuegen</span></button></div>
-        <div class="field" style="margin-top:14px"><span class="lbl">Zertifikate dieses Kapitels</span>
-          ${(() => { const cs = db.certs.filter((x) => x.chapter === c.id); return cs.length ? `<div class="chips">${cs.map((x, i) => `<a class="chip" href="#/zertifikate/${x.id}">${esc(x.name_de || x.name)}${i === 0 ? ' <span class="badge">im Radio</span>' : ""}</a>`).join("")}</div>` : `<span class="hint">Keine. Zuordnen im Zertifikat (Feld "Kapitel").</span>`; })()}</div>
         <p class="pilot-note">Medienbibliothek folgt in U3-4 (#40).</p>
       </section>
 
@@ -443,6 +453,8 @@ function viewChapter(v, id) {
     changed();
     b.setAttribute("aria-pressed", String(c.tech.includes(t)));
   }));
+  openCert = null;
+  bindCertSection(c);
   $("#f-pdf").addEventListener("change", (e) => { c.pdf = e.target.checked; changed(); });
   $("#del").addEventListener("click", () => {
     db.chapters = db.chapters.filter((x) => x !== c);
@@ -822,96 +834,124 @@ function viewApp(v, id) {
   return a.company || "Neue Bewerbung";
 }
 
-/* ---------- Zertifikate ---------- */
-function viewCerts(v) {
-  const sorted = [...db.certs].sort((x, y) => (y.date || "").localeCompare(x.date || ""));
-  v.innerHTML =
-    pageHead("Nachweise", "Zertifikate", `<a class="btn pri" href="#/zertifikate/neu">${icon.plus}<span>Neu</span></a>`) +
-    `<div class="list">${sorted
-      .map((c) => {
-        const chap = db.chapters.find((x) => x.id === c.chapter);
-        const badges = [
-          chap ? `<span class="badge muted">${esc(chap.title_de || chap.title)}</span>` : "",
-          !c.file ? `<span class="badge warn">Datei fehlt</span>` : `<span class="badge">PDF</span>`,
-          !c.name || !c.name_de ? `<span class="badge warn">${!c.name ? "EN" : "DE"} fehlt</span>` : "",
-        ].join("");
-        return `<div class="row key-row" style="--lane:${chap ? LANES[chap.kind].color : "var(--accent)"}"><a class="main" href="#/zertifikate/${c.id}"><b>${esc(c.name_de || c.name || "(ohne Name)")}</b>
-          <span class="meta">${esc(c.issuer)} · ${c.date ? new Date(c.date).toLocaleDateString("de-CH") : "ohne Datum"} ${badges}</span></a></div>`;
-      })
-      .join("")}</div>
-    <p class="pilot-note">Sortiert nach Datum, neueste zuerst. Fehlende Dateien und Uebersetzungen sind markiert.</p>`;
-  return "Zertifikate";
+/* ---------- Zertifikate im Kapitel (Entscheid 2026-12-18: keine eigene Seite) ---------- */
+const certsOf = (chapId) => db.certs.filter((x) => x.chapter === chapId);
+const radioCert = (chapId) => certsOf(chapId).find((x) => x.file) || null;
+let openCert = null;
+
+/* Mirrors frontend/src/radio/time/tiles.ts pickTiles: the first certificate with a file appears as tile 2
+   of the chapter's time-travel episode, unless the chapter has its own document attachment; locked without key. */
+function certRadioHint(c, chap) {
+  if (!c.file) return `<div class="radio-hint warn"><b>Noch nicht im Radio:</b> erst mit einer Datei sichtbar.</div>`;
+  const first = radioCert(chap.id);
+  if (first && first.id !== c.id) return `<div class="radio-hint"><b>Nicht in der Kachel:</b> dort steht "${esc(first.name_de || first.name)}". Nach oben ziehen, um es zu tauschen.</div>`;
+  const label = chap.kind === "work" ? "Arbeitszeugnis" : chap.kind === "education" ? "Zeugnis / Diplom" : "Foto 2";
+  return `<div class="radio-hint"><b>Im Radio: Zeitreise, Kachel 2 "${label}".</b> Ohne Zugangslink gesperrt (Rauschen mit Schloss), mit Link oeffnet es die Datei. Ein eigenes Dokument des Kapitels steht davor.</div>`;
 }
-let certLang = "de";
-/* Mirrors frontend/src/radio/time/tiles.ts pickTiles: a certificate appears as tile 2 of its chapter's
-   time-travel episode, unless the chapter has its own document attachment; without access key locked. */
-function certRadioHint(c) {
-  const chap = db.chapters.find((x) => x.id === c.chapter);
-  if (!chap) return `<div class="radio-hint warn"><b>Nicht im Radio.</b> Ohne Kapitel erscheint das Zertifikat nur im Zertifikate-PDF. Ordne es oben einem Kapitel zu.</div>`;
-  const first = db.certs.filter((x) => x.chapter === chap.id && x.file)[0];
-  const name = esc(chap.title_de || chap.title);
-  if (!c.file) return `<div class="radio-hint warn"><b>Noch nicht sichtbar.</b> Im Radio erscheint es bei "${name}" erst mit einer Datei.</div>`;
-  if (first && first.id !== c.id) return `<div class="radio-hint"><b>Bei "${name}", aber nicht in der Kachel:</b> dort steht schon "${esc(first.name_de || first.name)}" (pro Kapitel zeigt das Radio ein Zertifikat).</div>`;
-  return `<div class="radio-hint"><b>Zeitreise, Folge "${name}", Kachel 2 "${chap.kind === "work" ? "Arbeitszeugnis" : chap.kind === "education" ? "Zeugnis / Diplom" : "Foto 2"}".</b> Ohne Zugangslink gesperrt (Rauschen mit Schloss), mit Link oeffnet es die Datei. Hat das Kapitel ein eigenes Dokument, steht dieses vorne.</div>`;
+
+function certSection(chap) {
+  return `<section class="card"><h2>Zertifikate</h2>
+    <div class="list" id="clist"></div>
+    <p><button class="btn" type="button" id="c-add">${icon.plus}Zertifikat hinzufuegen</button></p>
+  </section>`;
 }
-function viewCert(v, id) {
-  let c;
-  if (id === "neu") {
-    c = { id: nextId(db.certs), name: "", name_de: "", issuer: "", date: "", chapter: null, tech: [], desc: "", desc_de: "", file: "" };
-    db.certs.unshift(c);
-    changed();
-    history.replaceState(null, "", "#/zertifikate/" + c.id);
-  } else c = db.certs.find((x) => x.id === +id);
-  if (!c) { v.innerHTML = `<div class="empty">Zertifikat nicht gefunden. <a href="#/zertifikate">Zur Liste</a></div>`; return "Zertifikate"; }
-  const nameField = (l) => {
-    const k = l === "de" ? "name_de" : "name";
-    const other = l === "de" ? c.name : c.name_de;
-    const miss = !c[k] && other;
-    return `<div class="field${miss ? " missing" : ""}"><label for="c-${k}">Name ${l.toUpperCase()}</label><input id="c-${k}" data-c="${k}" value="${esc(c[k])}" /><span class="hint">${miss ? `Fehlt, Vorlage: "${esc(other)}"` : ""}</span></div>`;
-  };
-  const descField = (l) => {
-    const k = l === "de" ? "desc_de" : "desc";
-    return `<div class="col" data-lang="${l}"><h3>${l === "de" ? "Deutsch" : "English"}</h3>${nameField(l)}<div class="field"><label for="c-${k}">Beschreibung</label><textarea id="c-${k}" data-c="${k}">${esc(c[k])}</textarea></div></div>`;
-  };
-  v.innerHTML =
-    pageHead(`<a href="#/zertifikate" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px">${icon.back}Zertifikate</a>`, esc(c.name_de || c.name || "Neues Zertifikat")) +
-    `<div class="detail">
-      <section class="card"><h2>Grunddaten</h2>
-        <div class="row3">
-          <div class="field"><label for="c-issuer">Aussteller</label><input id="c-issuer" data-c="issuer" value="${esc(c.issuer)}" /></div>
-          <div class="field"><label for="c-date">Datum</label><input id="c-date" data-c="date" type="date" value="${esc(c.date)}" /></div>
-          <div class="field"><label for="c-chap">Kapitel</label><select id="c-chap"><option value="">(keines)</option>${db.chapters.map((x) => `<option value="${x.id}" ${x.id === c.chapter ? "selected" : ""}>${esc(x.title_de || x.title || "(ohne Titel)")}</option>`).join("")}</select></div>
-        </div>
-      </section>
-      <section class="card"><h2>Im Radio</h2>${certRadioHint(c)}</section>
-      <section class="card"><h2>Name und Beschreibung</h2>
-        <div class="seg langbar" role="group" aria-label="Sprache anzeigen">
-          <button type="button" data-show="de" aria-pressed="${certLang === "de"}">Deutsch</button>
-          <button type="button" data-show="en" aria-pressed="${certLang === "en"}">English</button></div>
-        <div class="bilingual" data-show="${certLang}">${descField("de")}${descField("en")}</div>
-      </section>
-      <section class="card"><h2>Technologien</h2>
-        <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-ct="${t.id}" aria-pressed="${c.tech.includes(t.id)}">${esc(t.name)}</button>`).join("")}</div>
-      </section>
-      <section class="card"><h2>Datei</h2>
-        <div class="media">${c.file ? `<div class="thumb">${esc(c.file)}</div>` : ""}<button class="thumb add" type="button" id="c-file">${icon.plus}<span class="sr">Datei waehlen</span></button></div>
-        ${c.file ? "" : '<p class="hint" style="color:var(--warn);font-weight:700">Noch keine Datei: Besucher mit Link sehen dann nur den Eintrag.</p>'}
-        <p class="pilot-note">Sichtbar nur mit Zugangslink (Zertifikatsdateien sind geschuetzt).</p>
-      </section>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn" href="#/zertifikate">Fertig</a>
-        <button class="btn danger" type="button" id="c-del">Loeschen</button>
-      </div>
-    </div>`;
-  v.querySelectorAll("[data-c]").forEach((el) => el.addEventListener("input", () => { c[el.dataset.c] = el.value; el.closest(".field").classList.remove("missing"); changed(); }));
-  $("#c-chap").addEventListener("change", (e) => { c.chapter = e.target.value ? +e.target.value : null; changed(); render(); });
-  v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { certLang = b.dataset.show; render(); }));
-  v.querySelectorAll("[data-ct]").forEach((b) =>
-    b.addEventListener("click", () => { const t = +b.dataset.ct; c.tech = c.tech.includes(t) ? c.tech.filter((x) => x !== t) : [...c.tech, t]; changed(); render(); }),
+
+function drawCerts(chap) {
+  const arr = certsOf(chap.id);
+  const list = $("#clist");
+  if (!list) return;
+  const radio = radioCert(chap.id);
+  list.innerHTML = arr.length
+    ? arr
+        .map((c) => {
+          const open = openCert === c.id;
+          const badges = [
+            radio && radio.id === c.id ? `<span class="badge">im Radio</span>` : "",
+            !c.file ? `<span class="badge warn">Datei fehlt</span>` : "",
+            !c.name || !c.name_de ? `<span class="badge warn">${!c.name ? "EN" : "DE"} fehlt</span>` : "",
+          ].join("");
+          const head = `<button class="handle" type="button" aria-label="${esc(c.name_de || c.name || "Zertifikat")} verschieben">${icon.grip}</button>
+            <button class="main cert-toggle" type="button" data-open="${c.id}" aria-expanded="${open}">
+              <b>${esc(c.name_de || c.name || "(ohne Name)")}</b>
+              <span class="meta">${esc(c.issuer || "ohne Aussteller")} · ${c.date ? new Date(c.date + "T12:00").toLocaleDateString("de-CH") : "ohne Datum"} ${badges}</span></button>
+            <div class="acts"><button class="btn ghost" type="button" data-cdel="${c.id}" aria-label="Zertifikat loeschen">&times;</button></div>`;
+          if (!open) return `<div class="row cert-row" data-id="${c.id}">${head}</div>`;
+          const miss = (k, o) => (!c[k] && c[o] ? " missing" : "");
+          return `<div class="row cert-row open" data-id="${c.id}">${head}
+            <div class="cert-edit">
+              <div class="row2 eq">
+                <div class="field${miss("name_de", "name")}"><label for="c${c.id}-name_de">Name DE</label><input id="c${c.id}-name_de" data-cf="name_de" value="${esc(c.name_de)}" /><span class="hint">${miss("name_de", "name") ? "Fehlt" : ""}</span></div>
+                <div class="field${miss("name", "name_de")}"><label for="c${c.id}-name">Name EN</label><input id="c${c.id}-name" data-cf="name" value="${esc(c.name)}" /><span class="hint">${miss("name", "name_de") ? "Fehlt" : ""}</span></div>
+              </div>
+              <div class="row2 eq">
+                <div class="field"><label for="c${c.id}-issuer">Aussteller</label><input id="c${c.id}-issuer" data-cf="issuer" value="${esc(c.issuer)}" /></div>
+                <div class="field"><label for="c${c.id}-date">Datum</label><input id="c${c.id}-date" data-cf="date" type="date" value="${esc(c.date)}" /></div>
+              </div>
+              <div class="field"><span class="lbl">Datei</span>
+                <div class="media">${c.file ? `<div class="thumb">${esc(c.file)}</div>` : ""}<button class="thumb add" type="button" data-cfile="${c.id}">${icon.plus}<span class="sr">Datei waehlen</span></button></div></div>
+              <div class="field"><span class="lbl">Technologien</span>
+                <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-ctech="${t.id}" aria-pressed="${c.tech.includes(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>
+              ${certRadioHint(c, chap)}
+            </div></div>`;
+        })
+        .join("")
+    : `<div class="empty">Keine Zertifikate. Das Radio zeigt dann in Kachel 2 ein Dokument oder Foto des Kapitels.</div>`;
+
+  const cur = () => db.certs.find((x) => x.id === openCert);
+  list.querySelectorAll("[data-open]").forEach((b) =>
+    b.addEventListener("click", () => { openCert = openCert === +b.dataset.open ? null : +b.dataset.open; drawCerts(chap); }),
   );
-  $("#c-file").addEventListener("click", () => { c.file = "Zertifikat.pdf"; changed("Datei zugeordnet (Pilot)"); render(); });
-  $("#c-del").addEventListener("click", () => { db.certs = db.certs.filter((x) => x !== c); changed("Zertifikat geloescht"); location.hash = "#/zertifikate"; });
-  return c.name_de || c.name || "Neues Zertifikat";
+  list.querySelectorAll("[data-cf]").forEach((el) =>
+    el.addEventListener("input", () => {
+      cur()[el.dataset.cf] = el.value;
+      el.closest(".field").classList.remove("missing");
+      changed();
+      const c = cur();
+      el.closest(".cert-row").querySelector(".main b").textContent = c.name_de || c.name || "(ohne Name)";
+    }),
+  );
+  list.querySelectorAll("[data-ctech]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const c = cur(), t = +b.dataset.ctech;
+      c.tech = c.tech.includes(t) ? c.tech.filter((x) => x !== t) : [...c.tech, t];
+      b.setAttribute("aria-pressed", String(c.tech.includes(t)));
+      changed();
+    }),
+  );
+  list.querySelectorAll("[data-cfile]").forEach((b) =>
+    b.addEventListener("click", () => { cur().file = "Zertifikat.pdf"; changed("Datei zugeordnet (Pilot)"); drawCerts(chap); renderNav(location.hash); }),
+  );
+  list.querySelectorAll("[data-cdel]").forEach((b) =>
+    b.addEventListener("click", () => { db.certs = db.certs.filter((x) => x.id !== +b.dataset.cdel); changed("Zertifikat geloescht"); drawCerts(chap); }),
+  );
+  // Reorder within the chapter; the first certificate with a file is the one in the radio.
+  enableDrag(list, arr, () => {
+    db.certs = [...db.certs.filter((x) => x.chapter !== chap.id), ...arr];
+    drawCerts(chap);
+  });
+}
+
+function bindCertSection(chap) {
+  $("#c-add").addEventListener("click", () => {
+    const c = { id: nextId(db.certs), name: "", name_de: "", issuer: "", date: "", chapter: chap.id, tech: [], desc: "", desc_de: "", file: "" };
+    db.certs.push(c);
+    openCert = c.id;
+    changed();
+    drawCerts(chap);
+    $(`#c${c.id}-name_de`)?.focus();
+  });
+  drawCerts(chap);
+}
+
+/* Zertifikate ohne Kapitel (Altbestand nach der Umstellung): einmalig zuordnen. */
+function orphanCard() {
+  const orphans = db.certs.filter((x) => !db.chapters.some((c) => c.id === x.chapter));
+  if (!orphans.length) return "";
+  return `<section class="card"><h2>Zertifikate ohne Kapitel</h2>
+    <p style="margin:0 0 12px;color:var(--muted)">Zertifikate gehoeren jetzt zu einem Kapitel. Bitte zuordnen, sonst erscheinen sie nur im Zertifikate-PDF.</p>
+    ${orphans.map((x) => `<div class="field"><label for="o-${x.id}">${esc(x.name_de || x.name)} (${esc(x.issuer)})</label>
+      <select id="o-${x.id}" data-orphan="${x.id}"><option value="">Kapitel waehlen ...</option>${db.chapters.map((c) => `<option value="${c.id}">${esc(c.title_de || c.title || "(ohne Titel)")}</option>`).join("")}</select></div>`).join("")}
+  </section>`;
 }
 
 render();

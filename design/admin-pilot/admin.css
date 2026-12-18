@@ -235,6 +235,10 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 .level button:nth-child(3) span { height: 24px; }
 .level button:nth-child(4) span { height: 30px; }
 .level button:nth-child(5) span { height: 36px; }
+.cert-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.cert-toggle { border: 0; background: none; text-align: left; cursor: pointer; min-height: 44px; padding: 6px 0; font: inherit; color: inherit; }
+.cert-edit { grid-column: 1 / -1; padding: 6px 8px 8px 14px; border-top: 1px solid var(--line); margin-top: 4px; }
+.row2.eq { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .link-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .link-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; padding: 6px 0; }
 .link-fields input { min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
@@ -295,7 +299,7 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
   .seg button { padding: 0 4px; }
   .field > .seg { justify-self: stretch; }
   .seg.mini button { min-height: 44px; }
-  .row2 { grid-template-columns: 1fr; }
+  .row2, .row2.eq { grid-template-columns: 1fr; }
   .link-fields { grid-template-columns: 1fr; }
   .link-row { grid-template-columns: 44px minmax(0, 1fr); }
   .link-row .switch { grid-column: 2; }

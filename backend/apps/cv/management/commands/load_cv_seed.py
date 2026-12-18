@@ -10,10 +10,12 @@ Usage (the seed holds chapters: work, education, milestone, project, hobby)::
 from __future__ import annotations
 
 import datetime as dt
+import importlib
 import json
 from pathlib import Path
 from typing import Any
 
+from django.apps import apps as django_apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -47,6 +49,7 @@ class Command(BaseCommand):
         self._upsert_social_links(person, payload.get("social_links", []))
         tech_by_slug = self._upsert_technologies(payload.get("technologies", []))
         self._upsert_skills(payload.get("skill_categories", []), tech_by_slug)
+        self._derive_stack_and_languages()
         chapter_by_key = self._upsert_chapters(person, payload.get("chapters", []), tech_by_slug)
         self._upsert_certificates(person, payload.get("certificates", []), chapter_by_key)
 
@@ -59,6 +62,7 @@ class Command(BaseCommand):
             models.Chapter,
             models.SocialLink,
             models.Certificate,
+            models.Language,
             models.Skill,
             models.SkillCategory,
             models.Technology,
@@ -108,6 +112,18 @@ class Command(BaseCommand):
                     category=category, order=skill_order, **skill_data
                 )
                 skill.technologies.set([tech_by_slug[s] for s in tech_slugs if s in tech_by_slug])
+
+    @staticmethod
+    def _derive_stack_and_languages() -> None:
+        """Fill the radio stack and the languages from the seed skills, as migration 0031 does.
+
+        The seed still describes skills (E1: the admin edits technologies and languages); without
+        this step a fresh database has an empty radio stack and no languages.
+        """
+        migration = importlib.import_module("apps.cv.migrations.0031_technology_level_language")
+        models.Language.objects.all().delete()
+        migration.technology_levels_from_skills(django_apps, None)
+        migration.languages_from_skills(django_apps, None)
 
     @staticmethod
     def _upsert_chapters(

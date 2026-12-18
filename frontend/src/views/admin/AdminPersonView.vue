@@ -96,15 +96,6 @@
         <MarkdownField v-model="form.summary_de" :rows="4" />
       </label>
       <label>
-        {{ $t("admin.fields.active_funny_theme") }}
-        <select v-model="form.active_funny_theme">
-          <option value="none">{{ $t("admin.funnyTheme.none") }}</option>
-          <option v-for="opt in FUNNY_OPTIONS" :key="opt.id" :value="opt.id">
-            {{ opt.label }}
-          </option>
-        </select>
-      </label>
-      <label>
         {{ $t("admin.fields.pdf_variant") }}
         <select v-model="form.pdf_variant" data-test="pdf-variant">
           <option value="onepager">{{ $t("admin.exports.variantOnepager") }}</option>
@@ -192,7 +183,6 @@ import { computed, onMounted, ref, watch } from "vue";
 import { cvApi, personApi } from "@/api/admin";
 import { isStaleUpdate } from "@/api/errors";
 import type { Cv, MediaAsset, PersonWrite } from "@/api/types";
-import { FUNNY_OPTIONS, packFor } from "@/themes/registry";
 import MarkdownField from "@/components/base/MarkdownField.vue";
 import FileUpload from "@/components/admin/FileUpload.vue";
 
@@ -209,12 +199,7 @@ const photoUrls = ref<{ photo: string | null; photo_funny: string | null }>({
   photo_funny: null,
 });
 const normalPreview = computed(() => photoUrls.value.photo ?? "/profile-normal.jpg");
-const funnyPreview = computed(
-  () =>
-    photoUrls.value.photo_funny ??
-    packFor(form.value?.active_funny_theme)?.profilePhoto ??
-    "/profile-dog.png",
-);
+const funnyPreview = computed(() => photoUrls.value.photo_funny ?? normalPreview.value);
 const palettes = ref<string[]>([]);
 const originalSlug = ref<string>("");
 const loading = ref(false);
@@ -278,7 +263,6 @@ async function load(): Promise<void> {
       imprint_de: cv.imprint_de ?? "",
       photo: cv.photo?.id ?? null,
       photo_funny: cv.photo_funny?.id ?? null,
-      active_funny_theme: cv.active_funny_theme,
       pdf_design: cv.pdf_design ?? "a",
       pdf_variant: cv.pdf_variant ?? "onepager",
       pdf_palette: cv.pdf_palette ?? "",

@@ -400,7 +400,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description ``GET /api/cv/certificates/pdf/?lang=en|de`` — bundle Experience/Education scans.
+         * @description ``GET /api/cv/certificates/pdf/?lang=en|de``: bundle the scans of work/education chapters.
          *
          *     One PDF, staff-only: a cover page, then a CI-styled header per entry with its
          *     certificate image embedded inline; PDF attachments are merged in after their header.

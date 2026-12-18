@@ -211,9 +211,45 @@ class TestLayoutOk:
                 max_points=max_points,
             )
 
-        monkeypatch.setattr(cv_design, "layout_ok", lambda html, base_url, font_config=None: False)
+        def never(*args: Any) -> bool:
+            return False
+
+        monkeypatch.setattr(cv_design, "layout_ok", never)
         cv_design.fit_onepager(make, "a", colors, today=date(2026, 12, 4), base_url=self.BASE)
         assert sizes == [2, 1, 2, 1, 0, 0]
+        sizes.clear()
+        cv_design.fit_onepager(make, "b", colors, today=date(2026, 12, 4), base_url=self.BASE)
+        assert sizes == [2, 1, 0]  # design b has no compact entries
+
+    def test_rejects_a_text_that_was_cut_off(self) -> None:
+        html = "<p>Eins</p><p>Zwei</p>"
+        assert cv_design.layout_ok(html, self.BASE, expected=("Eins", "Zwei"))
+        assert not cv_design.layout_ok(html, self.BASE, expected=("Eins", "Drei"))
+
+    def test_expected_texts_cover_entries_skills_and_certificate(self) -> None:
+        person = PersonFactory()
+        ChapterFactory(
+            person=person,
+            title="Boss",
+            organisation="ACME",
+            details="- [Eins](https://a.example) x",
+        )
+        EducationChapterFactory(
+            person=person, title="Uni", organisation="ETH", details="Modules:\n- Alpha"
+        )
+        cat = SkillCategoryFactory(slug="backend", name="Backend")
+        SkillFactory(category=cat, name="Rust")
+        data = cv_design.build(
+            person,
+            "en",
+            colors=cv_design.tokens(cv_design.palettes()[cv_design.DEFAULT_PALETTE]),
+            public_url="https://cv.example.test/",
+            photo_path=None,
+            today=date(2026, 12, 4),
+        )
+        texts = cv_design.expected_texts(data)
+        assert {"Boss", "ACME", "Eins x", "Uni", "ETH", "Modules: Alpha", "Rust"} <= set(texts)
+        assert "" not in texts
 
 
 @pytest.mark.parametrize("lang", ["de", "en"])
@@ -226,3 +262,15 @@ def test_long_entries_stay_left_of_the_side_column(lang: str) -> None:
         x0, y0, x1, _ = _rect(box)
         if y0 >= aside.border_box_y() and x0 < edge - 1:
             assert x1 <= edge, box.text
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_design_b_keeps_every_job_when_the_column_is_full(lang: str) -> None:
+    """A long left column lowers the bullet lines; it never drops the last jobs."""
+    doc = _render("b", lang, jobs=10, schools=2, fit=True)
+    shown = " ".join(b.text for b in _text_boxes(doc.pages[0]._page_box))
+    for role, company in REAL_JOBS:
+        assert role.split(" - ")[0] in shown
+        assert company.split(" ")[0] in shown
+    assert "Part-time" in shown  # the last job of the list
+    assert max(_rect(box)[3] for box in _text_boxes(doc.pages[0]._page_box)) <= 287 * MM

@@ -19,7 +19,6 @@ aside section{flex:1 1 auto;display:flex;flex-direction:column;justify-content:c
 h2.sec{margin-bottom:1.2mm;font-size:11pt;font-weight:700;color:var(--accent-deep);padding-bottom:1mm;border-bottom:.5mm solid var(--accent)}
 .lab,.job .when,.pill{font-family:"JetBrains Mono",monospace}
 .lab{letter-spacing:.08em}.job .when{font-size:6.8pt;font-weight:400}.pill{font-weight:400;font-size:6.6pt}
-.other{font-size:7pt;padding-left:3.2mm}
 aside section>*{flex:none}
 aside .skill{margin-top:.9mm;font-size:7.2pt}
 .job.t .row{justify-content:flex-start}.job.t b{white-space:nowrap}

@@ -13,7 +13,7 @@ Vue 3 + Django REST + PostgreSQL behind Docker and a reverse proxy.
 ## Features
 
 - **Bilingual content** (EN / DE) at the data-model level
-- **Themes**: clean corporate (`normal`) plus a switchable "funny" theme — **Dog Mode** (comic B&W) or **Virus Mode** — selectable per CV via `active_funny_theme`
+- **Public site**: the CV radio at `/` (`frontend/src/radio`). The former start page `/classic` and the funny themes (Dog, Virus, Power) were removed; `/classic` answers `301` to `/`
 - **Sensitive-data redaction** — 5 person fields (email, phone, address, marital status, DOB) and certificate file URLs are placeholders until a valid `AccessKey` token is supplied via `?key=…`
 - **Admin CV endpoint** `/api/admin/cv/` returns unredacted data for authenticated staff
 - **Custom Vue admin panel** (no Django admin UI for content edits)
@@ -133,12 +133,12 @@ mycv/
 ├── frontend/                     # Vue 3 + Vite + TS
 │   ├── src/
 │   │   ├── api/                  # Typed wrappers (exports, admin, auth)
-│   │   ├── components/{base,sections,admin,timeline}/
-│   │   ├── composables/          # usePageMeta, useLocalized, useEscClose, useAccessKey
-│   │   ├── stores/               # Pinia: cv, theme, locale, auth
-│   │   ├── views/{HomeView,LoginView,admin/*}
+│   │   ├── components/{base,admin}/
+│   │   ├── composables/          # usePageMeta, useEscClose, useAccessKey
+│   │   ├── stores/               # Pinia: cv, locale, auth
+│   │   ├── views/{LoginView,NotFoundView,admin/*}
 │   │   ├── locales/{en,de}.json
-│   │   └── styles/{tokens,normal,dog,app}.css
+│   │   └── styles/{tokens,normal,app}.css
 │   ├── tests/{unit,e2e}/
 │   └── Dockerfile                # multi-stage; nginx-alpine runtime
 ├── docs/
@@ -187,5 +187,5 @@ All planned iterations are complete (Phases 1–5) plus a series of follow-up re
 - **Admin endpoint** — `/api/admin/cv/` returns unredacted data for staff users
 - **Media everywhere** — Certificate/Experience FK to `MediaAsset`; Project M2M (cap 6) with reorder; shared `ImageLightbox` + `MediaPreview` (PDF card) primitives
 - **UX polish** — flat SVG icons (`Icon.vue`), Esc-to-close admin modals (`useEscClose`), modernised `Sensitive` blur + lock chip
-- **Virus Mode** — a third selectable funny theme alongside Dog Mode
+- **Removed (#173)**: `/classic`, Dog/Virus/Power themes, Easter eggs and the admin views for experiences, education, projects and the old timeline (replaced by Chapters)
 - **Application documents** — **Applications** (README) and **Motivation Letters** admin sections: bilingual Markdown with Mermaid (rasterized to PNG so WeasyPrint renders it), `{{placeholder}}` tokens, native version/updated/reference badges, sortable list with inline editors, per-language PDF export, and a cross-link from each application to its motivation letter

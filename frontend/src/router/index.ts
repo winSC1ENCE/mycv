@@ -10,14 +10,9 @@ const router = createRouter({
       component: () => import("@/radio/views/RadioView.vue"),
       meta: { layout: "radio" },
     },
-    { path: "/classic", name: "classic", component: () => import("@/views/HomeView.vue") },
+    // Removed start page; the server answers 301, this is the client-side fallback (#173).
+    { path: "/classic", redirect: "/" },
     { path: "/radio", redirect: "/" },
-    {
-      path: "/projects/:slug",
-      name: "project",
-      component: () => import("@/views/ProjectView.vue"),
-      props: true,
-    },
     {
       path: "/login",
       name: "login",
@@ -51,16 +46,6 @@ const router = createRouter({
           component: () => import("@/views/admin/AdminPersonView.vue"),
         },
         {
-          path: "experiences",
-          name: "admin-experiences",
-          component: () => import("@/views/admin/AdminExperiencesView.vue"),
-        },
-        {
-          path: "education",
-          name: "admin-education",
-          component: () => import("@/views/admin/AdminEducationView.vue"),
-        },
-        {
           path: "skills",
           name: "admin-skills",
           component: () => import("@/views/admin/AdminSkillsView.vue"),
@@ -69,16 +54,6 @@ const router = createRouter({
           path: "certificates",
           name: "admin-certificates",
           component: () => import("@/views/admin/AdminCertificatesView.vue"),
-        },
-        {
-          path: "projects",
-          name: "admin-projects",
-          component: () => import("@/views/admin/AdminProjectsView.vue"),
-        },
-        {
-          path: "timeline",
-          name: "admin-timeline",
-          component: () => import("@/views/admin/AdminTimelineView.vue"),
         },
         {
           path: "technologies",

@@ -35,6 +35,9 @@ cv.bynico.ch {
         reverse_proxy 127.0.0.1:8000
     }
 
+    # Removed start page: permanent redirect to the radio (also set in frontend/nginx.conf)
+    redir /classic / permanent
+
     # Everything else goes to the Vue frontend
     handle {
         reverse_proxy 127.0.0.1:3000

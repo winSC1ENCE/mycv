@@ -32,7 +32,7 @@
     "axios": "^1.7.9",
     "dompurify": "^3.4.7",
     "gsap": "^3.12.5",
-    "markdown-it": "^14.2.0",
+    "markdown-it": "^14.3.3",
     "mermaid": "^11.4.1",
     "pinia": "^2.3.0",
     "vee-validate": "^4.15.1",

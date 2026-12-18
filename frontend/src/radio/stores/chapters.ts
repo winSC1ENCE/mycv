@@ -3,9 +3,9 @@ import { computed, ref } from "vue";
 import { loadRadioData } from "../api";
 import { activeLanes, filterVisible, groupByLane, sortChapters } from "../chapters";
 import { buildRadioModel } from "../core/mapping";
-import { profileFromSkillCategories } from "../core/profile";
+import { profileFromApi, type ApiLanguage, type ApiStackEntry } from "../core/profile";
+import type { RadioPalette } from "../core/palette";
 import type { Chapter, RadioPerson } from "../types";
-import type { SkillCategory } from "@/api/types";
 import { useLocaleStore } from "@/stores/locale";
 
 const EMPTY_PERSON: RadioPerson = {
@@ -20,7 +20,10 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   const raw = ref<Chapter[]>([]);
   const person = ref<RadioPerson>(EMPTY_PERSON);
   const accessGranted = ref(false);
-  const skillCategories = ref<SkillCategory[]>([]);
+  const stack = ref<ApiStackEntry[]>([]);
+  const languages = ref<ApiLanguage[]>([]);
+  /** Palette of the CV payload; null keeps the static tokens. */
+  const palette = ref<RadioPalette | null>(null);
   const locale = useLocaleStore();
   /** Reference date of the axis and durations; set at every load. */
   const now = ref(new Date());
@@ -35,8 +38,8 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   /** True when key-only chapters may exist that the visitor cannot see. */
   const locked = computed(() => !accessGranted.value);
 
-  /** Stack and languages from the admin (`skill_categories`), static fallback without data. */
-  const profile = computed(() => profileFromSkillCategories(skillCategories.value));
+  /** Stack and languages from the CV payload; no fallback to the static profile. */
+  const profile = computed(() => profileFromApi(stack.value, languages.value));
 
   /**
    * Display model (stations, episodes, axis) in the current language. Key
@@ -62,7 +65,9 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
       raw.value = data.chapters;
       person.value = data.person;
       accessGranted.value = data.accessGranted;
-      skillCategories.value = data.skillCategories;
+      stack.value = data.stack;
+      languages.value = data.languages;
+      palette.value = data.palette;
       source.value = data.source;
     } catch (err) {
       error.value = err instanceof Error ? err.message : "Failed to load";
@@ -108,6 +113,7 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
     lanes,
     locked,
     profile,
+    palette,
     model,
     load,
     reloadForMedia,

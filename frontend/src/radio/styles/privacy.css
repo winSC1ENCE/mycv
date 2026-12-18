@@ -103,8 +103,12 @@
 .radio-root .pv-credits a {
   color: var(--accent-text);
 }
+.radio-root .pv-sec p + p {
+  margin-top: 8px;
+}
 .radio-root .pv-sec p {
   margin: 0;
+  white-space: pre-line;
   color: var(--ink);
   max-width: 70ch;
   line-height: 1.55;

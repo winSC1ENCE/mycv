@@ -21,8 +21,6 @@ from apps.cv.tests.factories import (
     EducationChapterFactory,
     PersonFactory,
     ProjectChapterFactory,
-    SkillCategoryFactory,
-    SkillFactory,
     SocialLinkFactory,
     TechnologyFactory,
 )
@@ -45,11 +43,9 @@ def admin_client() -> APIClient:
 def _populated_person():
     person = PersonFactory()
     tech = TechnologyFactory(slug="python", name="Python")
-    cat = SkillCategoryFactory(slug="backend", name="Backend")
-    skill = SkillFactory(category=cat)
-    skill.technologies.add(tech)
-    SkillFactory(category=cat, level=5)
-    SkillFactory(category=cat, level=1)
+    tech.show_in_radio = True
+    tech.save()
+    TechnologyFactory(category="Backend", show_in_radio=True, level=5)
     exp = ChapterFactory(person=person)
     exp.technologies.add(tech)
     EducationChapterFactory(person=person)
@@ -128,73 +124,27 @@ class TestRenderWrapper:
         assert "cv.example.test" in html  # shown as web address
 
 
-class TestShowInPdf:
-    def test_hidden_skill_excluded_from_html(
-        self, admin_client: APIClient, _populated_person
-    ) -> None:
-        cat = SkillCategoryFactory(slug="pdf-mixed", name="Mixed")
-        SkillFactory(category=cat, name="Visible skill", show_in_pdf=True)
-        SkillFactory(category=cat, name="Hidden skill", show_in_pdf=False)
+class TestSkillsFromTechnologies:
+    """The PDF skill list reads Technology (Stack) and Language, never Skill."""
+
+    def _html(self, admin_client: APIClient) -> str:
         with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
             resp = admin_client.get("/api/cv/pdf/?lang=en")
         assert resp.status_code == 200
-        html = mock_render.call_args.args[0]
-        assert "Visible skill" in html
-        assert "Hidden skill" not in html
+        return str(mock_render.call_args.args[0])
 
-    def test_category_with_only_hidden_skills_dropped(
+    def test_only_stack_technologies_listed_by_category(
         self, admin_client: APIClient, _populated_person
     ) -> None:
-        cat = SkillCategoryFactory(slug="pdf-hidden", name="All hidden category")
-        SkillFactory(category=cat, name="Invisible", show_in_pdf=False)
-        with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
-            resp = admin_client.get("/api/cv/pdf/?lang=en")
-        assert resp.status_code == 200
-        html = mock_render.call_args.args[0]
-        assert "All hidden category" not in html
-
-
-class TestSkillTechnologies:
-    """Proficiency-tier skills render their technologies grouped on one row."""
-
-    def test_tier_technologies_grouped_on_one_row(
-        self, admin_client: APIClient, _populated_person
-    ) -> None:
-        cat = SkillCategoryFactory(slug="pdf-tiers", name="Tiered")
-        tier = SkillFactory(category=cat, name="Production use / Expert level", level=5)
-        tier.technologies.add(TechnologyFactory(slug="duckdb", name="DuckDB"))
-        tier.technologies.add(TechnologyFactory(slug="pyspark", name="PySpark"))
-        with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
-            resp = admin_client.get("/api/cv/pdf/?lang=en")
-        assert resp.status_code == 200
-        html = mock_render.call_args.args[0]
-        assert "DuckDB, PySpark" in html
-        assert html.count("DuckDB") == 1
-        assert "Production use / Expert level" not in html
-
-    def test_skill_without_technologies_renders_own_name(
-        self, admin_client: APIClient, _populated_person
-    ) -> None:
-        cat = SkillCategoryFactory(slug="pdf-langs", name="Languages")
-        SkillFactory(category=cat, name="German — native (C2)", level=5)
-        with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
-            resp = admin_client.get("/api/cv/pdf/?lang=en")
-        assert resp.status_code == 200
-        html = mock_render.call_args.args[0]
-        assert "German" in html
-        assert "native" not in html  # the level note after the dash is cut
-
-    def test_hidden_tier_hides_its_technologies(
-        self, admin_client: APIClient, _populated_person
-    ) -> None:
-        cat = SkillCategoryFactory(slug="pdf-hidden-tier", name="Hidden tier cat")
-        tier = SkillFactory(category=cat, name="First exposure", level=1, show_in_pdf=False)
-        tier.technologies.add(TechnologyFactory(slug="flutter", name="Flutter"))
-        with patch("apps.exports.views._render_pdf", return_value=_FAKE_PDF) as mock_render:
-            resp = admin_client.get("/api/cv/pdf/?lang=en")
-        assert resp.status_code == 200
-        html = mock_render.call_args.args[0]
+        TechnologyFactory(name="DuckDB", category="Data", show_in_radio=True)
+        TechnologyFactory(name="Flutter", category="Data", show_in_radio=False)
+        html = self._html(admin_client)
+        assert "DuckDB" in html
         assert "Flutter" not in html
+
+    def test_languages_listed(self, admin_client: APIClient, _populated_person) -> None:
+        models.Language.objects.create(name="Swahili", code="SW", cefr="B2")
+        assert "Swahili" in self._html(admin_client)
 
 
 class TestDesignParams:
@@ -288,9 +238,6 @@ class TestChapterProjects:
         models.Chapter.objects.create(kind="project", title="Second", order=1, **kw)
         models.Chapter.objects.create(
             kind="project", title="Hidden", visibility="private", order=2, **kw
-        )
-        models.Chapter.objects.create(
-            kind="project", title="Off", is_published=False, order=3, **kw
         )
 
     def test_options_list_chapter_slugs(self, admin_client: APIClient, _populated_person) -> None:

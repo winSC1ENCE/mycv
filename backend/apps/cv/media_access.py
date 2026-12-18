@@ -4,10 +4,8 @@ Every uploaded file is a ``MediaAsset``. Its level follows decision 17:
 
 - ``public``: ``Person.photo`` / ``photo_funny``, cover and gallery of a public
   chapter (#140).
-- ``key``: attachments, certificate files, media of a ``key`` chapter, media
-  only referenced by the legacy entries (experience, education, project) and
-  assets without any reference. Chapters replace the legacy entries: once an
-  asset is linked to a chapter, the legacy references no longer count.
+- ``key``: attachments, certificate files, media of a ``key`` chapter and
+  assets without any reference.
 - ``private``: media only usable in a ``private`` chapter (staff only).
 
 An asset with several references gets the strictest level of all of them.
@@ -67,12 +65,8 @@ def media_level(asset: models.MediaAsset) -> str:
             levels.append(PUBLIC)
         else:
             levels.append(KEY)
-    legacy = (
-        ("certificates",) if levels else ("certificates", "experiences", "educations", "projects")
-    )
-    for related in legacy:
-        if getattr(asset, related).exists():
-            levels.append(KEY)
+    if asset.certificates.exists():
+        levels.append(KEY)
     return _strictest(levels)
 
 

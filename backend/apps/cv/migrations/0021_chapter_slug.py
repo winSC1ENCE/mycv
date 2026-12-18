@@ -4,7 +4,7 @@ from typing import Any
 
 from django.db import migrations, models
 
-from apps.cv import chapters
+from apps.cv.migrations import _legacy_chapters as chapters
 
 
 def forwards(apps: Any, schema_editor: Any) -> None:

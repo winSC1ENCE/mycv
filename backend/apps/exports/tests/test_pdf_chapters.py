@@ -11,11 +11,8 @@ from rest_framework.test import APIClient
 
 from apps.cv import models
 from apps.cv.tests.factories import (
-    EducationFactory,
-    ExperienceFactory,
     MediaAssetFactory,
     PersonFactory,
-    ProjectFactory,
     TechnologyFactory,
 )
 from apps.exports import cv_design
@@ -71,13 +68,6 @@ def test_unpublished_and_private_chapters_are_not_exported_but_key_is() -> None:
     _work(person, title="Draft", is_published=False, order=3)
     titles = [j.title for j in _build(person).experience]
     assert titles == ["Public", "Keyed"]
-
-
-def test_old_tables_are_not_read() -> None:
-    person = PersonFactory()
-    ExperienceFactory(person=person, role="Old")
-    assert _build(person).experience == ()
-    assert [p.name for p in _build(person, full=True).projects] == []
 
 
 def test_milestones_are_not_exported() -> None:
@@ -212,8 +202,6 @@ def _cert_person() -> models.Person:
 
 def test_certificate_bundle_uses_attachments_of_chapters() -> None:
     person = _cert_person()
-    # Legacy rows with a scan are ignored.
-    ExperienceFactory(person=person, role="Legacy", media=MediaAssetFactory())
     entries = _cert_entries(person, "en")
     assert [(e.kicker, e.title, e.dates, e.is_education) for e in entries] == [
         ("Experience", "Engineer", "2020-01 \u2014 2022-03", False),
@@ -251,11 +239,8 @@ def test_pdf_endpoint_renders_from_chapters(variant: str) -> None:
 
 @pytest.mark.parametrize("design", ["a", "b", "full"])
 @pytest.mark.parametrize("lang", ["en", "de"])
-def test_every_design_shows_chapter_texts_and_no_old_table_texts(design: str, lang: str) -> None:
+def test_every_design_shows_chapter_texts_and_no_hidden_texts(design: str, lang: str) -> None:
     person = PersonFactory()
-    ExperienceFactory(person=person, role="OLDTABLEJOB", company="OLDTABLECO")
-    EducationFactory(person=person, degree="OLDTABLEDEGREE")
-    ProjectFactory(person=person, name="OLDTABLEPROJECT", show_in_pdf=True)
     _work(person, title="ChapterJob", title_de="KapitelJob", organisation="ChapterCo")
     _work(person, title="KeyedJob", visibility="key", start=dt.date(2019, 1, 1))
     _work(person, title="PrivateJob", visibility="private")
@@ -291,7 +276,7 @@ def test_every_design_shows_chapter_texts_and_no_old_table_texts(design: str, la
         expected.append("ChapterProject")
     for text in expected:
         assert text in html
-    absent = ["OLDTABLE", "PrivateJob", "DraftJob", "ChapterMilestone"]
+    absent = ["PrivateJob", "DraftJob", "ChapterMilestone"]
     if not full:
         absent.append("ChapterProject")
     for text in absent:

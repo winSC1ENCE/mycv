@@ -12,8 +12,6 @@ from apps.cv import models
 
 from .factories import (
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
     MediaAssetFactory,
     PersonFactory,
 )
@@ -199,53 +197,6 @@ class TestCertificateMediaRedaction:
 
 
 @pytest.mark.django_db
-class TestProjectMediaMaxSix:
-    def test_create_project_with_seven_media_returns_400(
-        self, person: models.Person, django_user_model: type
-    ) -> None:
-        staff = django_user_model.objects.create_user(
-            username="admin", password="pass", is_staff=True
-        )
-        client = APIClient()
-        client.force_authenticate(user=staff)
-        media_ids = [MediaAssetFactory().id for _ in range(7)]
-        response = client.post(
-            "/api/projects/",
-            {
-                "name": "Too many photos",
-                "slug": "too-many-photos",
-                "media": media_ids,
-                "is_published": True,
-            },
-            format="json",
-        )
-        assert response.status_code == 400
-        assert "media" in response.json()
-
-    def test_create_project_with_six_media_succeeds(
-        self, person: models.Person, django_user_model: type
-    ) -> None:
-        staff = django_user_model.objects.create_user(
-            username="admin", password="pass", is_staff=True
-        )
-        client = APIClient()
-        client.force_authenticate(user=staff)
-        media_ids = [MediaAssetFactory().id for _ in range(6)]
-        response = client.post(
-            "/api/projects/",
-            {
-                "name": "Six photos",
-                "slug": "six-photos",
-                "media": media_ids,
-                "is_published": True,
-            },
-            format="json",
-        )
-        assert response.status_code == 201
-        assert len(response.json()["media"]) == 6
-
-
-@pytest.mark.django_db
 class TestAdminCvEndpoint:
     def test_anonymous_returns_403(self, person: models.Person) -> None:
         response = APIClient().get("/api/admin/cv/")
@@ -342,106 +293,6 @@ class TestCertificateViewsetMediaRedaction:
         client = APIClient()
         client.force_authenticate(user=staff)
         data = client.get(f"/api/certificates/{cert.id}/").json()
-        assert data["media"]["url"]
-        assert data["media"]["url"] != ""
-
-
-@pytest.mark.django_db
-class TestExperienceMediaRedaction:
-    def test_cv_endpoint_blanks_experience_media_for_anonymous(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        ExperienceFactory(person=person, media=media, is_published=True)
-        data = APIClient().get("/api/cv/").json()
-        experiences = data["experiences"]
-        assert len(experiences) == 1
-        assert experiences[0]["media"] is not None
-        assert experiences[0]["media"]["url"] == ""
-
-    def test_anonymous_list_blanks_media_url(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        ExperienceFactory(person=person, media=media, is_published=True)
-        results = APIClient().get("/api/experiences/").json()["results"]
-        assert len(results) == 1
-        assert results[0]["media"] is not None
-        assert results[0]["media"]["url"] == ""
-
-    def test_anonymous_retrieve_blanks_media_url(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        exp = ExperienceFactory(person=person, media=media, is_published=True)
-        data = APIClient().get(f"/api/experiences/{exp.id}/").json()
-        assert data["media"] is not None
-        assert data["media"]["url"] == ""
-
-    def test_valid_key_returns_real_media_url(
-        self, person: models.Person, valid_key: models.AccessKey
-    ) -> None:
-        media = MediaAssetFactory()
-        exp = ExperienceFactory(person=person, media=media, is_published=True)
-        data = APIClient().get(f"/api/experiences/{exp.id}/?key={valid_key.token}").json()
-        assert data["media"]["url"]
-        assert data["media"]["url"] != ""
-
-    def test_staff_sees_real_media_url(
-        self, person: models.Person, django_user_model: type
-    ) -> None:
-        media = MediaAssetFactory()
-        exp = ExperienceFactory(person=person, media=media, is_published=True)
-        staff = django_user_model.objects.create_user(
-            username="admin", password="pass", is_staff=True
-        )
-        client = APIClient()
-        client.force_authenticate(user=staff)
-        data = client.get(f"/api/experiences/{exp.id}/").json()
-        assert data["media"]["url"]
-        assert data["media"]["url"] != ""
-
-
-@pytest.mark.django_db
-class TestEducationMediaRedaction:
-    def test_cv_endpoint_blanks_education_media_for_anonymous(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        EducationFactory(person=person, media=media, is_published=True)
-        data = APIClient().get("/api/cv/").json()
-        educations = data["educations"]
-        assert len(educations) == 1
-        assert educations[0]["media"] is not None
-        assert educations[0]["media"]["url"] == ""
-
-    def test_anonymous_list_blanks_media_url(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        EducationFactory(person=person, media=media, is_published=True)
-        results = APIClient().get("/api/educations/").json()["results"]
-        assert len(results) == 1
-        assert results[0]["media"] is not None
-        assert results[0]["media"]["url"] == ""
-
-    def test_anonymous_retrieve_blanks_media_url(self, person: models.Person) -> None:
-        media = MediaAssetFactory()
-        edu = EducationFactory(person=person, media=media, is_published=True)
-        data = APIClient().get(f"/api/educations/{edu.id}/").json()
-        assert data["media"] is not None
-        assert data["media"]["url"] == ""
-
-    def test_valid_key_returns_real_media_url(
-        self, person: models.Person, valid_key: models.AccessKey
-    ) -> None:
-        media = MediaAssetFactory()
-        edu = EducationFactory(person=person, media=media, is_published=True)
-        data = APIClient().get(f"/api/educations/{edu.id}/?key={valid_key.token}").json()
-        assert data["media"]["url"]
-        assert data["media"]["url"] != ""
-
-    def test_staff_sees_real_media_url(
-        self, person: models.Person, django_user_model: type
-    ) -> None:
-        media = MediaAssetFactory()
-        edu = EducationFactory(person=person, media=media, is_published=True)
-        staff = django_user_model.objects.create_user(
-            username="admin", password="pass", is_staff=True
-        )
-        client = APIClient()
-        client.force_authenticate(user=staff)
-        data = client.get(f"/api/educations/{edu.id}/").json()
         assert data["media"]["url"]
         assert data["media"]["url"] != ""
 

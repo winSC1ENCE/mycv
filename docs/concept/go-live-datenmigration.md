@@ -1,6 +1,8 @@
 # Go-Live Datenmigration cvneu (Story #35)
 
-Ziel: Auf Prod laufen die Migrationen 0018 (Chapter-Tabellen) und 0019 (Daten aus den Alt-Tabellen uebernehmen). Danach prueft `check_chapters` ohne SQL, ob alles korrekt uebernommen wurde. Jeder Schritt ist einzeln ausfuehrbar. Betrieb und Befehle stehen im Runbook im Repo servermigration (`docs/runbook.md`), hier nur Verweise. Keine Zugangsdaten in dieser Datei.
+Ziel: Auf Prod laufen die Migrationen 0018 (Chapter-Tabellen) und 0019 (Daten aus den Alt-Tabellen uebernehmen). Danach prueft `check_chapters` ohne SQL, ob alles korrekt uebernommen wurde. Jeder Schritt ist einzeln ausfuehrbar.
+
+> Stand #174: Die Alt-Tabellen und `check_chapters` sind entfernt (Migration 0030). Dieses Dokument beschreibt den abgeschlossenen Go-Live von #35 historisch. Fuer den Deploy von 0030 gilt: vorher die Live-Datenbank sichern (Dump, Schritt 1), Details in Story #175. Betrieb und Befehle stehen im Runbook im Repo servermigration (`docs/runbook.md`), hier nur Verweise. Keine Zugangsdaten in dieser Datei.
 
 Beteiligt: Stack `cvneu` (Projekt `cvneu-prod`, Container `cvneu-prod-db-1`, `cvneu-prod-backend-1`), Verzeichnis `/srv/cvneu`.
 

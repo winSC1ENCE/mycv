@@ -4,7 +4,7 @@ Eingefroren 2026-12-07 fuer die parallelen Straenge B (Modell und Migration) und
 
 ## Antwort
 
-`GET /api/cv/` liefert zusaetzlich zu den bisherigen Feldern und Listen (`experiences`, `educations`, `projects`, `timeline` bleiben unveraendert) das Feld `chapters`: Liste von Kapiteln, sortiert nach `order`, dann `start` absteigend.
+`GET /api/cv/` liefert zusaetzlich zu den Feldern der Person und `certificates` das Feld `chapters` (die frueheren Listen `experiences`, `educations`, `projects`, `timeline_entries` sind mit #174 entfernt): Liste von Kapiteln, sortiert nach `order`, dann `start` absteigend.
 
 Sichtbarkeit (Entscheid 17), serverseitig gefiltert an einer Stelle:
 

@@ -63,8 +63,6 @@ def test_create_read_and_person(person: models.Person, staff: APIClient) -> None
             visibility="private",
             is_published=False,
             show_in_pdf=True,
-            legacy_model="x",
-            legacy_id=5,
             person=999,
             end="2021-03-05",
             end_precision="month",
@@ -78,7 +76,7 @@ def test_create_read_and_person(person: models.Person, staff: APIClient) -> None
     assert body["technology_ids"] == [tech.id]
     assert body["technologies"] == [{"slug": tech.slug, "name": tech.name}]
     assert body["end"] == "2021-03-31"
-    assert body["legacy_model"] == "" and body["legacy_id"] is None
+    assert "legacy_model" not in body
     chapter = models.Chapter.objects.get(pk=body["id"])
     assert chapter.person == person and chapter.show_in_pdf
 

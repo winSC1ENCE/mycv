@@ -181,10 +181,11 @@ def test_query_count_constant(person: models.Person, token: str) -> None:
     assert count() == baseline
 
 
-def test_legacy_lists_unchanged(person: models.Person) -> None:
+def test_old_lists_are_gone(person: models.Person) -> None:
     data = get()
-    for key in ("experiences", "educations", "projects", "timeline_entries", "certificates"):
-        assert data[key] == []
+    for key in ("experiences", "educations", "projects", "timeline_entries"):
+        assert key not in data
+    assert data["certificates"] == []
     assert data["chapters"] == []
 
 

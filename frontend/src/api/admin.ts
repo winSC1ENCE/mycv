@@ -5,15 +5,9 @@ import type {
   Certificate,
   CertificateWrite,
   Cv,
-  Education,
-  EducationWrite,
-  Experience,
-  ExperienceWrite,
   MediaAsset,
   Page,
   PersonWrite,
-  Project,
-  ProjectWrite,
   Readme,
   ReadmeWrite,
   Skill,
@@ -24,8 +18,6 @@ import type {
   SocialLinkWrite,
   Technology,
   TechnologyWrite,
-  TimelineEntry,
-  TimelineEntryWrite,
 } from "./types";
 
 type Id = number;
@@ -57,11 +49,7 @@ function crud<T, W = T>(base: string) {
   };
 }
 
-export const experienceApi = crud<Experience, ExperienceWrite>("/experiences");
-export const educationApi = crud<Education, EducationWrite>("/educations");
 export const certificateApi = crud<Certificate, CertificateWrite>("/certificates");
-export const projectApi = crud<Project, ProjectWrite>("/projects");
-export const timelineApi = crud<TimelineEntry, TimelineEntryWrite>("/timeline");
 export const technologyApi = crud<Technology, TechnologyWrite>("/technologies");
 export const skillCategoryApi = crud<SkillCategory, SkillCategoryWrite>("/skill-categories");
 export const skillApi = crud<Skill, SkillWrite>("/skills");

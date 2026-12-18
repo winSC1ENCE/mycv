@@ -339,13 +339,12 @@ test.describe("tune sweep", () => {
 test.describe("scroll lock", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("only on the radio; /classic stays untouched", async ({ page }) => {
+  test("only on the radio; other pages stay untouched", async ({ page }) => {
     await preparePage(page, scenario(1280, 800, "light"));
     await waitReady(page);
     await expect(page.locator("html")).toHaveClass(/radio-lock/);
-    // The footer no longer links to /classic: navigate directly.
-    await page.goto("/classic");
-    await expect(page).toHaveURL(/\/classic$/);
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator("html")).not.toHaveClass(/radio-lock/);
     await expect(page.locator("body")).not.toHaveClass(/radio-lock/);
     await page.goBack();

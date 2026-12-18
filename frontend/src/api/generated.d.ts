@@ -400,7 +400,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description ``GET /api/cv/certificates/pdf/?lang=en|de`` — bundle Experience/Education scans.
+         * @description ``GET /api/cv/certificates/pdf/?lang=en|de``: bundle the scans of work/education chapters.
          *
          *     One PDF, staff-only: a cover page, then a CI-styled header per entry with its
          *     certificate image embedded inline; PDF attachments are merged in after their header.
@@ -460,82 +460,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/educations/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["educations_list"];
-        put?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        post: operations["educations_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/educations/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["educations_retrieve"];
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        put: operations["educations_update"];
-        post?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        delete: operations["educations_destroy"];
-        options?: never;
-        head?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        patch: operations["educations_partial_update"];
-        trace?: never;
-    };
-    "/api/experiences/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["experiences_list"];
-        put?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        post: operations["experiences_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/experiences/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["experiences_retrieve"];
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        put: operations["experiences_update"];
-        post?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        delete: operations["experiences_destroy"];
-        options?: never;
-        head?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        patch: operations["experiences_partial_update"];
-        trace?: never;
-    };
     "/api/media-assets/": {
         parameters: {
             query?: never;
@@ -592,74 +516,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/projects/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        get: operations["projects_list"];
-        put?: never;
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        post: operations["projects_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{slug}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        get: operations["projects_retrieve"];
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        put: operations["projects_update"];
-        post?: never;
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        delete: operations["projects_destroy"];
-        options?: never;
-        head?: never;
-        /**
-         * @description Resolve detail routes by numeric pk OR by slug.
-         *
-         *     Admin mutations key by the stable numeric id; public detail GETs use the
-         *     slug. The router's default detail regex matches both.
-         */
-        patch: operations["projects_partial_update"];
         trace?: never;
     };
     "/api/skill-categories/": {
@@ -868,44 +724,6 @@ export interface paths {
         patch: operations["technologies_partial_update"];
         trace?: never;
     };
-    "/api/timeline/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["timeline_list"];
-        put?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        post: operations["timeline_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/timeline/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        get: operations["timeline_retrieve"];
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        put: operations["timeline_update"];
-        post?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        delete: operations["timeline_destroy"];
-        options?: never;
-        head?: never;
-        /** @description Auto-fill the ``person`` FK on POST when the client omits it. */
-        patch: operations["timeline_partial_update"];
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -989,8 +807,6 @@ export interface components {
             technology_ids?: number[];
             show_in_pdf?: boolean;
             is_published?: boolean;
-            readonly legacy_model: string;
-            readonly legacy_id: number | null;
             /** Format: date-time */
             readonly updated_at: string;
         };
@@ -1036,8 +852,8 @@ export interface components {
         };
         Certificate: {
             readonly id: number;
-            experience?: number | null;
-            education?: number | null;
+            /** @description Chapter this certificate belongs to. */
+            chapter?: number | null;
             name: string;
             name_de?: string;
             issuer: string;
@@ -1054,8 +870,8 @@ export interface components {
         CertificateWrite: {
             readonly id: number;
             person?: number | null;
-            experience?: number | null;
-            education?: number | null;
+            /** @description Chapter this certificate belongs to. */
+            chapter?: number | null;
             name: string;
             name_de?: string;
             issuer: string;
@@ -1071,8 +887,8 @@ export interface components {
         };
         CertificateWriteRequest: {
             person?: number | null;
-            experience?: number | null;
-            education?: number | null;
+            /** @description Chapter this certificate belongs to. */
+            chapter?: number | null;
             name: string;
             name_de?: string;
             issuer: string;
@@ -1300,125 +1116,6 @@ export interface components {
          * @enum {string}
          */
         DocEnum: "readme" | "letter";
-        Education: {
-            readonly id: number;
-            degree: string;
-            degree_de?: string;
-            institution: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /** Format: date */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            readonly technologies: components["schemas"]["Technology"][];
-            readonly media: components["schemas"]["MediaAsset"];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        EducationWrite: {
-            readonly id: number;
-            person?: number | null;
-            degree: string;
-            degree_de?: string;
-            institution: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /** Format: date */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        EducationWriteRequest: {
-            person?: number | null;
-            degree: string;
-            degree_de?: string;
-            institution: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /** Format: date */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        Experience: {
-            readonly id: number;
-            role: string;
-            role_de?: string;
-            company: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /**
-             * Format: date
-             * @description Leave blank for current
-             */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            readonly technologies: components["schemas"]["Technology"][];
-            readonly media: components["schemas"]["MediaAsset"];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        ExperienceWrite: {
-            readonly id: number;
-            person?: number | null;
-            role: string;
-            role_de?: string;
-            company: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /**
-             * Format: date
-             * @description Leave blank for current
-             */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        ExperienceWriteRequest: {
-            person?: number | null;
-            role: string;
-            role_de?: string;
-            company: string;
-            location?: string;
-            /** Format: date */
-            start_date: string;
-            /**
-             * Format: date
-             * @description Leave blank for current
-             */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
         /**
          * @description * `auto` - Auto
          *     * `cover` - Cover (fill)
@@ -1557,36 +1254,6 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Certificate"][];
         };
-        PaginatedEducationList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Education"][];
-        };
-        PaginatedExperienceList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Experience"][];
-        };
         PaginatedMediaAssetList: {
             /** @example 123 */
             count: number;
@@ -1616,21 +1283,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["PersonDetail"][];
-        };
-        PaginatedProjectList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Project"][];
         };
         PaginatedReadmeList: {
             /** @example 123 */
@@ -1707,21 +1359,6 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Technology"][];
         };
-        PaginatedTimelineEntryList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["TimelineEntry"][];
-        };
         PatchedAccessKeyWriteRequest: {
             person?: number;
             label?: string;
@@ -1771,8 +1408,8 @@ export interface components {
         };
         PatchedCertificateWriteRequest: {
             person?: number | null;
-            experience?: number | null;
-            education?: number | null;
+            /** @description Chapter this certificate belongs to. */
+            chapter?: number | null;
             name?: string;
             name_de?: string;
             issuer?: string;
@@ -1805,45 +1442,6 @@ export interface components {
             /** Format: uri */
             license_url?: string;
             credit_modified?: boolean;
-        };
-        PatchedEducationWriteRequest: {
-            person?: number | null;
-            degree?: string;
-            degree_de?: string;
-            institution?: string;
-            location?: string;
-            /** Format: date */
-            start_date?: string;
-            /** Format: date */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        PatchedExperienceWriteRequest: {
-            person?: number | null;
-            role?: string;
-            role_de?: string;
-            company?: string;
-            location?: string;
-            /** Format: date */
-            start_date?: string;
-            /**
-             * Format: date
-             * @description Leave blank for current
-             */
-            end_date?: string | null;
-            description?: string;
-            description_de?: string;
-            technologies?: number[];
-            media?: number | null;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
         };
         PatchedMediaAssetWriteRequest: {
             /** Format: binary */
@@ -1927,27 +1525,6 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
-        PatchedProjectWriteRequest: {
-            person?: number | null;
-            name?: string;
-            name_de?: string;
-            slug?: string;
-            summary?: string;
-            summary_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: uri */
-            url?: string;
-            /** Format: uri */
-            repo_url?: string;
-            technologies?: number[];
-            media?: number[];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-            /** @description Include this project in the full CV PDF. */
-            show_in_pdf?: boolean;
-        };
         PatchedReadmeWriteRequest: {
             person?: number | null;
             /** @description Application/company label. */
@@ -2007,19 +1584,6 @@ export interface components {
             is_published?: boolean;
             /** @description List this technology in the Stack station of the radio player. */
             show_in_radio?: boolean;
-        };
-        PatchedTimelineEntryWriteRequest: {
-            person?: number | null;
-            /** Format: date */
-            date?: string;
-            kind?: components["schemas"]["TimelineKindEnum"];
-            title?: string;
-            title_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
         };
         /**
          * @description * `a` - A Radio display
@@ -2094,12 +1658,8 @@ export interface components {
             pdf_palette?: string;
             /** Format: date-time */
             readonly updated_at: string;
-            readonly experiences: components["schemas"]["Experience"][];
-            readonly educations: components["schemas"]["Education"][];
             readonly certificates: components["schemas"]["Certificate"][];
-            readonly projects: components["schemas"]["Project"][];
             readonly social_links: components["schemas"]["SocialLink"][];
-            readonly timeline_entries: components["schemas"]["TimelineEntry"][];
             readonly skill_categories: unknown[];
             readonly chapters: components["schemas"]["Chapter"][];
         };
@@ -2245,70 +1805,6 @@ export interface components {
          * @enum {string}
          */
         PrecisionEnum: "year" | "month" | "day";
-        Project: {
-            readonly id: number;
-            name: string;
-            name_de?: string;
-            slug: string;
-            summary?: string;
-            summary_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: uri */
-            url?: string;
-            /** Format: uri */
-            repo_url?: string;
-            readonly technologies: components["schemas"]["Technology"][];
-            readonly media: components["schemas"]["MediaAsset"][];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-            /** @description Include this project in the full CV PDF. */
-            show_in_pdf?: boolean;
-        };
-        ProjectWrite: {
-            readonly id: number;
-            person?: number | null;
-            name: string;
-            name_de?: string;
-            slug: string;
-            summary?: string;
-            summary_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: uri */
-            url?: string;
-            /** Format: uri */
-            repo_url?: string;
-            technologies?: number[];
-            media?: number[];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-            /** @description Include this project in the full CV PDF. */
-            show_in_pdf?: boolean;
-        };
-        ProjectWriteRequest: {
-            person?: number | null;
-            name: string;
-            name_de?: string;
-            slug: string;
-            summary?: string;
-            summary_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: uri */
-            url?: string;
-            /** Format: uri */
-            repo_url?: string;
-            technologies?: number[];
-            media?: number[];
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-            /** @description Include this project in the full CV PDF. */
-            show_in_pdf?: boolean;
-        };
         /**
          * @description Read payload for a README, including resolved placeholder values.
          *
@@ -2523,54 +2019,6 @@ export interface components {
             /** @description List this technology in the Stack station of the radio player. */
             show_in_radio?: boolean;
         };
-        TimelineEntry: {
-            readonly id: number;
-            /** Format: date */
-            date: string;
-            kind?: components["schemas"]["TimelineKindEnum"];
-            title: string;
-            title_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        TimelineEntryWrite: {
-            readonly id: number;
-            person?: number | null;
-            /** Format: date */
-            date: string;
-            kind?: components["schemas"]["TimelineKindEnum"];
-            title: string;
-            title_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        TimelineEntryWriteRequest: {
-            person?: number | null;
-            /** Format: date */
-            date: string;
-            kind?: components["schemas"]["TimelineKindEnum"];
-            title: string;
-            title_de?: string;
-            description?: string;
-            description_de?: string;
-            /** Format: int64 */
-            order?: number;
-            is_published?: boolean;
-        };
-        /**
-         * @description * `milestone` - Milestone
-         *     * `award` - Award
-         *     * `transition` - Transition
-         *     * `other` - Other
-         * @enum {string}
-         */
-        TimelineKindEnum: "milestone" | "award" | "transition" | "other";
         User: {
             readonly id: number;
             /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
@@ -3638,299 +3086,6 @@ export interface operations {
             };
         };
     };
-    educations_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedEducationList"];
-                };
-            };
-        };
-    };
-    educations_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EducationWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["EducationWriteRequest"];
-                "multipart/form-data": components["schemas"]["EducationWriteRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EducationWrite"];
-                };
-            };
-        };
-    };
-    educations_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this education. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Education"];
-                };
-            };
-        };
-    };
-    educations_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this education. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EducationWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["EducationWriteRequest"];
-                "multipart/form-data": components["schemas"]["EducationWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EducationWrite"];
-                };
-            };
-        };
-    };
-    educations_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this education. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    educations_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this education. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedEducationWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedEducationWriteRequest"];
-                "multipart/form-data": components["schemas"]["PatchedEducationWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EducationWrite"];
-                };
-            };
-        };
-    };
-    experiences_list: {
-        parameters: {
-            query?: {
-                company?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedExperienceList"];
-                };
-            };
-        };
-    };
-    experiences_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExperienceWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ExperienceWriteRequest"];
-                "multipart/form-data": components["schemas"]["ExperienceWriteRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperienceWrite"];
-                };
-            };
-        };
-    };
-    experiences_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this experience. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Experience"];
-                };
-            };
-        };
-    };
-    experiences_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this experience. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExperienceWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ExperienceWriteRequest"];
-                "multipart/form-data": components["schemas"]["ExperienceWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperienceWrite"];
-                };
-            };
-        };
-    };
-    experiences_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this experience. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    experiences_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this experience. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedExperienceWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedExperienceWriteRequest"];
-                "multipart/form-data": components["schemas"]["PatchedExperienceWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperienceWrite"];
-                };
-            };
-        };
-    };
     media_assets_list: {
         parameters: {
             query?: {
@@ -4092,148 +3247,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaCreditEntry"][];
-                };
-            };
-        };
-    };
-    projects_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedProjectList"];
-                };
-            };
-        };
-    };
-    projects_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProjectWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ProjectWriteRequest"];
-                "multipart/form-data": components["schemas"]["ProjectWriteRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectWrite"];
-                };
-            };
-        };
-    };
-    projects_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-        };
-    };
-    projects_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProjectWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ProjectWriteRequest"];
-                "multipart/form-data": components["schemas"]["ProjectWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectWrite"];
-                };
-            };
-        };
-    };
-    projects_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    projects_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedProjectWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedProjectWriteRequest"];
-                "multipart/form-data": components["schemas"]["PatchedProjectWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectWrite"];
                 };
             };
         };
@@ -4812,152 +3825,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TechnologyWrite"];
-                };
-            };
-        };
-    };
-    timeline_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedTimelineEntryList"];
-                };
-            };
-        };
-    };
-    timeline_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TimelineEntryWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["TimelineEntryWriteRequest"];
-                "multipart/form-data": components["schemas"]["TimelineEntryWriteRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimelineEntryWrite"];
-                };
-            };
-        };
-    };
-    timeline_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this timeline entry. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimelineEntry"];
-                };
-            };
-        };
-    };
-    timeline_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this timeline entry. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TimelineEntryWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["TimelineEntryWriteRequest"];
-                "multipart/form-data": components["schemas"]["TimelineEntryWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimelineEntryWrite"];
-                };
-            };
-        };
-    };
-    timeline_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this timeline entry. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    timeline_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this timeline entry. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedTimelineEntryWriteRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedTimelineEntryWriteRequest"];
-                "multipart/form-data": components["schemas"]["PatchedTimelineEntryWriteRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimelineEntryWrite"];
                 };
             };
         };

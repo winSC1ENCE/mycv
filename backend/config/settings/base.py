@@ -147,7 +147,6 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ChapterKindEnum": "apps.cv.models.Chapter.Kind",
-        "TimelineKindEnum": "apps.cv.models.TimelineEntry.Kind",
         "MediaKindEnum": "apps.cv.models.MediaAsset.Kind",
         "PrecisionEnum": "apps.cv.models.Chapter.Precision",
         "VisibilityEnum": "apps.cv.models.Chapter.Visibility",

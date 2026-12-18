@@ -47,42 +47,9 @@ export interface SkillCategory {
   order: number;
 }
 
-export interface Experience {
-  id: number;
-  role: string;
-  role_de: string;
-  company: string;
-  location: string;
-  start_date: string;
-  end_date: string | null;
-  description: string;
-  description_de: string;
-  technologies: Technology[];
-  media: MediaAsset | null;
-  order: number;
-  is_published: boolean;
-}
-
-export interface Education {
-  id: number;
-  degree: string;
-  degree_de: string;
-  institution: string;
-  location: string;
-  start_date: string;
-  end_date: string | null;
-  description: string;
-  description_de: string;
-  technologies: Technology[];
-  media: MediaAsset | null;
-  order: number;
-  is_published: boolean;
-}
-
 export interface Certificate {
   id: number;
-  experience: number | null;
-  education: number | null;
+  chapter: number | null;
   name: string;
   name_de: string;
   issuer: string;
@@ -95,24 +62,6 @@ export interface Certificate {
   is_published: boolean;
 }
 
-export interface Project {
-  id: number;
-  name: string;
-  name_de: string;
-  slug: string;
-  summary: string;
-  summary_de: string;
-  description: string;
-  description_de: string;
-  url: string;
-  repo_url: string;
-  technologies: Technology[];
-  media: MediaAsset[];
-  order: number;
-  is_published: boolean;
-  show_in_pdf: boolean;
-}
-
 export interface SocialLink {
   id: number;
   platform: string;
@@ -120,18 +69,6 @@ export interface SocialLink {
   url: string;
   order: number;
   is_published?: boolean;
-}
-
-export interface TimelineEntry {
-  id: number;
-  date: string;
-  kind: "milestone" | "award" | "transition" | "other";
-  title: string;
-  title_de: string;
-  description: string;
-  description_de: string;
-  order: number;
-  is_published: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,27 +85,11 @@ export interface Page<T> {
 // Write payloads (flat, FK fields as IDs)
 // ---------------------------------------------------------------------------
 
-export type ExperienceWrite = Omit<Experience, "technologies" | "media"> & {
-  technologies: number[];
-  media?: number | null;
-  person?: number;
-};
-export type EducationWrite = Omit<Education, "technologies" | "media"> & {
-  technologies: number[];
-  media?: number | null;
-  person?: number;
-};
 export type CertificateWrite = Omit<Certificate, "media" | "technologies"> & {
   technologies: number[];
   media: number | null;
   person?: number;
 };
-export type ProjectWrite = Omit<Project, "technologies" | "media"> & {
-  technologies: number[];
-  media: number[];
-  person?: number;
-};
-export type TimelineEntryWrite = TimelineEntry & { person?: number };
 export type TechnologyWrite = Technology & { is_published: boolean };
 export type SkillCategoryWrite = Omit<SkillCategory, "skills"> & { is_published: boolean };
 export type SkillWrite = Omit<Skill, "technologies"> & {
@@ -253,12 +174,8 @@ export interface Cv {
   pdf_palette: string;
   /** Version token for `expected_updated_at` when saving the person (#162). */
   updated_at?: string;
-  experiences: Experience[];
-  educations: Education[];
   certificates: Certificate[];
-  projects: Project[];
   social_links: SocialLink[];
-  timeline_entries: TimelineEntry[];
   skill_categories: SkillCategory[];
 }
 

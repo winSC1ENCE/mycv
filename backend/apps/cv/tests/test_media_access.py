@@ -15,11 +15,8 @@ from apps.cv import media_access, models
 from apps.cv.tests.factories import (
     AccessKeyFactory,
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
     MediaAssetFactory,
     PersonFactory,
-    ProjectFactory,
 )
 
 pytestmark = pytest.mark.django_db
@@ -125,9 +122,8 @@ def test_key_only_photo_in_private_chapter_stays_private() -> None:
 
 
 @pytest.mark.parametrize("role", ["cover", "gallery"])
-def test_chapter_link_replaces_legacy_project_reference(role: str) -> None:
+def test_public_chapter_link_is_public_and_key_link_wins(role: str) -> None:
     asset = _asset()
-    ProjectFactory().media.add(asset)
     _link(asset, "public", role)
     assert media_access.media_level(asset) == "public"
     _link(asset, "key", "gallery")
@@ -153,14 +149,10 @@ def test_private_chapter_media_is_private() -> None:
     assert media_access.media_level(asset) == "private"
 
 
-def test_legacy_references_need_key() -> None:
-    cert, exp, edu, proj = _asset("c.pdf"), _asset("e.png"), _asset("d.png"), _asset("p.png")
+def test_certificate_file_needs_key() -> None:
+    cert = _asset("c.pdf")
     CertificateFactory(media=cert)
-    ExperienceFactory(media=exp)
-    EducationFactory(media=edu)
-    ProjectFactory().media.add(proj)
-    for asset in (cert, exp, edu, proj):
-        assert media_access.media_level(asset) == "key"
+    assert media_access.media_level(cert) == "key"
 
 
 def test_unreferenced_asset_needs_key() -> None:

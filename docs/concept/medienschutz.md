@@ -104,7 +104,7 @@ Stufe pro Datei (`media_level`, strengste Stufe aller Verweise gewinnt):
 | Stufe | Gilt fuer |
 |---|---|
 | `public` | `Person.photo`, `Person.photo_funny` (Annahme: wie das Hauptfoto), `ChapterMedia` Rollen `cover` und `gallery` eines Kapitels mit `public` (Galerie seit #140) |
-| `key` | `attachment`, `cover`/`gallery` eines `key`-Kapitels, jedes `ChapterMedia` mit `requires_key` (Foto einzeln auf Schluessel, #147), `Certificate.media`, Medien, die nur an `Experience`, `Education`, `Project` haengen (sobald ein Kapitel verlinkt ist, zaehlen die Alt-Eintraege nicht mehr, #140), Dateien ohne Verweis |
+| `key` | `attachment`, `cover`/`gallery` eines `key`-Kapitels, jedes `ChapterMedia` mit `requires_key` (Foto einzeln auf Schluessel, #147), `Certificate.media`, Dateien ohne Verweis (die alten Verweise von `Experience`, `Education`, `Project` entfielen mit den Tabellen, #174) |
 | `private` | Medien eines Kapitels mit `private` |
 
 Antworten:
@@ -128,7 +128,7 @@ URL-Format fuer den Serializer (Strang E): `url` = `signed_media_url(asset.file.
 
 ## 7. Fertigstellung (Strang I)
 
-- **URLs im API:** `media_access.media_url(asset, access_granted=..., level=...)` ist die einzige Stelle. `public` (Person.photo, Person.photo_funny, cover eines `public`-Kapitels): unsignierte `/media/<pfad>`. `key`/`private` mit Zugang: signierte URL (`?sig=`); ohne Zugang `null` (Kapitel) bzw. `""` (alte Listen). Die Stufe der Kapitelmedien ergibt sich aus Rolle und Kapitel (cover eines `key`-Kapitels ist `key`); die alten Listen (`MediaAssetSerializer`) nutzen `media_level` (strengste Stufe aller Verweise). Eine Staff-Sitzung erhaelt signierte URLs (Admin-Vorschau).
+- **URLs im API:** `media_access.media_url(asset, access_granted=..., level=...)` ist die einzige Stelle. `public` (Person.photo, Person.photo_funny, cover eines `public`-Kapitels): unsignierte `/media/<pfad>`. `key`/`private` mit Zugang: signierte URL (`?sig=`); ohne Zugang `null` (Kapitel) bzw. `""` (Zertifikate). Die Stufe der Kapitelmedien ergibt sich aus Rolle und Kapitel (cover eines `key`-Kapitels ist `key`); die Zertifikatsliste (`MediaAssetSerializer`) nutzt `media_level` (strengste Stufe aller Verweise). Eine Staff-Sitzung erhaelt signierte URLs (Admin-Vorschau).
 - **Luecke geschlossen:** `Project.media` lieferte die URL bisher ohne Schluessel aus; jetzt wie alle `key`-Medien. Experience-, Education- und Certificate-Medien mit Schluessel waren unsigniert und damit anonym nicht abrufbar; jetzt signiert.
 - **Upload-Namen:** `MediaAsset.file` nutzt `upload_to_random` (`uploads/JJJJ/MM/<uuid4><endung>`, Endung klein, Originalname nur nicht im Pfad). Es gibt nur dieses eine Datei-Feld (Zeugnisse, Fotos, Projektbilder sind alle `MediaAsset`). Migration `0020_media_upload_names` aendert nur das Feld; bestehende Dateien behalten ihren Namen.
 - **Altbestaende spaeter umbenennen (nicht ausgefuehrt):** Backup von DB und `media/`; pro `MediaAsset` neuen Namen mit `upload_to_random` erzeugen, Datei im Storage verschieben (`os.replace` im selben Verzeichnis) und `file.name` in einer Transaktion setzen; Dateien vor dem DB-Commit nicht loeschen. Danach alte Links sind ungueltig (gewollt). Als Management-Command mit `--dry-run` umsetzen.

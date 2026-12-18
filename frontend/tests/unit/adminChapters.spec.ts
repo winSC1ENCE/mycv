@@ -40,8 +40,6 @@ function chapter(over: Partial<AdminChapter> = {}): AdminChapter {
     start: "2023-11-01",
     end: null,
     technologies: [],
-    legacy_model: null,
-    legacy_id: null,
     title: "Engineer",
     ...over,
   } as unknown as AdminChapter;

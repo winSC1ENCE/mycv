@@ -9,7 +9,7 @@
     "phone": "",
     "location": "Seeland, Switzerland",
     "summary": "Senior Data Engineer and Data Scientist with 10+ years building data platforms for hospitals and federal agencies in Switzerland. Apache NiFi, Airflow, PySpark, Iceberg. Hands-on and exact; coaches junior engineers and ships in Scrum / SAFe teams.",
-    "summary_de": "Senior Data Engineer und Data Scientist mit über 10 Jahren Erfahrung im Aufbau von Datenplattformen für Spitäler und Bundesstellen in der Schweiz. Apache NiFi, Airflow, PySpark, Iceberg. Hands-on und exakt — coacht Junior-Ingenieure und liefert im Scrum / SAFe-Team."
+    "summary_de": "Senior Data Engineer und Data Scientist mit über 10 Jahren Erfahrung im Aufbau von Datenplattformen für Spitäler und Bundesstellen in der Schweiz. Apache NiFi, Airflow, PySpark, Iceberg. Hands-on und exakt - coacht Junior-Ingenieure und liefert im Scrum / SAFe-Team."
   },
   "social_links": [
     {
@@ -267,37 +267,49 @@
       "slug": "languages",
       "skills": [
         {
-          "name": "German — native (C2)",
-          "name_de": "Deutsch — Muttersprache (C2)",
+          "name": "German - native (C2)",
+          "name_de": "Deutsch - Muttersprache (C2)",
           "level": 5,
           "technologies": []
         },
         {
-          "name": "English — upper intermediate (B2)",
-          "name_de": "Englisch — gut (B2)",
+          "name": "English - upper intermediate (B2)",
+          "name_de": "Englisch - gut (B2)",
           "level": 4,
           "technologies": []
         },
         {
-          "name": "French — intermediate (B1)",
-          "name_de": "Französisch — Mittelstufe (B1)",
+          "name": "French - intermediate (B1)",
+          "name_de": "Französisch - Mittelstufe (B1)",
           "level": 3,
           "technologies": []
         }
       ]
     }
   ],
-  "experiences": [
+  "certificates": [
     {
-      "link_key": "usz",
-      "role": "Senior Data Platform Engineer",
-      "role_de": "Sr. Data-Platform Engineer",
-      "company": "Universitätsspital Zürich (USZ)",
+      "name": "PCAP - Certified Associate in Python Programming",
+      "name_de": "PCAP - Certified Associate in Python Programming",
+      "issuer": "Python Institute",
+      "issue_date": "2023-06-15",
+      "description": "Vendor-neutral certification covering OOP, modules, exceptions, and Pythonic patterns.",
+      "description_de": "Herstellerneutrale Python-Zertifizierung: OOP, Module, Exceptions und pythonische Patterns."
+    }
+  ],
+  "chapters": [
+    {
+      "key": "usz",
+      "kind": "work",
+      "title": "Senior Data Platform Engineer",
+      "title_de": "Sr. Data-Platform Engineer",
+      "organisation": "Universitätsspital Zürich (USZ)",
       "location": "Zürich, Switzerland",
-      "start_date": "2023-11-01",
-      "end_date": null,
-      "description": "Develop and operate the existing clinical data platform (.NET C#) including Prometheus/Grafana monitoring. Build a modern Kubernetes-based data platform on open-source tools.",
-      "description_de": "Entwicklung & Betreuung der bestehenden Clinical Data Platform (.NET C#) inkl. Monitoring (Prometheus/Grafana). Aufbau einer modernen Data-Platform auf Kubernetes mit Open-Source-Tools.",
+      "start": "2023-11-01",
+      "start_precision": "month",
+      "end_precision": "month",
+      "details": "Develop and operate the existing clinical data platform (.NET C#) including Prometheus/Grafana monitoring. Build a modern Kubernetes-based data platform on open-source tools.",
+      "details_de": "Entwicklung & Betreuung der bestehenden Clinical Data Platform (.NET C#) inkl. Monitoring (Prometheus/Grafana). Aufbau einer modernen Data-Platform auf Kubernetes mit Open-Source-Tools.",
       "technologies": [
         "csharp",
         "python",
@@ -306,18 +318,22 @@
         "postgresql",
         "prometheus-grafana",
         "git"
-      ]
+      ],
+      "visibility": "public"
     },
     {
-      "link_key": "bazg",
-      "role": "Senior Data Engineer",
-      "role_de": "Senior Data Engineer",
-      "company": "Bundesamt für Zoll und Grenzsicherheit (BAZG)",
+      "key": "bazg",
+      "kind": "work",
+      "title": "Senior Data Engineer",
+      "title_de": "Senior Data Engineer",
+      "organisation": "Bundesamt für Zoll und Grenzsicherheit (BAZG)",
       "location": "Bern, Switzerland",
-      "start_date": "2021-09-01",
-      "end_date": "2023-11-30",
-      "description": "Operated and extended the data analytics platform and the data lake. Built pipelines in Python and PySpark using Apache NiFi, Airflow, Spark, Iceberg, Dremio, S3, Postgres, Git, Kafka, Docker and Linux. Worked in a Scrum / SAFe / DevOps setup.",
-      "description_de": "Betreuung und Entwicklung der Data-Analytics-Plattform und des Datalakes. Entwicklung in Python und PySpark. Tools: Apache NiFi, Airflow, Spark, Iceberg, Dremio, S3, Postgres, Git, Kafka, Docker, Linux. Arbeitsmethodik: Scrum / SAFe / DevOps.",
+      "start": "2021-09-01",
+      "start_precision": "month",
+      "end": "2023-11-30",
+      "end_precision": "month",
+      "details": "Operated and extended the data analytics platform and the data lake. Built pipelines in Python and PySpark using Apache NiFi, Airflow, Spark, Iceberg, Dremio, S3, Postgres, Git, Kafka, Docker and Linux. Worked in a Scrum / SAFe / DevOps setup.",
+      "details_de": "Betreuung und Entwicklung der Data-Analytics-Plattform und des Datalakes. Entwicklung in Python und PySpark. Tools: Apache NiFi, Airflow, Spark, Iceberg, Dremio, S3, Postgres, Git, Kafka, Docker, Linux. Arbeitsmethodik: Scrum / SAFe / DevOps.",
       "technologies": [
         "python",
         "pyspark",
@@ -331,157 +347,209 @@
         "git",
         "kafka",
         "docker"
-      ]
+      ],
+      "visibility": "public"
     },
     {
-      "link_key": "spital-thun",
-      "role": "Application Developer",
-      "role_de": "Applikationsentwickler",
-      "company": "Spital Thun STS AG",
+      "key": "spital-thun",
+      "kind": "work",
+      "title": "Application Developer",
+      "title_de": "Applikationsentwickler",
+      "organisation": "Spital Thun STS AG",
       "location": "Thun, Switzerland",
-      "start_date": "2017-01-01",
-      "end_date": "2021-08-31",
-      "description": "Maintained the hospital information system CGM Clinical (Delphi scripting, MS SQL, Crystal Reports). Built applications in PHP, JavaScript, CSS and HTML.",
-      "description_de": "Betreuung des Klinikinformationssystems CGM Clinical (Skriptsprache Delphi, MS SQL, Crystal Reports). Applikationsentwicklung in PHP, JS, CSS und HTML.",
+      "start": "2017-01-01",
+      "start_precision": "month",
+      "end": "2021-08-31",
+      "end_precision": "month",
+      "details": "Maintained the hospital information system CGM Clinical (Delphi scripting, MS SQL, Crystal Reports). Built applications in PHP, JavaScript, CSS and HTML.",
+      "details_de": "Betreuung des Klinikinformationssystems CGM Clinical (Skriptsprache Delphi, MS SQL, Crystal Reports). Applikationsentwicklung in PHP, JS, CSS und HTML.",
       "technologies": [
         "delphi",
         "mssql",
         "php",
         "javascript",
         "html-css"
-      ]
+      ],
+      "visibility": "public"
     },
     {
-      "link_key": "kpt",
-      "role": "Software Engineer",
-      "role_de": "Software Entwickler",
-      "company": "KPT Krankenkasse",
+      "key": "kpt",
+      "kind": "work",
+      "title": "Software Engineer",
+      "title_de": "Software Entwickler",
+      "organisation": "KPT Krankenkasse",
       "location": "Bern, Switzerland",
-      "start_date": "2021-02-01",
-      "end_date": "2021-04-30",
-      "description": "Full-stack software developer in C# (ASP.NET, .NET Core, JavaScript, CSS, HTML).",
-      "description_de": "Fullstack Software Developer in C# (ASP.NET, .NET Core, JS, CSS, HTML).",
+      "start": "2021-02-01",
+      "start_precision": "month",
+      "end": "2021-04-30",
+      "end_precision": "month",
+      "details": "Full-stack software developer in C# (ASP.NET, .NET Core, JavaScript, CSS, HTML).",
+      "details_de": "Fullstack Software Developer in C# (ASP.NET, .NET Core, JS, CSS, HTML).",
       "technologies": [
         "csharp",
         "javascript",
         "html-css"
-      ]
+      ],
+      "visibility": "public"
     },
     {
-      "link_key": "compugroup",
-      "role": "Solution Developer",
-      "role_de": "Solution Developer",
-      "company": "CompuGroup Medical",
+      "key": "compugroup",
+      "kind": "work",
+      "title": "Solution Developer",
+      "title_de": "Solution Developer",
+      "organisation": "CompuGroup Medical",
       "location": "Bern, Switzerland",
-      "start_date": "2014-05-01",
-      "end_date": "2016-12-31",
-      "description": "Further development of the hospital information system CGM Clinical. Sub-project lead of the Siloah rollout in Gümligen (Hermes, Scrum, Jira, Confluence).",
-      "description_de": "Weiterentwicklung des Klinikinformationssystems CGM Clinical. Teilprojektleiter der Einführung Spital Siloah in Gümligen (Hermes, Scrum, Jira, Confluence).",
+      "start": "2014-05-01",
+      "start_precision": "month",
+      "end": "2016-12-31",
+      "end_precision": "month",
+      "details": "Further development of the hospital information system CGM Clinical. Sub-project lead of the Siloah rollout in Gümligen (Hermes, Scrum, Jira, Confluence).",
+      "details_de": "Weiterentwicklung des Klinikinformationssystems CGM Clinical. Teilprojektleiter der Einführung Spital Siloah in Gümligen (Hermes, Scrum, Jira, Confluence).",
       "technologies": [
         "delphi",
         "mssql"
-      ]
+      ],
+      "visibility": "public"
     },
     {
-      "link_key": "abb",
-      "role": "Project Manager",
-      "role_de": "Projektleiter",
-      "company": "ABB Schweiz AG",
+      "key": "abb",
+      "kind": "work",
+      "title": "Project Manager",
+      "title_de": "Projektleiter",
+      "organisation": "ABB Schweiz AG",
       "location": "Baden, Switzerland",
-      "start_date": "2012-11-01",
-      "end_date": "2014-04-30",
-      "description": "Project manager in the Automation, Motors & Drives business unit.",
-      "description_de": "Projektleiter im Bereich Automation, Motoren & Antriebe.",
-      "technologies": []
-    }
-  ],
-  "educations": [
-    {
-      "link_key": "mas-data-science",
-      "degree": "MAS Data Science",
-      "degree_de": "MAS Data Science",
-      "institution": "Berner Fachhochschule",
-      "location": "Bern, Switzerland",
-      "start_date": "2018-10-01",
-      "end_date": "2021-04-30",
-      "description": "CAS: Software Development (Java), Data Analysis (R), Big Data, Practical Machine Learning (Python). Master thesis: development of a Clinical Decision Support System for sepsis patients using machine-learning technologies (Spark-ML, Python).",
-      "description_de": "CAS: Software Development (JAVA), Datenanalyse (R-Scripting), Big Data, Practical Machine Learning (Python). Masterthesis: Entwicklung eines Clinical Decision Support Systems für Sepsis-Patienten/-innen mit ML-Technologien (Spark-ML, Python)."
+      "start": "2012-11-01",
+      "start_precision": "month",
+      "end": "2014-04-30",
+      "end_precision": "month",
+      "details": "Project manager in the Automation, Motors & Drives business unit.",
+      "details_de": "Projektleiter im Bereich Automation, Motoren & Antriebe.",
+      "visibility": "public"
     },
     {
-      "link_key": "bsc-mikrotechnik",
-      "degree": "B.Sc. Micro / Medical Engineering",
-      "degree_de": "B.Sc. Mikro- / Medizintechnik",
-      "institution": "Berner Fachhochschule",
+      "key": "mas-data-science",
+      "kind": "education",
+      "title": "MAS Data Science",
+      "title_de": "MAS Data Science",
+      "organisation": "Berner Fachhochschule",
+      "location": "Bern, Switzerland",
+      "start": "2018-10-01",
+      "start_precision": "year",
+      "end": "2021-04-30",
+      "end_precision": "year",
+      "details": "CAS: Software Development (Java), Data Analysis (R), Big Data, Practical Machine Learning (Python). Master thesis: development of a Clinical Decision Support System for sepsis patients using machine-learning technologies (Spark-ML, Python).",
+      "details_de": "CAS: Software Development (JAVA), Datenanalyse (R-Scripting), Big Data, Practical Machine Learning (Python). Masterthesis: Entwicklung eines Clinical Decision Support Systems für Sepsis-Patienten/-innen mit ML-Technologien (Spark-ML, Python).",
+      "visibility": "public"
+    },
+    {
+      "key": "bsc-mikrotechnik",
+      "kind": "education",
+      "title": "B.Sc. Micro / Medical Engineering",
+      "title_de": "B.Sc. Mikro- / Medizintechnik",
+      "organisation": "Berner Fachhochschule",
       "location": "Biel, Switzerland",
-      "start_date": "2009-09-01",
-      "end_date": "2012-09-30",
-      "description": "Focus areas: medical engineering, mechatronics, robotics. Bachelor thesis: 'Development of a tribometer to investigate friction coefficients between organic and inorganic materials in the field of endoprosthetics'.",
-      "description_de": "Vertiefungsrichtungen: Medizintechnik, Mechatronik, Robotik. Bachelorthesis: „Entwicklung eines Tribometers zur Untersuchung des Reibungskoeffizienten zwischen organischen und anorganischen Stoffen im Bereich der Endoprothetik\"."
+      "start": "2009-09-01",
+      "start_precision": "year",
+      "end": "2012-09-30",
+      "end_precision": "year",
+      "details": "Focus areas: medical engineering, mechatronics, robotics. Bachelor thesis: 'Development of a tribometer to investigate friction coefficients between organic and inorganic materials in the field of endoprosthetics'.",
+      "details_de": "Vertiefungsrichtungen: Medizintechnik, Mechatronik, Robotik. Bachelorthesis: „Entwicklung eines Tribometers zur Untersuchung des Reibungskoeffizienten zwischen organischen und anorganischen Stoffen im Bereich der Endoprothetik\".",
+      "visibility": "public"
     },
     {
-      "link_key": "humanmedizin",
-      "degree": "Human Medicine (interrupted)",
-      "degree_de": "Humanmedizin (unterbrochen)",
-      "institution": "Universität Bern",
+      "key": "humanmedizin",
+      "kind": "education",
+      "title": "Human Medicine (interrupted)",
+      "title_de": "Humanmedizin (unterbrochen)",
+      "organisation": "Universität Bern",
       "location": "Bern, Switzerland",
-      "start_date": "2001-09-01",
-      "end_date": "2008-07-31",
-      "description": "Medical studies at the University of Bern. Passed the first and second pre-clinical examinations. Co-author of a peer-reviewed paper on urinary calcium and phosphorus excretion in preterm infants.",
-      "description_de": "Studium der Humanmedizin an der Universität Bern. Erstes und zweites Propädeutikum abgeschlossen. Zweit-Autor einer Studie: „Monitoring of Urinary Calcium and Phosphorus Excretion in Preterm Infants: Comparison of 2 Methods\"."
-    }
-  ],
-  "certificates": [
+      "start": "2001-09-01",
+      "start_precision": "year",
+      "end": "2008-07-31",
+      "end_precision": "year",
+      "details": "Medical studies at the University of Bern. Passed the first and second pre-clinical examinations. Co-author of a peer-reviewed paper on urinary calcium and phosphorus excretion in preterm infants.",
+      "details_de": "Studium der Humanmedizin an der Universität Bern. Erstes und zweites Propädeutikum abgeschlossen. Zweit-Autor einer Studie: „Monitoring of Urinary Calcium and Phosphorus Excretion in Preterm Infants: Comparison of 2 Methods\".",
+      "visibility": "public"
+    },
     {
-      "name": "PCAP — Certified Associate in Python Programming",
-      "name_de": "PCAP — Certified Associate in Python Programming",
-      "issuer": "Python Institute",
-      "issue_date": "2023-06-15",
-      "description": "Vendor-neutral certification covering OOP, modules, exceptions, and Pythonic patterns.",
-      "description_de": "Herstellerneutrale Python-Zertifizierung: OOP, Module, Exceptions und pythonische Patterns."
-    }
-  ],
-  "projects": [
+      "kind": "milestone",
+      "title": "Swiss Matura",
+      "title_de": "Schweizerische Matura",
+      "start": "2001-07-01",
+      "start_precision": "day",
+      "details": "Matura completed (Gymnasium track).",
+      "details_de": "Maturitätsabschluss (gymnasialer Weg).",
+      "visibility": "public"
+    },
     {
-      "name": "mycv — interactive CV",
-      "name_de": "mycv — interaktiver Lebenslauf",
+      "kind": "milestone",
+      "title": "Vocational Baccalaureate (Berufsmatura)",
+      "title_de": "Berufsmaturität",
+      "start": "1998-07-01",
+      "start_precision": "day",
+      "details": "Berufsmaturität - vocational baccalaureate granting access to universities of applied sciences.",
+      "details_de": "Berufsmaturität als Zugang zur Fachhochschule.",
+      "visibility": "public"
+    },
+    {
+      "kind": "milestone",
+      "title": "Apprenticeship completed",
+      "title_de": "Lehrabschluss",
+      "start": "1997-08-01",
+      "start_precision": "day",
+      "details": "Four-year federal apprenticeship (Berufslehre).",
+      "details_de": "Abschluss der vierjährigen Berufslehre.",
+      "visibility": "public"
+    },
+    {
+      "kind": "project",
       "slug": "mycv",
+      "title": "mycv - interactive CV",
+      "title_de": "mycv - interaktiver Lebenslauf",
+      "start": "2025-01-01",
+      "start_precision": "day",
       "summary": "Full-stack Django + Vue CV with a playful Dog Mode theme and ATS-friendly PDF export.",
       "summary_de": "Full-Stack-Django-+-Vue-Lebenslauf mit verspieltem Dog-Mode-Theme und ATS-tauglichem PDF-Export.",
-      "description": "This site. Demonstrates clean architecture, typed APIs, 100% backend coverage, and a polished UI.",
-      "description_de": "Diese Seite. Demonstriert saubere Architektur, typisierte APIs, 100 % Backend-Coverage und ein poliertes UI.",
-      "url": "",
-      "repo_url": "",
+      "details": "This site. Demonstrates clean architecture, typed APIs, 100% backend coverage, and a polished UI.",
+      "details_de": "Diese Seite. Demonstriert saubere Architektur, typisierte APIs, 100 % Backend-Coverage und ein poliertes UI.",
       "technologies": [
         "python",
         "postgresql",
         "docker"
-      ]
-    }
-  ],
-  "timeline_entries": [
-    {
-      "date": "2001-07-01",
-      "kind": "milestone",
-      "title": "Swiss Matura",
-      "title_de": "Schweizerische Matura",
-      "description": "Matura completed (Gymnasium track).",
-      "description_de": "Maturitätsabschluss (gymnasialer Weg)."
+      ],
+      "visibility": "key"
     },
     {
-      "date": "1998-07-01",
-      "kind": "milestone",
-      "title": "Vocational Baccalaureate (Berufsmatura)",
-      "title_de": "Berufsmaturität",
-      "description": "Berufsmaturität — vocational baccalaureate granting access to universities of applied sciences.",
-      "description_de": "Berufsmaturität als Zugang zur Fachhochschule."
+      "kind": "hobby",
+      "title": "Craftsmanship",
+      "title_de": "Handwerk",
+      "start_precision": "year",
+      "end_precision": "year",
+      "visibility": "public"
     },
     {
-      "date": "1997-08-01",
-      "kind": "milestone",
-      "title": "Apprenticeship completed",
-      "title_de": "Lehrabschluss",
-      "description": "Four-year federal apprenticeship (Berufslehre).",
-      "description_de": "Abschluss der vierjährigen Berufslehre."
+      "kind": "hobby",
+      "title": "Guitar",
+      "title_de": "Gitarre",
+      "start_precision": "year",
+      "end_precision": "year",
+      "visibility": "public"
+    },
+    {
+      "kind": "hobby",
+      "title": "Gravel biking",
+      "title_de": "Gravel",
+      "start_precision": "year",
+      "end_precision": "year",
+      "visibility": "public"
+    },
+    {
+      "kind": "hobby",
+      "title": "Mountaineering and ski touring",
+      "title_de": "Bergsport und Skitouren",
+      "start_precision": "year",
+      "end_precision": "year",
+      "visibility": "public"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 Reads return every field of the public chapter contract
 (docs/concept/api-chapters.md) plus ``is_published``, ``technology_ids``,
-``legacy_model``, ``legacy_id``, ``show_in_pdf`` and the ``private``
+``show_in_pdf`` and the ``private``
 visibility. ``slug`` is optional on write (letters, digits, ``-``, ``_``;
 unique per person); an empty slug of a project is generated from the title.
 The owner is always the default person and cannot be written.
@@ -49,11 +49,9 @@ class AdminChapterSerializer(ChapterSerializer):
             "technology_ids",
             "show_in_pdf",
             "is_published",
-            "legacy_model",
-            "legacy_id",
             "updated_at",
         ]
-        read_only_fields = ["legacy_model", "legacy_id", "updated_at"]
+        read_only_fields = ["updated_at"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check kind-dependent rules on the merged old and new values."""

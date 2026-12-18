@@ -61,12 +61,8 @@ export function pocCvBody(withKey: boolean): Record<string, unknown> {
     pdf_design: "classic",
     pdf_variant: "full",
     pdf_palette: "",
-    experiences: [],
-    educations: [],
     certificates: [],
-    projects: [],
     social_links: [],
-    timeline_entries: [],
     skill_categories: [],
     chapters,
   };

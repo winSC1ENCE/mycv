@@ -13,7 +13,6 @@ export const TID = {
   toolsMenu: "radio-tools-menu",
   footer: "radio-footer",
   footerPrivacy: "radio-footer-privacy",
-  footerClassic: "radio-footer-classic",
   footerMail: "radio-footer-mail",
   timelineLive: "radio-timeline-live",
   // new

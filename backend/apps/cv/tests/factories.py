@@ -49,29 +49,6 @@ class SkillFactory(DjangoModelFactory):
     category = factory.SubFactory(SkillCategoryFactory)
 
 
-class ExperienceFactory(DjangoModelFactory):
-    class Meta:
-        model = models.Experience
-
-    person = factory.SubFactory(PersonFactory)
-    role = "Data Engineer"
-    company = "ACME"
-    start_date = dt.date(2023, 1, 1)
-    end_date = None
-    description = "Did things."
-
-
-class EducationFactory(DjangoModelFactory):
-    class Meta:
-        model = models.Education
-
-    person = factory.SubFactory(PersonFactory)
-    degree = "BSc Computer Science"
-    institution = "ETH"
-    start_date = dt.date(2018, 9, 1)
-    end_date = dt.date(2021, 6, 30)
-
-
 class CertificateFactory(DjangoModelFactory):
     class Meta:
         model = models.Certificate
@@ -82,16 +59,6 @@ class CertificateFactory(DjangoModelFactory):
     issue_date = dt.date(2024, 1, 1)
 
 
-class ProjectFactory(DjangoModelFactory):
-    class Meta:
-        model = models.Project
-
-    person = factory.SubFactory(PersonFactory)
-    name = factory.Sequence(lambda n: f"Project {n}")
-    slug = factory.Sequence(lambda n: f"project-{n}")
-    summary = "Summary."
-
-
 class SocialLinkFactory(DjangoModelFactory):
     class Meta:
         model = models.SocialLink
@@ -99,16 +66,6 @@ class SocialLinkFactory(DjangoModelFactory):
     person = factory.SubFactory(PersonFactory)
     platform = models.SocialLink.Platform.GITHUB
     url = "https://github.com/example"
-
-
-class TimelineEntryFactory(DjangoModelFactory):
-    class Meta:
-        model = models.TimelineEntry
-
-    person = factory.SubFactory(PersonFactory)
-    date = dt.date(2024, 6, 1)
-    kind = models.TimelineEntry.Kind.MILESTONE
-    title = "Milestone"
 
 
 class MediaAssetFactory(DjangoModelFactory):
@@ -138,3 +95,36 @@ class ReadmeFactory(DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Application {n}")
     content = "# Readme\n\nHello."
     version = "v1.0.0"
+
+
+class ChapterFactory(DjangoModelFactory):
+    class Meta:
+        model = models.Chapter
+
+    person = factory.SubFactory(PersonFactory)
+    kind = models.Chapter.Kind.WORK
+    title = "Data Engineer"
+    organisation = "ACME"
+    start = dt.date(2023, 1, 1)
+
+
+class EducationChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.EDUCATION
+    title = "BSc Engineering"
+    organisation = "University"
+    start_precision = models.Chapter.Precision.YEAR
+    end_precision = models.Chapter.Precision.YEAR
+
+
+class ProjectChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.PROJECT
+    title = factory.Sequence(lambda n: f"Project {n}")
+    slug = factory.Sequence(lambda n: f"project-{n}")
+    organisation = ""
+
+
+class HobbyChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.HOBBY
+    title = factory.Sequence(lambda n: f"Hobby {n}")
+    organisation = ""
+    start = None

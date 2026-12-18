@@ -350,75 +350,8 @@ class Skill(Orderable):
         return f"{self.name} ({self.category.name})"
 
 
-class Experience(Orderable):
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="experiences")
-    role = models.CharField(max_length=160)
-    role_de = models.CharField(max_length=160, blank=True)
-    company = models.CharField(max_length=160)
-    location = models.CharField(max_length=160, blank=True)
-    start_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True, help_text="Leave blank for current")
-    description = models.TextField(blank=True)
-    description_de = models.TextField(blank=True)
-    technologies = models.ManyToManyField(Technology, blank=True, related_name="experiences")
-    media = models.ForeignKey(
-        MediaAsset,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="experiences",
-    )
-
-    class Meta(Orderable.Meta):
-        ordering = ["-start_date", "order"]
-        indexes = [models.Index(fields=["-start_date"])]
-
-    def __str__(self) -> str:
-        return f"{self.role} @ {self.company}"
-
-
-class Education(Orderable):
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="educations")
-    degree = models.CharField(max_length=160)
-    degree_de = models.CharField(max_length=160, blank=True)
-    institution = models.CharField(max_length=160)
-    location = models.CharField(max_length=160, blank=True)
-    start_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True)
-    description = models.TextField(blank=True)
-    description_de = models.TextField(blank=True)
-    technologies = models.ManyToManyField(Technology, blank=True, related_name="educations")
-    media = models.ForeignKey(
-        MediaAsset,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="educations",
-    )
-
-    class Meta(Orderable.Meta):
-        ordering = ["-start_date", "order"]
-
-    def __str__(self) -> str:
-        return f"{self.degree} — {self.institution}"
-
-
 class Certificate(Orderable):
     person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="certificates")
-    experience = models.ForeignKey(
-        "Experience",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="certificates",
-    )
-    education = models.ForeignKey(
-        "Education",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="certificates",
-    )
     name = models.CharField(max_length=200)
     name_de = models.CharField(max_length=200, blank=True)
     issuer = models.CharField(max_length=160)
@@ -431,7 +364,7 @@ class Certificate(Orderable):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="certificates",
-        help_text="Chapter this certificate belongs to (replaces experience/education).",
+        help_text="Chapter this certificate belongs to.",
     )
     technologies = models.ManyToManyField(Technology, blank=True, related_name="certificates")
     media = models.ForeignKey(
@@ -443,27 +376,6 @@ class Certificate(Orderable):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.issuer})"
-
-
-class Project(Orderable):
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="projects")
-    name = models.CharField(max_length=160)
-    name_de = models.CharField(max_length=160, blank=True)
-    slug = models.SlugField(max_length=160, unique=True, db_index=True)
-    summary = models.CharField(max_length=240, blank=True)
-    summary_de = models.CharField(max_length=240, blank=True)
-    description = models.TextField(blank=True)
-    description_de = models.TextField(blank=True)
-    url = models.URLField(blank=True)
-    repo_url = models.URLField(blank=True)
-    technologies = models.ManyToManyField(Technology, blank=True, related_name="projects")
-    media = models.ManyToManyField(MediaAsset, blank=True, related_name="projects")
-    show_in_pdf = models.BooleanField(
-        default=False, help_text="Include this project in the full CV PDF."
-    )
-
-    def __str__(self) -> str:
-        return self.name
 
 
 class SocialLink(Orderable):
@@ -484,41 +396,11 @@ class SocialLink(Orderable):
         return f"{self.platform}: {self.url}"
 
 
-class TimelineEntry(Orderable):
-    """A manually anchored milestone on the public timeline.
-
-    Distinct from auto-derived entries (which the frontend assembles from
-    experiences/education/certificates/projects) — these are free-form
-    annotations like sabbaticals, awards, or relocations.
-    """
-
-    class Kind(models.TextChoices):
-        MILESTONE = "milestone", "Milestone"
-        AWARD = "award", "Award"
-        TRANSITION = "transition", "Transition"
-        OTHER = "other", "Other"
-
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="timeline_entries")
-    date = models.DateField()
-    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.MILESTONE)
-    title = models.CharField(max_length=160)
-    title_de = models.CharField(max_length=160, blank=True)
-    description = models.TextField(blank=True)
-    description_de = models.TextField(blank=True)
-
-    class Meta(Orderable.Meta):
-        ordering = ["-date", "order"]
-        verbose_name_plural = "timeline entries"
-
-    def __str__(self) -> str:
-        return f"{self.date.isoformat()}: {self.title}"
-
-
 class Chapter(Orderable):
     """Common source for web, PDF and audio: work, education, hobby, milestone, project.
 
-    Replaces ``Experience``, ``Education``, ``TimelineEntry`` and ``Project``
-    (the old tables stay as fallback, see ``docs/erd.md``). ``start`` is only
+    The old tables ``Experience``, ``Education``, ``TimelineEntry`` and
+    ``Project`` are gone (migration 0030, see ``docs/erd.md``). ``start`` is only
     nullable for hobbies. ``end`` is stored as the last day of the period named
     by ``end_precision`` (year: 31 December, month: last day of the month).
     A milestone is a date, not a range: ``save()`` forces ``end = None``.
@@ -578,8 +460,6 @@ class Chapter(Orderable):
     url = models.URLField(blank=True)
     repo_url = models.URLField(blank=True)
     show_in_pdf = models.BooleanField(default=False)
-    legacy_model = models.CharField(max_length=20, blank=True, db_index=True)
-    legacy_id = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta(Orderable.Meta):
         ordering = ["order", "-start"]

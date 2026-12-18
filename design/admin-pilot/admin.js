@@ -9,6 +9,8 @@ const LANES = {
   milestone: { de: "Meilenstein", color: "var(--c-mile)" },
   project: { de: "Projekt", color: "var(--c-proj)" },
 };
+// Level names as in the radio (frontend/src/radio/locales/player.de.json, level).
+const LEVELS = { 1: "Kenntnisse", 2: "Grundlagen", 3: "Erste Praxis", 4: "Solide Praxis", 5: "Experte" };
 const VIS = { public: "Oeffentlich", key: "Mit Link", private: "Privat" };
 const STORE = "admin-pilot-v5";
 const APP_STATUS = { draft: "Entwurf", sent: "Gesendet", interview: "Gespraech", closed: "Erledigt" };
@@ -539,15 +541,41 @@ function drawTech() {
           (t) => `<div class="row stack-row" data-id="${t.id}">
         <button class="handle" type="button" aria-label="${esc(t.name)} verschieben">${icon.grip}</button>
         <div class="main"><input class="inline-name" aria-label="Name" data-tname="${t.id}" value="${esc(t.name)}" /></div>
-        <div class="level" role="group" aria-label="Stufe ${esc(t.name)}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-t="${t.id}" data-n="${n}" data-on="${n <= t.level}" aria-label="Stufe ${n}" aria-pressed="${n === t.level}"><span></span></button>`).join("")}</div>
+        <div class="level" role="group" aria-label="Stufe ${esc(t.name)}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-t="${t.id}" data-n="${n}" data-on="${n <= t.level}" aria-label="Stufe ${n}: ${LEVELS[n]}" aria-pressed="${n === t.level}"><span></span></button>`).join("")}<span class="lvl-tip" aria-hidden="true"></span></div>
         <label class="switch"><input type="checkbox" data-radio="${t.id}" ${t.radio ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">${esc(t.name)} </span>Radio</label>
         <button class="btn ghost del" type="button" data-tdel="${t.id}" aria-label="${esc(t.name)} loeschen">&times;</button>
       </div>`,
         )
         .join("")
     : `<div class="empty">Keine Treffer. "Hinzufuegen" legt "${esc(stackQ)}" neu an.</div>`;
+  document.querySelectorAll(".stack-row .level").forEach((lv) => {
+    const tip = lv.querySelector(".lvl-tip");
+    const show = (n) => {
+      lv.classList.add("tipping");
+      tip.textContent = `${n} ${LEVELS[n]}`;
+      lv.querySelectorAll("button").forEach((x) => (x.dataset.pre = String(+x.dataset.n <= n)));
+    };
+    lv.querySelectorAll("button").forEach((x) => {
+      x.addEventListener("mouseenter", () => show(+x.dataset.n));
+      x.addEventListener("focus", () => show(+x.dataset.n));
+      x.addEventListener("blur", () => lv.classList.remove("tipping"));
+    });
+    lv.addEventListener("mouseleave", () => lv.classList.remove("tipping"));
+  });
   document.querySelectorAll("[data-n]").forEach((b) =>
-    b.addEventListener("click", () => { db.tech.find((t) => t.id === +b.dataset.t).level = +b.dataset.n; changed(); drawTech(); }),
+    b.addEventListener("click", () => {
+      db.tech.find((t) => t.id === +b.dataset.t).level = +b.dataset.n;
+      changed();
+      drawTech();
+      // Confirm the chosen level briefly (touch has no hover).
+      const lv = document.querySelector(`.stack-row[data-id="${b.dataset.t}"] .level`);
+      const tip = lv?.querySelector(".lvl-tip");
+      if (!tip) return;
+      tip.textContent = `${b.dataset.n} ${LEVELS[b.dataset.n]}`;
+      lv.classList.add("tipping", "flash");
+      lv.querySelectorAll("button").forEach((x) => (x.dataset.pre = String(+x.dataset.n <= +b.dataset.n)));
+      setTimeout(() => lv.classList.remove("tipping", "flash"), 1500);
+    }),
   );
   document.querySelectorAll("[data-tname]").forEach((el) =>
     el.addEventListener("input", () => { db.tech.find((t) => t.id === +el.dataset.tname).name = el.value; changed(); drawPreview(); }),

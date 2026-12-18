@@ -225,6 +225,7 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 /* ---------- Stack ---------- */
 .stack-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 .level { display: inline-flex; gap: 4px; }
+.level { position: relative; }
 .level button {
   width: 30px; height: 44px; border: 0; background: none; padding: 0; display: grid; align-items: end; justify-items: center;
 }
@@ -326,3 +327,14 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 .thumb { position: relative; }
 .thumb .x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer; }
 .thumb .x:hover, .btn.del:hover { color: var(--err); }
+
+/* Level name next to the signal bars on hover/focus, with a preview of the bars */
+.level .lvl-tip {
+  position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  padding: 3px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text);
+  font-size: 0.78rem; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.1s;
+}
+.level.tipping .lvl-tip { opacity: 1; }
+.level.tipping button span { background: var(--line); }
+.level.tipping button[data-pre="true"] span { background: var(--accent); }
+@media (max-width: 720px) { .stack-row .level { justify-self: start; } .level .lvl-tip { right: auto; left: calc(100% + 10px); } }

@@ -268,10 +268,10 @@ function exportCerts(lang: "en" | "de"): Promise<void> {
 
 const cards = [
   { name: "person", route: "admin-person", label: t("admin.nav.person") },
-  { name: "skills", route: "admin-skills", label: t("nav.skills") },
-  { name: "certificates", route: "admin-certificates", label: t("nav.certificates") },
-  { name: "technologies", route: "admin-technologies", label: t("admin.nav.technologies") },
-  { name: "socialLinks", route: "admin-social-links", label: t("admin.nav.socialLinks") },
+  { name: "skills", route: "admin-stack", label: t("nav.skills") },
+  { name: "certificates", route: "admin-chapters", label: t("nav.certificates") },
+  { name: "technologies", route: "admin-stack", label: t("admin.nav.technologies") },
+  { name: "socialLinks", route: "admin-person", label: t("admin.nav.socialLinks") },
 ];
 </script>
 

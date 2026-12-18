@@ -54,8 +54,8 @@ describe("router guard", () => {
   it("redirects anonymous users to login with next", async () => {
     fetchMe.mockRejectedValue(new Error("401"));
     const { default: router } = await import("@/router");
-    await router.push("/admin/chapters");
+    await router.push("/admin/kapitel");
     expect(router.currentRoute.value.name).toBe("login");
-    expect(router.currentRoute.value.query.next).toBe("/admin/chapters");
+    expect(router.currentRoute.value.query.next).toBe("/admin/kapitel");
   });
 });

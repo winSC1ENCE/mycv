@@ -14,8 +14,8 @@ const { cv } = storeToRefs(cvStore);
 const { locale } = storeToRefs(localeStore);
 const { t, locale: i18nLocale } = useI18n();
 const route = useRoute();
-// The radio brings its own header and footer.
-const showChrome = computed(() => route.meta.layout !== "radio");
+// The radio and the admin bring their own frame.
+const showChrome = computed(() => route.meta.layout !== "radio" && route.meta.layout !== "admin");
 
 useAccessKey();
 

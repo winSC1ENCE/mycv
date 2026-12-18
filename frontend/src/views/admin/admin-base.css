@@ -1,0 +1,310 @@
+/* Shared admin building blocks (U3, #38): buttons, fields, cards, list rows, badges.
+   Scoped to .admin-root; tokens come from admin-tokens.css. Pages reuse these classes and
+   the components in src/components/admin/ui/. */
+.admin-root *,
+.admin-root *::before,
+.admin-root *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-root button,
+.admin-root input,
+.admin-root textarea,
+.admin-root select {
+  font: inherit;
+  color: inherit;
+}
+.admin-root button {
+  cursor: pointer;
+}
+.admin-root [hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-root *,
+  .admin-root *::before,
+  .admin-root *::after {
+    transition-duration: 0.001s !important;
+    animation-duration: 0.001s !important;
+  }
+}
+.admin-root :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-root .btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: inherit;
+}
+.admin-root .btn.pri {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.admin-root .btn.ghost {
+  box-shadow: none;
+  background: none;
+}
+.admin-root .btn.danger {
+  color: var(--err);
+}
+.admin-root .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.admin-root .btn svg,
+.admin-root .icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.admin-root .btn.del {
+  padding: 0;
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+.admin-root .btn.del:hover {
+  color: var(--err);
+}
+
+.admin-root .chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-root .search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  flex: 1;
+  min-width: 180px;
+}
+.admin-root .search input {
+  border: 0;
+  background: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+}
+
+.admin-root .field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  align-content: start;
+}
+.admin-root .field > label,
+.admin-root .field > .lbl {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.admin-root .field input,
+.admin-root .field textarea,
+.admin-root .field select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.admin-root .field textarea {
+  height: auto;
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.admin-root .field .hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.admin-root .field .req {
+  color: var(--err);
+}
+.admin-root .field.invalid input,
+.admin-root .field.invalid textarea {
+  border-color: var(--err);
+}
+.admin-root .field .error {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--err);
+}
+.admin-root .row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+.admin-root .row2.eq {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.admin-root .row3 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+
+.admin-root .grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.admin-root .grid.two {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.admin-root .stat {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.admin-root .stat b {
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lists: cards on every width, lane colour as left bar (--lane), drag handle first. */
+.admin-root .list {
+  display: grid;
+  gap: 10px;
+}
+.admin-root .row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 8px 10px 8px 4px;
+  position: relative;
+  overflow: hidden;
+}
+.admin-root .row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--lane, var(--accent));
+}
+.admin-root .row.dragging {
+  opacity: 0.5;
+}
+.admin-root .row.over {
+  outline: 2px dashed var(--accent);
+}
+.admin-root .handle {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.admin-root .row .main {
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  padding: 6px 0;
+}
+.admin-root .row .main b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-root .row .meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-root .row .acts {
+  display: flex;
+  gap: 4px;
+}
+.admin-root .badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.admin-root .badge.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.admin-root .badge.muted {
+  background: var(--line);
+  color: var(--muted);
+}
+.admin-root .empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+}
+.admin-root .radio-hint {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+}
+.admin-root .radio-hint.warn {
+  background: var(--warn-soft);
+}
+.admin-root .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .admin-root .row2,
+  .admin-root .row2.eq {
+    grid-template-columns: 1fr;
+  }
+  .admin-root .row3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .admin-root .row3 .field:first-child {
+    grid-column: 1 / -1;
+  }
+}

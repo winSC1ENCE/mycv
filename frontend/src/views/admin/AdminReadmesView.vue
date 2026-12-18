@@ -58,7 +58,7 @@
                 <button class="btn-icon" @click="openEdit(item)">✏</button>
                 <RouterLink
                   class="btn-icon"
-                  :to="{ name: 'admin-letters', query: { edit: item.id } }"
+                  :to="{ name: 'admin-applications', query: { edit: item.id } }"
                   :title="$t('admin.readme.goToLetter')"
                 >
                   ✉

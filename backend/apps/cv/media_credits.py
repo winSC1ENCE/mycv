@@ -112,7 +112,6 @@ class MediaCreditsView(APIView):
                 media__is_published=True,
                 requires_key=False,
                 role__in=media_access.PUBLIC_ROLES,
-                chapter__is_published=True,
                 chapter__visibility=models.Chapter.Visibility.PUBLIC,
             )
             .exclude(Q(media__license=OWN) | Q(media__file=""))

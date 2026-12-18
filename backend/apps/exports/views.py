@@ -175,8 +175,7 @@ class CvPdfView(APIView):
             raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
         if variant == "full" and design != cv_design.DEFAULT_DESIGN:
             raise ValidationError({"design": "The full variant only exists as design a."})
-        stored_palette = person.pdf_palette if person.pdf_palette in cv_design.palettes() else ""
-        palette = request.query_params.get("palette") or stored_palette or cv_design.DEFAULT_PALETTE
+        palette = request.query_params.get("palette") or cv_design.pdf_palette_name(person)
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
 
@@ -303,7 +302,9 @@ class CvPdfOptionsView(APIView):
                 "person_default": {
                     "design": person.pdf_design if person else cv_design.DEFAULT_DESIGN,
                     "variant": person.pdf_variant if person else cv_design.DEFAULT_VARIANT,
-                    "palette": (person.pdf_palette if person else "") or cv_design.DEFAULT_PALETTE,
+                    "palette": (
+                        cv_design.pdf_palette_name(person) if person else cv_design.DEFAULT_PALETTE
+                    ),
                 },
                 "projects": [
                     {"slug": slug, "name": name, "show_in_pdf": show}

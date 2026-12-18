@@ -54,7 +54,6 @@ def test_visibility_matrix(person: models.Person, token: str) -> None:
     chapter(person, "pub", visibility=P.PUBLIC)
     chapter(person, "key", visibility=P.KEY)
     chapter(person, "priv", visibility=P.PRIVATE)
-    chapter(person, "draft", visibility=P.PUBLIC, is_published=False)
     assert titles(get()) == ["pub"]
     assert titles(get({"key": "wrong"})) == ["pub"]
     assert sorted(titles(get({"key": token}))) == ["key", "pub"]
@@ -189,11 +188,10 @@ def test_old_lists_are_gone(person: models.Person) -> None:
     assert data["chapters"] == []
 
 
-def test_admin_shows_private_not_drafts(person: models.Person) -> None:
+def test_admin_shows_private_chapters(person: models.Person) -> None:
     chapter(person, "pub")
     chapter(person, "key", visibility=P.KEY)
     chapter(person, "priv", visibility=P.PRIVATE)
-    chapter(person, "draft", is_published=False)
     user = get_user_model().objects.create_user("adm", password="x", is_staff=True)
     client = APIClient()
     client.force_authenticate(user)
@@ -208,11 +206,11 @@ def test_schema_has_chapters(db: None) -> None:
     assert "Chapter" in resp.content.decode()
 
 
-def test_slug_is_delivered_for_projects(person: models.Person) -> None:
+def test_slug_is_delivered_for_every_chapter(person: models.Person) -> None:
     chapter(person, "My Tool", kind="project", start=dt.date(2024, 1, 1), visibility="public")
     chapter(person, "Job", order=1)
     data = get()["chapters"]
-    assert [c["slug"] for c in data] == ["my-tool", ""]
+    assert [c["slug"] for c in data] == ["my-tool", "job"]
 
 
 def cert(ch: models.Chapter, **kw: Any) -> models.Certificate:

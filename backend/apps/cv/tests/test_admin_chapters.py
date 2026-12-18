@@ -72,7 +72,8 @@ def test_create_read_and_person(person: models.Person, staff: APIClient) -> None
     assert resp.status_code == 201, resp.content
     body = resp.json()
     assert body["visibility"] == "private"
-    assert body["is_published"] is False
+    assert "is_published" not in body
+    assert models.Chapter.objects.get(pk=body["id"]).is_published is True
     assert body["technology_ids"] == [tech.id]
     assert body["technologies"] == [{"slug": tech.slug, "name": tech.name}]
     assert body["end"] == "2021-03-31"
@@ -152,7 +153,7 @@ def test_delete_with_media_conflicts(person: models.Person, staff: APIClient) ->
 def test_list_filters_and_order(person: models.Person, staff: APIClient) -> None:
     make(person, title="a", kind="work", visibility="public", order=1)
     make(person, title="b", kind="hobby", start=None, visibility="private", order=0)
-    make(person, title="c", kind="work", visibility="key", is_published=False, order=2)
+    make(person, title="c", kind="work", visibility="key", order=2)
     data = staff.get(URL).json()
     assert [c["title"] for c in data["results"]] == ["b", "a", "c"]
     assert [c["title"] for c in staff.get(URL, {"kind": "hobby"}).json()["results"]] == ["b"]
@@ -166,27 +167,12 @@ def test_openapi_schema_lists_endpoint(db: None) -> None:
     assert "/api/admin/chapters/{id}/" in resp.json()["paths"]
 
 
-def test_slug_read_write_and_generated(person: models.Person, staff: APIClient) -> None:
+def test_slug_is_read_only_and_generated(person: models.Person, staff: APIClient) -> None:
     given = staff.post(URL, payload(kind="project", title="Tool", slug="my-tool"))
-    assert given.status_code == 201 and given.json()["slug"] == "my-tool"
-    generated = staff.post(URL, payload(kind="project", title="Tool"))
-    assert generated.json()["slug"] == "tool"
+    assert given.status_code == 201 and given.json()["slug"] == "tool"
     again = staff.post(URL, payload(kind="project", title="Tool"))
     assert again.json()["slug"] == "tool-2"
     work = staff.post(URL, payload(title="Plain"))
-    assert work.json()["slug"] == ""
-
-
-def test_slug_validation(person: models.Person, staff: APIClient) -> None:
-    make(person, kind="project", title="A", slug="taken")
-    other = make(person, kind="project", title="B", slug="b")
-    dup = staff.post(URL, payload(kind="project", slug="taken"))
-    assert dup.status_code == 400 and "slug" in dup.json()
-    bad = staff.post(URL, payload(kind="project", slug="Not a slug!"))
-    assert bad.status_code == 400 and "slug" in bad.json()
-    clash = staff.patch(f"{URL}{other.pk}/", {"slug": "taken"}, format="json")
-    assert clash.status_code == 400 and "slug" in clash.json()
-    same = staff.patch(f"{URL}{other.pk}/", {"slug": "b"}, format="json")
-    assert same.status_code == 200
-    renamed = staff.patch(f"{URL}{other.pk}/", {"slug": "c"}, format="json")
-    assert renamed.json()["slug"] == "c"
+    assert work.json()["slug"] == "plain"
+    patched = staff.patch(f"{URL}{work.json()['id']}/", {"slug": "other"}, format="json")
+    assert patched.status_code == 200 and patched.json()["slug"] == "plain"

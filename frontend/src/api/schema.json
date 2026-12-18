@@ -234,7 +234,7 @@
             },
             "delete": {
                 "operationId": "access_keys_destroy",
-                "description": "Staff-only CRUD for access tokens that unlock sensitive CV fields.",
+                "description": "Delete a key; 409 while it is still active and not expired (revoke it first).",
                 "parameters": [
                     {
                         "in": "path",
@@ -256,6 +256,9 @@
                 ],
                 "responses": {
                     "204": {
+                        "description": "No response body"
+                    },
+                    "409": {
                         "description": "No response body"
                     }
                 }
@@ -759,6 +762,261 @@
                             }
                         },
                         "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/privacy-sections/": {
+            "get": {
+                "operationId": "admin_privacy_sections_list",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPrivacySectionList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin_privacy_sections_create",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrivacySection"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/privacy-sections/{id}/": {
+            "get": {
+                "operationId": "admin_privacy_sections_retrieve",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this privacy section.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrivacySection"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "admin_privacy_sections_update",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this privacy section.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrivacySectionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrivacySection"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "admin_privacy_sections_partial_update",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this privacy section.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPrivacySectionRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPrivacySectionRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPrivacySectionRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrivacySection"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "admin_privacy_sections_destroy",
+                "description": "Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this privacy section.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -1844,10 +2102,279 @@
                 }
             }
         },
+        "/api/languages/": {
+            "get": {
+                "operationId": "languages_list",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "languages"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedLanguageList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "languages_create",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "tags": [
+                    "languages"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Language"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/languages/{id}/": {
+            "get": {
+                "operationId": "languages_retrieve",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this language.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "languages"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Language"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "languages_update",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this language.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "languages"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LanguageRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Language"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "languages_partial_update",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this language.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "languages"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedLanguageRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedLanguageRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedLanguageRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Language"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "languages_destroy",
+                "description": "Languages with CEFR level: public read, staff write (``/api/languages/``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this language.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "languages"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/media-assets/": {
             "get": {
                 "operationId": "media_assets_list",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "parameters": [
+                    {
+                        "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "document",
+                                "image",
+                                "video"
+                            ]
+                        },
+                        "description": "* `image` - Image\n* `document` - Document\n* `video` - Video"
+                    },
                     {
                         "name": "page",
                         "required": false,
@@ -1871,7 +2398,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/PaginatedMediaAssetList"
+                                    "$ref": "#/components/schemas/PaginatedMediaAssetAdminList"
                                 }
                             }
                         },
@@ -1881,6 +2408,7 @@
             },
             "post": {
                 "operationId": "media_assets_create",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "tags": [
                     "media-assets"
                 ],
@@ -1926,6 +2454,7 @@
         "/api/media-assets/{id}/": {
             "get": {
                 "operationId": "media_assets_retrieve",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -1950,7 +2479,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/MediaAsset"
+                                    "$ref": "#/components/schemas/MediaAssetAdmin"
                                 }
                             }
                         },
@@ -1960,6 +2489,7 @@
             },
             "put": {
                 "operationId": "media_assets_update",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2014,6 +2544,7 @@
             },
             "patch": {
                 "operationId": "media_assets_partial_update",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2067,6 +2598,7 @@
             },
             "delete": {
                 "operationId": "media_assets_destroy",
+                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2111,6 +2643,33 @@
                                     "type": "array",
                                     "items": {
                                         "$ref": "#/components/schemas/MediaCreditEntry"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/privacy-sections/": {
+            "get": {
+                "operationId": "privacy_sections_list",
+                "description": "``GET /api/privacy-sections/``: the visible sections in order (unpaginated).",
+                "tags": [
+                    "privacy-sections"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicPrivacySection"
                                     }
                                 }
                             }
@@ -3216,6 +3775,7 @@
                 "required": [
                     "expires_at",
                     "id",
+                    "label",
                     "person",
                     "token"
                 ]
@@ -3228,6 +3788,7 @@
                     },
                     "label": {
                         "type": "string",
+                        "minLength": 1,
                         "maxLength": 120
                     },
                     "expires_at": {
@@ -3240,6 +3801,7 @@
                 },
                 "required": [
                     "expires_at",
+                    "label",
                     "person"
                 ]
             },
@@ -3271,8 +3833,8 @@
                     },
                     "slug": {
                         "type": "string",
-                        "description": "Unique per person. Projects: generated from the title if empty.",
-                        "maxLength": 160,
+                        "readOnly": true,
+                        "description": "Unique per person; generated from the title if empty (not client-writable).",
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
@@ -3378,9 +3940,6 @@
                     "show_in_pdf": {
                         "type": "boolean"
                     },
-                    "is_published": {
-                        "type": "boolean"
-                    },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
@@ -3392,6 +3951,7 @@
                     "id",
                     "kind",
                     "media",
+                    "slug",
                     "technologies",
                     "title",
                     "updated_at"
@@ -3408,12 +3968,6 @@
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
-                    },
-                    "slug": {
-                        "type": "string",
-                        "description": "Unique per person. Projects: generated from the title if empty.",
-                        "maxLength": 160,
-                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",
@@ -3497,15 +4051,24 @@
                     },
                     "show_in_pdf": {
                         "type": "boolean"
-                    },
-                    "is_published": {
-                        "type": "boolean"
                     }
                 },
                 "required": [
                     "kind",
                     "title"
                 ]
+            },
+            "CefrEnum": {
+                "enum": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "C1",
+                    "C2"
+                ],
+                "type": "string",
+                "description": "* `A1` - A1\n* `A2` - A2\n* `B1` - B1\n* `B2` - B2\n* `C1` - C1\n* `C2` - C2"
             },
             "Certificate": {
                 "type": "object",
@@ -3720,7 +4283,7 @@
                     },
                     "slug": {
                         "type": "string",
-                        "description": "Unique per person. Projects: generated from the title if empty.",
+                        "description": "Unique per person; generated from the title if empty (not client-writable).",
                         "maxLength": 160,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
@@ -4371,6 +4934,87 @@
                 "type": "string",
                 "description": "* `en` - en\n* `de` - de"
             },
+            "Language": {
+                "type": "object",
+                "description": "Read and write serializer of ``/api/languages/``.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "English name.",
+                        "maxLength": 80
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "code": {
+                        "type": "string",
+                        "description": "Short code shown in the radio, e.g. DE.",
+                        "pattern": "^[A-Za-z]{2,3}$",
+                        "maxLength": 3
+                    },
+                    "cefr": {
+                        "$ref": "#/components/schemas/CefrEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "code",
+                    "id",
+                    "name",
+                    "updated_at"
+                ]
+            },
+            "LanguageRequest": {
+                "type": "object",
+                "description": "Read and write serializer of ``/api/languages/``.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "English name.",
+                        "maxLength": 80
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Short code shown in the radio, e.g. DE.",
+                        "pattern": "^[A-Za-z]{2,3}$",
+                        "maxLength": 3
+                    },
+                    "cefr": {
+                        "$ref": "#/components/schemas/CefrEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name"
+                ]
+            },
             "LicenseEnum": {
                 "enum": [
                     "own",
@@ -4434,6 +5078,118 @@
                     "url"
                 ]
             },
+            "MediaAssetAdmin": {
+                "type": "object",
+                "description": "Admin read payload of the media library: details plus where the file is used (#40).",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Plain URL for public files, signed URL for key files, else ``\"\"``.",
+                        "readOnly": true
+                    },
+                    "alt_text": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/MediaKindEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "is_published": {
+                        "type": "boolean"
+                    },
+                    "fit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FitEnum"
+                            }
+                        ],
+                        "description": "auto: contain for transparent or very wide/tall images, else cover.\n\n* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+                    },
+                    "focal_x": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "focal_y": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0
+                    },
+                    "width": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "height": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean",
+                        "description": "The image was edited (needed for share-alike licences)."
+                    },
+                    "usage": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MediaUsage"
+                        },
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "height",
+                    "id",
+                    "updated_at",
+                    "url",
+                    "usage",
+                    "width"
+                ]
+            },
             "MediaAssetWrite": {
                 "type": "object",
                 "properties": {
@@ -4471,6 +5227,31 @@
                         "format": "double",
                         "maximum": 1.0,
                         "minimum": 0.0
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean",
+                        "description": "The image was edited (needed for share-alike licences)."
                     },
                     "order": {
                         "type": "integer",
@@ -4521,6 +5302,31 @@
                         "maximum": 1.0,
                         "minimum": 0.0
                     },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean",
+                        "description": "The image was edited (needed for share-alike licences)."
+                    },
                     "order": {
                         "type": "integer",
                         "maximum": 9223372036854775807,
@@ -4562,6 +5368,26 @@
                 ],
                 "type": "string",
                 "description": "* `image` - Image\n* `document` - Document\n* `video` - Video"
+            },
+            "MediaUsage": {
+                "type": "object",
+                "description": "Where a media file is used (chapter, certificate or person).",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/TypeEnum"
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "label",
+                    "type"
+                ]
             },
             "PaginatedAccessKeyList": {
                 "type": "object",
@@ -4656,7 +5482,7 @@
                     }
                 }
             },
-            "PaginatedMediaAssetList": {
+            "PaginatedLanguageList": {
                 "type": "object",
                 "required": [
                     "count",
@@ -4682,7 +5508,38 @@
                     "results": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/MediaAsset"
+                            "$ref": "#/components/schemas/Language"
+                        }
+                    }
+                }
+            },
+            "PaginatedMediaAssetAdminList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MediaAssetAdmin"
                         }
                     }
                 }
@@ -4714,6 +5571,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PersonDetail"
+                        }
+                    }
+                }
+            },
+            "PaginatedPrivacySectionList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrivacySection"
                         }
                     }
                 }
@@ -4881,6 +5769,7 @@
                     },
                     "label": {
                         "type": "string",
+                        "minLength": 1,
                         "maxLength": 120
                     },
                     "expires_at": {
@@ -4903,12 +5792,6 @@
                         "type": "string",
                         "description": "milestone: award, transition, other; project: code, woodwork.",
                         "maxLength": 20
-                    },
-                    "slug": {
-                        "type": "string",
-                        "description": "Unique per person. Projects: generated from the title if empty.",
-                        "maxLength": 160,
-                        "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "title": {
                         "type": "string",
@@ -4991,9 +5874,6 @@
                         }
                     },
                     "show_in_pdf": {
-                        "type": "boolean"
-                    },
-                    "is_published": {
                         "type": "boolean"
                     }
                 }
@@ -5114,6 +5994,38 @@
                     }
                 }
             },
+            "PatchedLanguageRequest": {
+                "type": "object",
+                "description": "Read and write serializer of ``/api/languages/``.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "English name.",
+                        "maxLength": 80
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Short code shown in the radio, e.g. DE.",
+                        "pattern": "^[A-Za-z]{2,3}$",
+                        "maxLength": 3
+                    },
+                    "cefr": {
+                        "$ref": "#/components/schemas/CefrEnum"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    }
+                }
+            },
             "PatchedMediaAssetWriteRequest": {
                 "type": "object",
                 "properties": {
@@ -5147,6 +6059,31 @@
                         "format": "double",
                         "maximum": 1.0,
                         "minimum": 0.0
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/LicenseEnum"
+                    },
+                    "credit_author": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "credit_source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "license_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "license_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "credit_modified": {
+                        "type": "boolean",
+                        "description": "The image was edited (needed for share-alike licences)."
                     },
                     "order": {
                         "type": "integer",
@@ -5288,9 +6225,15 @@
                         ],
                         "description": "Default PDF variant; the full version only exists as design a.\n\n* `onepager` - One-pager\n* `full` - Full version"
                     },
+                    "radio_palette": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Colour palette of the radio and web (name from palettes.toml).",
+                        "maxLength": 40
+                    },
                     "pdf_palette": {
                         "type": "string",
-                        "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
+                        "description": "Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
                         "maxLength": 40
                     },
                     "order": {
@@ -5300,6 +6243,45 @@
                         "format": "int64"
                     },
                     "is_published": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PatchedPrivacySectionRequest": {
+                "type": "object",
+                "description": "Admin read and write serializer of ``/api/admin/privacy-sections/``.",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "English title.",
+                        "maxLength": 120
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "body_de": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "is_visible": {
                         "type": "boolean"
                     }
                 }
@@ -5465,15 +6447,15 @@
                         "minLength": 1,
                         "maxLength": 80
                     },
-                    "slug": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 80,
-                        "pattern": "^[-a-zA-Z0-9_]+$"
-                    },
                     "category": {
                         "type": "string",
                         "maxLength": 64
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1,
+                        "description": "1-5 proficiency."
                     },
                     "order": {
                         "type": "integer",
@@ -5646,9 +6628,14 @@
                         ],
                         "description": "Default PDF variant; the full version only exists as design a.\n\n* `onepager` - One-pager\n* `full` - Full version"
                     },
+                    "radio_palette": {
+                        "type": "string",
+                        "description": "Colour palette of the radio and web (name from palettes.toml).",
+                        "maxLength": 40
+                    },
                     "pdf_palette": {
                         "type": "string",
-                        "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
+                        "description": "Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
                         "maxLength": 40
                     },
                     "updated_at": {
@@ -5681,6 +6668,28 @@
                             "$ref": "#/components/schemas/Chapter"
                         },
                         "readOnly": true
+                    },
+                    "stack": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StackEntry"
+                        },
+                        "readOnly": true
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicLanguage"
+                        },
+                        "readOnly": true
+                    },
+                    "palette": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RadioPalette"
+                            }
+                        ],
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -5690,12 +6699,15 @@
                     "first_name",
                     "full_name",
                     "id",
+                    "languages",
                     "last_name",
+                    "palette",
                     "photo",
                     "photo_funny",
                     "skill_categories",
                     "slug",
                     "social_links",
+                    "stack",
                     "title",
                     "updated_at"
                 ]
@@ -5828,9 +6840,14 @@
                         ],
                         "description": "Default PDF variant; the full version only exists as design a.\n\n* `onepager` - One-pager\n* `full` - Full version"
                     },
+                    "radio_palette": {
+                        "type": "string",
+                        "description": "Colour palette of the radio and web (name from palettes.toml).",
+                        "maxLength": 40
+                    },
                     "pdf_palette": {
                         "type": "string",
-                        "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
+                        "description": "Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
                         "maxLength": 40
                     },
                     "order": {
@@ -5987,9 +7004,15 @@
                         ],
                         "description": "Default PDF variant; the full version only exists as design a.\n\n* `onepager` - One-pager\n* `full` - Full version"
                     },
+                    "radio_palette": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Colour palette of the radio and web (name from palettes.toml).",
+                        "maxLength": 40
+                    },
                     "pdf_palette": {
                         "type": "string",
-                        "description": "Default PDF palette (name from palettes.toml); empty uses the default.",
+                        "description": "Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
                         "maxLength": 40
                     },
                     "order": {
@@ -6030,6 +7053,210 @@
                 ],
                 "type": "string",
                 "description": "* `year` - Year\n* `month` - Month\n* `day` - Day"
+            },
+            "PrivacySection": {
+                "type": "object",
+                "description": "Admin read and write serializer of ``/api/admin/privacy-sections/``.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "key": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "English title.",
+                        "maxLength": 120
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "body_de": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "is_visible": {
+                        "type": "boolean"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "key",
+                    "title",
+                    "updated_at"
+                ]
+            },
+            "PrivacySectionRequest": {
+                "type": "object",
+                "description": "Admin read and write serializer of ``/api/admin/privacy-sections/``.",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "English title.",
+                        "maxLength": 120
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "body_de": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    },
+                    "is_visible": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "key",
+                    "title"
+                ]
+            },
+            "PublicLanguage": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Short code shown in the radio, e.g. DE.",
+                        "pattern": "^[A-Za-z]{2,3}$",
+                        "maxLength": 3
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "English name.",
+                        "maxLength": 80
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "cefr": {
+                        "$ref": "#/components/schemas/CefrEnum"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name"
+                ]
+            },
+            "PublicPrivacySection": {
+                "type": "object",
+                "description": "Public payload of ``/api/privacy-sections/`` (visible sections only).",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "English title.",
+                        "maxLength": 120
+                    },
+                    "title_de": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "body_de": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64"
+                    }
+                },
+                "required": [
+                    "key",
+                    "title"
+                ]
+            },
+            "RadioPalette": {
+                "type": "object",
+                "description": "Colour tokens of the radio palette.",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "accent": {
+                        "type": "string"
+                    },
+                    "work": {
+                        "type": "string"
+                    },
+                    "school": {
+                        "type": "string"
+                    },
+                    "life": {
+                        "type": "string"
+                    },
+                    "bg": {
+                        "type": "string"
+                    },
+                    "surface": {
+                        "type": "string"
+                    },
+                    "ink": {
+                        "type": "string"
+                    },
+                    "muted": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "accent",
+                    "bg",
+                    "ink",
+                    "life",
+                    "muted",
+                    "name",
+                    "school",
+                    "surface",
+                    "work"
+                ]
             },
             "Readme": {
                 "type": "object",
@@ -6622,6 +7849,29 @@
                     "url"
                 ]
             },
+            "StackEntry": {
+                "type": "object",
+                "description": "A technology of the radio Stack station.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1,
+                        "description": "1-5 proficiency."
+                    },
+                    "category": {
+                        "type": "string",
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
             "Technology": {
                 "type": "object",
                 "properties": {
@@ -6641,6 +7891,12 @@
                     "category": {
                         "type": "string",
                         "maxLength": 64
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1,
+                        "description": "1-5 proficiency."
                     },
                     "order": {
                         "type": "integer",
@@ -6672,12 +7928,18 @@
                     },
                     "slug": {
                         "type": "string",
-                        "maxLength": 80,
+                        "readOnly": true,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
                     "category": {
                         "type": "string",
                         "maxLength": 64
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1,
+                        "description": "1-5 proficiency."
                     },
                     "order": {
                         "type": "integer",
@@ -6707,15 +7969,15 @@
                         "minLength": 1,
                         "maxLength": 80
                     },
-                    "slug": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 80,
-                        "pattern": "^[-a-zA-Z0-9_]+$"
-                    },
                     "category": {
                         "type": "string",
                         "maxLength": 64
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1,
+                        "description": "1-5 proficiency."
                     },
                     "order": {
                         "type": "integer",
@@ -6732,9 +7994,17 @@
                     }
                 },
                 "required": [
-                    "name",
-                    "slug"
+                    "name"
                 ]
+            },
+            "TypeEnum": {
+                "enum": [
+                    "chapter",
+                    "certificate",
+                    "person"
+                ],
+                "type": "string",
+                "description": "* `chapter` - chapter\n* `certificate` - certificate\n* `person` - person"
             },
             "User": {
                 "type": "object",

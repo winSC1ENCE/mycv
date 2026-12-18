@@ -94,6 +94,20 @@ def extras() -> dict[str, Any]:
     return data
 
 
+def pdf_palette_name(person: models.Person) -> str:
+    """Name of the PDF palette stored for a person.
+
+    Args:
+        person: The CV owner.
+
+    Returns:
+        ``pdf_palette``; if empty, the ``radio_palette`` ("same as radio"); an unknown
+        name falls back to :data:`DEFAULT_PALETTE`.
+    """
+    name = person.pdf_palette or person.radio_palette
+    return name if name in palettes() else DEFAULT_PALETTE
+
+
 def check_choice(design: str, variant: str, palette: str) -> dict[str, str]:
     """Check one PDF choice (design, variant, palette) and return the errors by field.
 

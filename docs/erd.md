@@ -1,6 +1,6 @@
 # Entity-Relationship Diagram
 
-The CV domain has one root entity (`Person`) with several owned collections and two pure lookup tables (`Technology`, `SkillCategory`). Work, education, milestones, projects and hobbies are all `Chapter` rows (see "Zielmodell Kapitel" below); the former tables `Experience`, `Education`, `TimelineEntry` and `Project` were dropped by migration `0030_drop_legacy_tables` (story #174).
+The CV domain has one root entity (`Person`) with several owned collections and the lookup tables `Technology`, `SkillCategory`, `Language` and `PrivacySection` (the latter two since the admin rebuild U3, migrations 0031 to 0034, see `docs/concept/admin-umbau.md`). Work, education, milestones, projects and hobbies are all `Chapter` rows (see "Zielmodell Kapitel" below); the former tables `Experience`, `Education`, `TimelineEntry` and `Project` were dropped by migration `0030_drop_legacy_tables` (story #174).
 
 ```mermaid
 erDiagram
@@ -33,12 +33,14 @@ erDiagram
         string location
         string summary
         string summary_de
+        string radio_palette "name from palettes.toml, default Aqua Rosa"
+        string pdf_palette "empty = same as radio_palette"
     }
 
     Certificate {
         int id PK
         string person FK
-        int chapter FK
+        int chapter FK "required in the API, nullable in the database (legacy)"
         string name
         string name_de
         string issuer
@@ -52,6 +54,8 @@ erDiagram
         int id PK
         string person FK
         string kind "work, education, hobby, milestone, project"
+        string slug "automatic from the title, read-only in the API"
+        string visibility "public, key, private (no is_published in the API)"
         string title
         date start
         date end
@@ -68,7 +72,28 @@ erDiagram
         string slug PK
         string name
         string category
+        int level "1-5, default 3 (since 0031)"
         bool show_in_radio
+    }
+
+    Language {
+        int id PK
+        string name "English"
+        string name_de
+        string code "2-3 letters"
+        string cefr "A1-C2"
+        int order
+    }
+
+    PrivacySection {
+        int id PK
+        string key UK
+        string title
+        string title_de
+        string body "max 4000"
+        string body_de
+        int order
+        bool is_visible
     }
 
     AccessKey {
@@ -107,6 +132,14 @@ erDiagram
         string kind
     }
 ```
+
+## Admin rebuild U3 (2026-12-18)
+
+- `Technology.level` (1-5): replaces the skill level; migration 0031 sets it to the highest level of the linked skills. `Technology.slug` is generated from `name` (unique, not client-writable).
+- `Language`: migrated from the skill category "languages" (0031, level to CEFR as in `radio/core/profile.ts`). `Skill` and `SkillCategory` stay in the database but are no longer used by admin, PDF or radio.
+- `Person.radio_palette` (0032, default "Aqua Rosa"); an empty `pdf_palette` resolves to `radio_palette` (`cv_design.pdf_palette_name`).
+- `Chapter`: 0033 turns `is_published=False` into `visibility=private`, then sets `is_published=True`; the API no longer has `is_published` for chapters and public filters use `visibility` only. 0033 also fills empty slugs; `save()` now generates the slug for every kind.
+- `PrivacySection` (0034): seeded from the radio privacy texts (frozen copy in the migration); imprint and image credits stay dynamic.
 
 ## Conventions
 

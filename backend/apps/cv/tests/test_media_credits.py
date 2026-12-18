@@ -109,7 +109,6 @@ def test_public_credits_list() -> None:
     models.ChapterMedia.objects.create(chapter=born, media=MediaAssetFactory(), role="gallery")
     hidden = [
         ({"visibility": "key"}, "cover", {}),
-        ({"is_published": False}, "cover", {}),
         ({}, "attachment", {}),
         ({}, "cover", {"requires_key": True}),
         ({}, "cover", {"is_published": False}),

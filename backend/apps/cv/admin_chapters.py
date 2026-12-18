@@ -1,10 +1,9 @@
 """Staff-only admin REST API for chapters (``/api/admin/chapters/``).
 
 Reads return every field of the public chapter contract
-(docs/concept/api-chapters.md) plus ``is_published``, ``technology_ids``,
-``show_in_pdf`` and the ``private``
-visibility. ``slug`` is optional on write (letters, digits, ``-``, ``_``;
-unique per person); an empty slug of a project is generated from the title.
+(docs/concept/api-chapters.md) plus ``technology_ids``, ``show_in_pdf`` and the ``private``
+visibility. There is no ``is_published`` (U3 E2: "unpublished" is ``private``).
+``slug`` is read-only and generated from the title (U3 E3).
 The owner is always the default person and cannot be written.
 Media management is not part of this API.
 """
@@ -48,10 +47,9 @@ class AdminChapterSerializer(ChapterSerializer):
             *ChapterSerializer.Meta.fields,
             "technology_ids",
             "show_in_pdf",
-            "is_published",
             "updated_at",
         ]
-        read_only_fields = ["updated_at"]
+        read_only_fields = ["slug", "updated_at"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check kind-dependent rules on the merged old and new values."""
@@ -65,10 +63,7 @@ class AdminChapterSerializer(ChapterSerializer):
         subtype = current("subtype") or ""
         start = current("start")
         end = current("end")
-        slug = current("slug") or ""
         errors: dict[str, str] = {}
-        if slug and self._slug_taken(slug):
-            errors["slug"] = f"Slug '{slug}' is already used by another chapter."
         allowed = _SUBTYPES.get(kind, ())
         if subtype and subtype not in allowed:
             errors["subtype"] = (
@@ -84,14 +79,6 @@ class AdminChapterSerializer(ChapterSerializer):
         if self.instance is None and _default_person() is None:
             raise serializers.ValidationError("No published Person exists to own the chapter.")
         return attrs
-
-    def _slug_taken(self, slug: str) -> bool:
-        """True if another chapter of the owning person already uses ``slug``."""
-        person = self.instance.person if self.instance else _default_person()
-        others = models.Chapter.objects.filter(person=person, slug=slug)
-        if self.instance:
-            others = others.exclude(pk=self.instance.pk)
-        return others.exists()
 
     def create(self, validated_data: dict[str, Any]) -> models.Chapter:
         """Create the chapter for the default person (not client-writable)."""

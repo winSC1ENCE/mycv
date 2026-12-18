@@ -138,13 +138,13 @@ def test_unique_slug(title: str, taken: set[str], expected: str) -> None:
     assert chapters.unique_slug(title, taken) == expected
 
 
-def test_save_generates_unique_project_slug_only() -> None:
+def test_save_generates_unique_slug_for_every_kind() -> None:
     person = factories.PersonFactory()
     kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1)}
     a = models.Chapter.objects.create(kind="project", title="Tool", **kw)
     b = models.Chapter.objects.create(kind="project", title="Tool", **kw)
     work = models.Chapter.objects.create(kind="work", title="Tool", **kw)
-    assert (a.slug, b.slug, work.slug) == ("tool", "tool-2", "")
+    assert (a.slug, b.slug, work.slug) == ("tool", "tool-2", "tool-3")
     a.save()
     assert a.slug == "tool"
     other = factories.PersonFactory()

@@ -28,6 +28,29 @@
     animation-duration: 0.001s !important;
   }
 }
+/* Selects look like the text fields (rounded, same height and surface) with a drawn chevron,
+   everywhere in the admin, also outside .field. */
+.admin-root select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  height: 44px;
+  padding: 0 40px 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23889488' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+.admin-root select:hover {
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.admin-root select option {
+  background: var(--surface);
+  color: var(--ink);
+}
 .admin-root :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -126,8 +149,7 @@
   letter-spacing: 0.02em;
 }
 .admin-root .field input,
-.admin-root .field textarea,
-.admin-root .field select {
+.admin-root .field textarea {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -135,6 +157,9 @@
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--bg);
+}
+.admin-root .field select {
+  width: 100%;
 }
 .admin-root .field textarea {
   height: auto;

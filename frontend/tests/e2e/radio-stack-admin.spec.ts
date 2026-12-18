@@ -2,81 +2,59 @@ import { expect, test } from "@playwright/test";
 import { pocCvBody } from "./helpers/poc-data";
 import { TID, presetId } from "../../src/radio/testids";
 
-// #121: the station Stack lists only technologies flagged show_in_radio (level = skill level),
-// the station Sprachen reads the category "Languages"; the preset subtitle follows the same data.
+// Stack and languages come from the CV payload (`stack`, `languages`), the palette from
+// `palette`; the preset subtitle follows the same data. No fallback to a static profile.
 
-const tech = (id: number, name: string, show: boolean) => ({
-  id,
-  name,
-  slug: name.toLowerCase(),
-  category: "",
-  order: id,
-  show_in_radio: show,
-});
-
-const skillCategories = [
-  {
-    id: 1,
-    name: "Programming",
-    name_de: "",
-    slug: "programming",
-    order: 1,
-    skills: [
-      {
-        id: 1,
-        name: "Backend",
-        name_de: "",
-        level: 5,
-        order: 1,
-        show_in_pdf: true,
-        technologies: [tech(1, "Rust", true), tech(2, "Hidden", false)],
-      },
-      {
-        id: 2,
-        name: "Ops",
-        name_de: "",
-        level: 3,
-        order: 2,
-        show_in_pdf: true,
-        technologies: [tech(3, "Nix", true)],
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Languages",
-    name_de: "Sprachen",
-    slug: "languages",
-    order: 2,
-    skills: [
-      {
-        id: 3,
-        name: "German",
-        name_de: "Deutsch",
-        level: 5,
-        order: 1,
-        show_in_pdf: true,
-        technologies: [],
-      },
-    ],
-  },
+const stack = [
+  { name: "Nix", level: 3, category: "Ops" },
+  { name: "Rust", level: 5, category: "Code" },
 ];
+const languages = [{ code: "DE", name: "German", name_de: "Deutsch", cefr: "C2" }];
+const palette = {
+  name: "Test",
+  accent: "#aa3322",
+  work: "#336699",
+  school: "#aa3322",
+  life: "#996633",
+  bg: "#fafafa",
+  surface: "#ffffff",
+  ink: "#111111",
+  muted: "#555555",
+};
 
-test("stack and languages come from the admin data", async ({ page }) => {
+async function mock(page: import("@playwright/test").Page, extra: Record<string, unknown>) {
   await page.route(/\/api\/cv\/(\?.*)?$/, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ...pocCvBody(true), skill_categories: skillCategories }),
+      body: JSON.stringify({ ...pocCvBody(true), ...extra }),
     }),
   );
   await page.addInitScript(() => localStorage.setItem("mycv:locale", "de"));
+}
+
+test("stack and languages come from the payload, sorted by level", async ({ page }) => {
+  await mock(page, { stack, languages, palette });
   await page.goto("/");
   await expect(page.getByTestId(presetId("stack"))).toContainText("Rust · Nix");
   await page.getByTestId(presetId("stack")).click();
-  const stack = page.locator('.pl [data-station="stack"]');
-  await expect(stack.locator(".sk-r b")).toHaveText(["Rust", "Nix"]);
+  await expect(page.locator('.pl [data-station="stack"] .sk-r b')).toHaveText(["Rust", "Nix"]);
   await page.getByTestId(TID.playerClose).click();
   await page.getByTestId(presetId("lang")).click();
   await expect(page.locator('.pl [data-station="lang"] .lg b')).toHaveText(["Deutsch"]);
+});
+
+test("an empty stack stays empty (no static fallback)", async ({ page }) => {
+  await mock(page, { stack: [], languages: [] });
+  await page.goto("/");
+  await expect(page.getByTestId(presetId("stack"))).not.toContainText("Python");
+  await expect(page.getByTestId(presetId("lang"))).not.toContainText("DE");
+});
+
+test("the palette is applied as CSS variables on the radio root", async ({ page }) => {
+  await mock(page, { stack, languages, palette });
+  await page.goto("/");
+  const root = page.getByTestId(TID.root);
+  await expect(root).toHaveCSS("--accent", "#aa3322");
+  await expect(root).toHaveCSS("background-color", "rgb(250, 250, 250)");
 });

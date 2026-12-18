@@ -1,0 +1,56 @@
+{
+  "adminShell": {
+    "brand": "CV Radio",
+    "admin": "Admin",
+    "navLabel": "Admin-Navigation",
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schliessen",
+    "darkMode": "Dunkles Design",
+    "radioLink": "Zum Radio",
+    "logout": "Abmelden",
+    "skipToContent": "Zum Inhalt",
+    "nav": {
+      "overview": "Übersicht",
+      "chapters": "Kapitel",
+      "stack": "Stack",
+      "person": "Person",
+      "design": "Design",
+      "applications": "Bewerbungen",
+      "media": "Medien",
+      "legal": "Rechtliches",
+      "access": "Zugangslinks"
+    }
+  },
+  "adminUi": {
+    "saveStatus": {
+      "idle": "Bereit",
+      "saving": "Speichert ...",
+      "saved": "Gespeichert",
+      "savedAt": "Gespeichert {time}",
+      "error": "Fehler beim Speichern",
+      "conflict": "Inzwischen geändert",
+      "reload": "Neu laden"
+    },
+    "undo": "Rückgängig",
+    "undoFailed": "Rückgängig nicht möglich",
+    "dismiss": "Schliessen",
+    "levels": {
+      "1": "Kenntnisse",
+      "2": "Grundlagen",
+      "3": "Erste Praxis",
+      "4": "Solide Praxis",
+      "5": "Experte"
+    },
+    "levelGroup": "Stufe",
+    "levelOption": "Stufe {n}: {name}",
+    "langDe": "Deutsch",
+    "langEn": "English",
+    "langSwitch": "Sprache",
+    "missing": "fehlt",
+    "missingLang": "{lang} fehlt",
+    "counter": "{count} / {limit}",
+    "dragHandle": "Verschieben (Alt + Pfeil hoch/runter)",
+    "movedTo": "Position {pos} von {total}",
+    "stub": "In Arbeit"
+  }
+}

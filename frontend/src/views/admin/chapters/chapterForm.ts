@@ -57,13 +57,12 @@ export function newDraft(kind: ChapterKind = "work"): ChapterDraft {
     summary_de: "",
     details: "",
     details_de: "",
-    visibility: "public",
+    visibility: "private",
     technology_ids: [],
     url: "",
     repo_url: "",
     show_in_pdf: true,
     order: 0,
-    is_published: true,
   };
 }
 
@@ -73,9 +72,16 @@ export function parseIso(iso: string | null): DateParts {
 }
 
 export function draftFromChapter(c: AdminChapter): ChapterDraft {
+  const base = newDraft(c.kind);
+  const source = c as unknown as Record<string, unknown>;
+  const fields: Record<string, unknown> = {};
+  // Only the writable fields of a draft: slug, media, certificates and the like stay out.
+  for (const key of Object.keys(base)) if (key in source) fields[key] = source[key];
   const draft: ChapterDraft = {
-    ...newDraft(c.kind),
-    ...c,
+    ...base,
+    ...(fields as Partial<ChapterDraft>),
+    id: c.id,
+    updated_at: c.updated_at,
     start: parseIso(c.start),
     end: parseIso(c.end),
     ongoing: c.end === null || !hasEnd(c.kind),
@@ -111,7 +117,7 @@ export function toIso(p: DateParts, precision: DatePrecision, isEnd: boolean): s
 /** Client-side validation. Returns {field: message-key}; empty = valid. */
 export function validateDraft(d: ChapterDraft): Record<string, string> {
   const errs: Record<string, string> = {};
-  if (!d.title.trim()) errs.title = "required";
+  if (!d.title.trim() && !d.title_de.trim()) errs.title = "required";
   const startEmpty = !d.start.year.trim() && !d.start.month.trim() && !d.start.day.trim();
   const start = toIso(d.start, d.start_precision, false);
   if (startEmpty) {
@@ -136,6 +142,8 @@ export function draftToPayload(d: ChapterDraft): Partial<AdminChapterWrite> {
   const startEmpty = !start.year.trim() && !start.month.trim() && !start.day.trim();
   return {
     ...rest,
+    // The API needs the English title; a German-only chapter reuses it until English exists.
+    title: d.title.trim() ? d.title : d.title_de,
     subtype: SUBTYPES[d.kind].includes(d.subtype) ? d.subtype : "",
     start: startEmpty ? null : toIso(start, d.start_precision, false),
     end: ongoing || !hasEnd(d.kind) ? null : toIso(end, d.end_precision, true),
@@ -160,4 +168,27 @@ export function draftToPatch(d: ChapterDraft): AdminChapterPatch {
   const patch: AdminChapterPatch = changed;
   if (d.updated_at) patch.expected_updated_at = d.updated_at;
   return patch;
+}
+
+/** A German text exists but its English counterpart does not (the list shows "EN fehlt"). */
+export const missingEn = (c: Pick<AdminChapter, "title" | "title_de" | "summary" | "summary_de">) =>
+  (c.title_de.trim() !== "" && c.title.trim() === "") ||
+  (c.summary_de.trim() !== "" && c.summary.trim() === "");
+
+/** Mirror of `missingEn` for German. */
+export const missingDe = (c: Pick<AdminChapter, "title" | "title_de" | "summary" | "summary_de">) =>
+  (c.title.trim() !== "" && c.title_de.trim() === "") ||
+  (c.summary.trim() !== "" && c.summary_de.trim() === "");
+
+/** Display title: German first, then English (the admin works in German). */
+export const chapterTitle = (c: Pick<AdminChapter, "title" | "title_de">): string =>
+  c.title_de.trim() || c.title.trim();
+
+/** "03.2019", "2019" or "04.03.2019" for an ISO date by precision. */
+export function formatDate(iso: string | null, precision: DatePrecision): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
+  if (!m) return "";
+  if (precision === "year") return m[1];
+  if (precision === "month") return `${m[2]}.${m[1]}`;
+  return `${m[3]}.${m[2]}.${m[1]}`;
 }

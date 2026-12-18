@@ -20,6 +20,7 @@ import { useLocaleStore } from "@/stores/locale";
 import { useRefreshGuard } from "../composables/useRefreshGuard";
 import { useScrollLock } from "../composables/useScrollLock";
 import { approxMinutes } from "../core/format";
+import { paletteBackground, paletteVars } from "../core/palette";
 import { msg } from "../core/text";
 import { createFxPort } from "../fx/fxPort";
 import { registerHomeMessages } from "../i18n";
@@ -201,8 +202,15 @@ usePageMeta({
 // (decision: POC code and POC index.html disagree, the actual Salbei background wins).
 useHead({
   htmlAttrs: { lang: () => locale.value },
-  meta: [{ name: "theme-color", content: () => (theme.value === "dark" ? "#131717" : "#f4f6f1") }],
+  meta: [
+    {
+      name: "theme-color",
+      content: () => paletteBackground(chapterStore.palette, theme.value),
+    },
+  ],
 });
+// Palette of the CV payload as CSS variables on .radio-root; empty keeps the static tokens.
+const rootStyle = computed(() => paletteVars(chapterStore.palette, theme.value));
 
 let disarmSound: (() => void) | null = null;
 onMounted(() => {
@@ -216,7 +224,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="radio-root" :data-radio-theme="theme" :data-testid="TID.root">
+  <div class="radio-root" :data-radio-theme="theme" :style="rootStyle" :data-testid="TID.root">
     <div
       class="app"
       :inert="player.open || undefined"

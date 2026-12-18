@@ -1,42 +1,51 @@
 <template>
-  <div class="login-page">
-    <div class="login-card">
+  <div class="admin-root login-page" :data-admin-theme="theme">
+    <button
+      type="button"
+      class="btn ghost theme-toggle"
+      :aria-label="isDark ? 'Light mode' : 'Dark mode'"
+      :aria-pressed="isDark"
+      @click="toggleTheme"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+        />
+      </svg>
+    </button>
+    <main class="login-card">
+      <div class="brand">
+        <span class="led" aria-hidden="true"></span>
+        <span>CV Radio<small>Admin</small></span>
+      </div>
       <h1 class="login-title">{{ $t("admin.login") }}</h1>
 
-      <form class="login-form" @submit.prevent="submit">
-        <div class="field">
-          <label class="field__label" for="username">{{ $t("admin.username") }}</label>
-          <input
-            id="username"
-            v-model="username"
-            class="field__input"
-            type="text"
-            autocomplete="username"
-            :class="{ 'field__input--error': errors.username }"
-          />
-          <span v-if="errors.username" class="field__error">{{ errors.username }}</span>
+      <form class="login-form" novalidate @submit.prevent="submit">
+        <div class="field" :class="{ invalid: errors.username }">
+          <label for="username">{{ $t("admin.username") }}</label>
+          <input id="username" v-model="username" type="text" autocomplete="username" />
+          <span v-if="errors.username" class="error">{{ errors.username }}</span>
         </div>
 
-        <div class="field">
-          <label class="field__label" for="password">{{ $t("admin.password") }}</label>
-          <input
-            id="password"
-            v-model="password"
-            class="field__input"
-            type="password"
-            autocomplete="current-password"
-            :class="{ 'field__input--error': errors.password }"
-          />
-          <span v-if="errors.password" class="field__error">{{ errors.password }}</span>
+        <div class="field" :class="{ invalid: errors.password }">
+          <label for="password">{{ $t("admin.password") }}</label>
+          <input id="password" v-model="password" type="password" autocomplete="current-password" />
+          <span v-if="errors.password" class="error">{{ errors.password }}</span>
         </div>
 
-        <p v-if="apiError" class="login-form__api-error">{{ apiError }}</p>
+        <p v-if="apiError" class="api-error" role="alert">{{ apiError }}</p>
 
-        <button class="btn btn--primary" type="submit" :disabled="auth.isLoading">
+        <button class="btn pri submit" type="submit" :disabled="auth.isLoading">
           {{ auth.isLoading ? $t("common.loading") : $t("admin.login") }}
         </button>
       </form>
-    </div>
+      <RouterLink class="back" to="/">CV Radio</RouterLink>
+    </main>
   </div>
 </template>
 
@@ -47,6 +56,9 @@ import { useForm, useField } from "vee-validate";
 import { toTypedSchema } from "@vee-validate/zod";
 import { z } from "zod";
 import { useAuthStore } from "@/stores/auth";
+import { useAdminTheme } from "@/composables/useAdminTheme";
+import "@/views/admin/admin-tokens.css";
+import "@/views/admin/admin-base.css";
 
 const schema = toTypedSchema(
   z.object({
@@ -63,6 +75,8 @@ const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const apiError = ref<string | null>(null);
+// Same look and light/dark choice as the admin (U3); the theme is shared via localStorage.
+const { theme, isDark, toggle: toggleTheme } = useAdminTheme();
 
 const submit = handleSubmit(async (values) => {
   apiError.value = null;
@@ -91,87 +105,78 @@ const submit = handleSubmit(async (values) => {
 <style scoped>
 .login-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-bg);
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--ink);
+  position: relative;
 }
-
+.theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  padding: 0;
+}
 .login-card {
   width: 100%;
   max-width: 400px;
-  padding: var(--space-8);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 8%, transparent);
+  display: grid;
+  gap: 18px;
 }
-
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+}
+.brand small {
+  display: block;
+  font: 700 0.68rem/1 system-ui;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
 .login-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin-bottom: var(--space-6);
-  color: var(--color-fg);
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
 }
-
 .login-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  display: grid;
+  gap: 16px;
 }
-
-.login-form__api-error {
-  color: var(--color-error, #dc2626);
-  font-size: 0.875rem;
+.login-form .field {
+  margin-bottom: 0;
 }
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.api-error {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--err);
 }
-
-.field__label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-fg-muted);
+.submit {
+  width: 100%;
+  min-height: 48px;
 }
-
-.field__input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-fg);
-  font-size: 1rem;
-}
-
-.field__input--error {
-  border-color: var(--color-error, #dc2626);
-}
-
-.field__error {
-  font-size: 0.75rem;
-  color: var(--color-error, #dc2626);
-}
-
-.btn {
-  padding: var(--space-3) var(--space-6);
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn--primary {
-  background: var(--color-accent);
-  color: #fff;
+.back {
+  justify-self: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-text);
 }
 </style>

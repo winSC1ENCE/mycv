@@ -125,16 +125,16 @@ class TestPersonDefaultsSerializer:
 
 class TestExportUsesPersonDefaults:
     def test_person_palette_applies_without_query(self, admin_client: APIClient) -> None:
-        PersonFactory(pdf_palette="Salbei")
+        PersonFactory(pdf_palette="Mint")
         html = _html(admin_client, "lang=en")
-        assert cv_design.palettes()["Salbei"]["accent"] in html
+        assert cv_design.palettes()["Mint"]["accent"] in html
         assert cv_design.palettes()[cv_design.DEFAULT_PALETTE]["accent"] not in html
 
     def test_explicit_palette_wins(self, admin_client: APIClient) -> None:
-        PersonFactory(pdf_palette="Salbei")
-        html = _html(admin_client, "palette=Mint")
-        assert cv_design.palettes()["Mint"]["accent"] in html
-        assert cv_design.palettes()["Salbei"]["accent"] not in html
+        PersonFactory(pdf_palette="Mint")
+        html = _html(admin_client, "palette=Pfirsich")
+        assert cv_design.palettes()["Pfirsich"]["accent"] in html
+        assert cv_design.palettes()["Mint"]["accent"] not in html
 
     def test_person_design_b_applies(self, admin_client: APIClient) -> None:
         PersonFactory(pdf_design="b")
@@ -167,7 +167,7 @@ class TestExportUsesPersonDefaults:
 
     def test_options_without_person_list_server_defaults(self, admin_client: APIClient) -> None:
         default = admin_client.get("/api/cv/pdf/options/").json()["person_default"]
-        assert default == {"design": "a", "variant": "onepager", "palette": "Aqua Rosa"}
+        assert default == {"design": "a", "variant": "onepager", "palette": "Salbei"}
 
 
 class TestInlinePreview:

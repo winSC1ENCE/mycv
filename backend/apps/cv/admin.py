@@ -69,3 +69,13 @@ class ChapterAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 class ChapterMediaAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = ("chapter", "media", "role", "requires_key", "order")
     list_filter = ("role", "requires_key")
+
+
+@admin.register(models.Language)
+class LanguageAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("name", "code", "cefr", "order")
+
+
+@admin.register(models.PrivacySection)
+class PrivacySectionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("key", "title", "order", "is_visible")

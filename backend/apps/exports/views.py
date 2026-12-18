@@ -23,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cv import models
+from apps.cv.serializers import PALETTE_TOKENS
 from apps.exports import cv_design
 
 logger = logging.getLogger(__name__)
@@ -112,7 +113,12 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 _OPTIONS_SERIALIZER = inline_serializer(
     "CvPdfOptions",
     {
-        "palettes": serializers.ListField(child=serializers.JSONField()),
+        "palettes": serializers.DictField(
+            child=inline_serializer(
+                "CvPdfPaletteTokens",
+                {name: serializers.CharField() for name in PALETTE_TOKENS},
+            )
+        ),
         "default_palette": serializers.CharField(),
         "person_default": inline_serializer(
             "CvPdfPersonDefault",
@@ -175,8 +181,7 @@ class CvPdfView(APIView):
             raise ValidationError({"variant": f"Must be one of {list(cv_design.VARIANTS)}."})
         if variant == "full" and design != cv_design.DEFAULT_DESIGN:
             raise ValidationError({"design": "The full variant only exists as design a."})
-        stored_palette = person.pdf_palette if person.pdf_palette in cv_design.palettes() else ""
-        palette = request.query_params.get("palette") or stored_palette or cv_design.DEFAULT_PALETTE
+        palette = request.query_params.get("palette") or cv_design.pdf_palette_name(person)
         if palette not in cv_design.palettes():
             raise ValidationError({"palette": f"Must be one of {sorted(cv_design.palettes())}."})
 
@@ -298,12 +303,17 @@ class CvPdfOptionsView(APIView):
         projects = cv_design.project_choices(person) if person else []
         return Response(
             {
-                "palettes": list(cv_design.palettes()),
+                "palettes": {
+                    name: {token: colours[token] for token in PALETTE_TOKENS}
+                    for name, colours in cv_design.palettes().items()
+                },
                 "default_palette": cv_design.DEFAULT_PALETTE,
                 "person_default": {
                     "design": person.pdf_design if person else cv_design.DEFAULT_DESIGN,
                     "variant": person.pdf_variant if person else cv_design.DEFAULT_VARIANT,
-                    "palette": (person.pdf_palette if person else "") or cv_design.DEFAULT_PALETTE,
+                    "palette": (
+                        cv_design.pdf_palette_name(person) if person else cv_design.DEFAULT_PALETTE
+                    ),
                 },
                 "projects": [
                     {"slug": slug, "name": name, "show_in_pdf": show}

@@ -1,0 +1,67 @@
+{
+  "adminOverview": {
+    "title": "Overview",
+    "kicker": "Admin",
+    "loadFailed": "The overview could not be loaded.",
+    "retry": "Try again",
+    "loading": "Loading ...",
+    "open": {
+      "title": "Open points",
+      "allDone": "All complete",
+      "allDoneText": "Nothing left to do.",
+      "missingEn": "EN missing",
+      "missingEnText": "{n} chapter without English text | {n} chapters without English text",
+      "missingDe": "DE missing",
+      "missingDeText": "{n} chapter without German text | {n} chapters without German text",
+      "complete": "Complete",
+      "radioEmpty": "Nothing in the radio",
+      "radioEmptyText": "No stack entry is marked \"in radio\", the station stays empty.",
+      "choose": "Choose",
+      "noLetter": "Letter missing",
+      "noLetterText": "{n} open application without a motivation letter | {n} open applications without a motivation letter",
+      "write": "Write",
+      "noFile": "File missing",
+      "noFileText": "{n} certificate without a file | {n} certificates without a file",
+      "upload": "Upload",
+      "deadLinks": "Access links expired or blocked",
+      "deadLinksText": "{n} link that no longer works | {n} links that no longer work",
+      "review": "Review"
+    },
+    "content": {
+      "title": "Content",
+      "chapters": "Chapters",
+      "inRadio": "In radio",
+      "activeLinks": "Active links",
+      "applications": "Applications",
+      "certificates": "Certificates",
+      "newChapter": "New chapter"
+    },
+    "export": {
+      "title": "Export",
+      "hint": "Uses the PDF defaults from \"Design\". Options for one application are in the application detail.",
+      "defaults": "Defaults: {variant}, design {design}, palette {palette}",
+      "variantOnepager": "one-pager",
+      "variantFull": "full version",
+      "cvDe": "CV DE",
+      "cvEn": "CV EN",
+      "certsDe": "Certificates DE (one PDF)",
+      "certsEn": "Certificates EN (one PDF)",
+      "previewDe": "Preview DE",
+      "previewEn": "Preview EN",
+      "busy": "Creating PDF ...",
+      "failed": "Export failed.",
+      "emptyCv": "There is nothing to export yet.",
+      "emptyCerts": "No documents attached to certificates.",
+      "popupBlocked": "The preview window was blocked.",
+      "designPage": "Change PDF defaults"
+    },
+    "orphans": {
+      "title": "Certificates without chapter",
+      "hint": "Assign each certificate to a chapter.",
+      "chapterFor": "Chapter for {name}",
+      "choose": "Choose chapter ...",
+      "assigned": "\"{name}\" assigned.",
+      "assignFailed": "Assignment failed."
+    }
+  }
+}

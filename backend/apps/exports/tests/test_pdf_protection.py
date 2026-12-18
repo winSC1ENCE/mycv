@@ -19,8 +19,7 @@ from apps.cv.tests.factories import (
     EducationChapterFactory,
     PersonFactory,
     ProjectChapterFactory,
-    SkillCategoryFactory,
-    SkillFactory,
+    TechnologyFactory,
 )
 
 User = get_user_model()
@@ -52,8 +51,7 @@ def _person_with_secrets():
         zivilstand_de=SECRETS[2],
         date_of_birth="1975-03-04",
     )
-    cat = SkillCategoryFactory(slug="backend", name="Backend")
-    SkillFactory(category=cat, level=5)
+    TechnologyFactory(name="Python", show_in_radio=True, level=5)
     ChapterFactory(person=person)
     EducationChapterFactory(person=person)
     CertificateFactory(person=person)

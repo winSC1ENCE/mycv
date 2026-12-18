@@ -14,8 +14,6 @@ from apps.cv.tests.factories import (
     EducationChapterFactory,
     PersonFactory,
     ProjectChapterFactory,
-    SkillCategoryFactory,
-    SkillFactory,
     SocialLinkFactory,
     TechnologyFactory,
 )
@@ -173,25 +171,36 @@ class TestBuild:
 
     def test_unpublished_entries_are_dropped(self) -> None:
         person = PersonFactory()
-        ChapterFactory(person=person, is_published=False)
-        EducationChapterFactory(person=person, is_published=False)
+        ChapterFactory(person=person, visibility="private")
+        EducationChapterFactory(person=person, visibility="private")
         data = self._build(person)
         assert data.experience == ()
         assert data.education == ()
 
-    def test_languages_split_from_skills_and_name_cut_at_dash(self) -> None:
-        person = PersonFactory()
-        langs = SkillCategoryFactory(slug="languages", name="Languages")
-        SkillFactory(category=langs, name="German — native (C2)", level=5)
-        other = SkillCategoryFactory(slug="tools", name="Tools")
-        SkillFactory(category=other, name="Git", level=4)
-        SkillFactory(category=other, name="Hidden", show_in_pdf=False)
-        empty = SkillCategoryFactory(slug="empty", name="Empty")
-        SkillFactory(category=empty, name="Nope", show_in_pdf=False)
-        data = self._build(person)
-        assert [r.name for r in data.languages] == ["German"]
-        assert [g.name for g in data.skills] == ["Tools"]
-        assert [r.name for r in data.skills[0].rows] == ["Git"]
+    def test_skill_groups_from_technologies(self) -> None:
+        TechnologyFactory(name="Git", category="Tools", show_in_radio=True, level=4, order=2)
+        TechnologyFactory(name="NoCat", category="", show_in_radio=True, order=1)
+        TechnologyFactory(name="Python", category="Code", show_in_radio=True, order=3)
+        TechnologyFactory(name="Make", category="Tools", show_in_radio=True, order=4)
+        TechnologyFactory(name="Hidden", category="Tools", show_in_radio=False)
+        TechnologyFactory(name="Draft", category="Tools", show_in_radio=True, is_published=False)
+        data = self._build(PersonFactory())
+        assert [g.name for g in data.skills] == ["Tools", "Code", "Weitere"]
+        assert [r.name for r in data.skills[0].rows] == ["Git", "Make"]
+        assert [r.name for g in data.skills for r in g.rows] == ["Git", "Make", "Python", "NoCat"]
+        assert data.skills[0].rows[0].signal.count('fill="#') >= 5
+        assert self._build(PersonFactory(), "en").skills[-1].name == "Other"
+
+    def test_languages_from_language_table(self) -> None:
+        models.Language.objects.create(
+            name="French", name_de="Franzoesisch", code="fr", cefr="B1", order=2
+        )
+        models.Language.objects.create(
+            name="German", name_de="Deutsch", code="de", cefr="C2", order=1
+        )
+        data = self._build(PersonFactory())
+        assert [r.name for r in data.languages] == ["Deutsch", "Franzoesisch"]
+        assert data.skills == ()
 
     def test_contact_certificate_and_web(self) -> None:
         person = PersonFactory()
@@ -327,9 +336,6 @@ class TestProjects:
         ProjectChapterFactory(person=person, title="Zweites", order=2, show_in_pdf=True)
         ProjectChapterFactory(person=person, title="Erstes", order=1, show_in_pdf=True)
         ProjectChapterFactory(person=person, title="Nicht gewaehlt", show_in_pdf=False)
-        ProjectChapterFactory(
-            person=person, title="Versteckt", show_in_pdf=True, is_published=False
-        )
         ProjectChapterFactory(person=person, title="Privat", show_in_pdf=True, visibility="private")
         names = [p.name for p in self._build(person, full=True).projects]
         assert names == ["Erstes", "Zweites"]
@@ -338,7 +344,7 @@ class TestProjects:
         person = PersonFactory()
         ProjectChapterFactory(person=person, title="A", slug="a", show_in_pdf=True)
         ProjectChapterFactory(person=person, title="B", slug="b", show_in_pdf=False)
-        ProjectChapterFactory(person=person, title="C", slug="c", is_published=False)
+        ProjectChapterFactory(person=person, title="C", slug="c", visibility="private")
         data = cv_design.build(
             person,
             "de",

@@ -1,4 +1,5 @@
-import type { SkillCategory } from "@/api/types";
+import type { ApiLanguage, ApiStackEntry } from "./core/profile";
+import type { RadioPalette } from "./core/palette";
 
 /**
  * Types for the Radio start page. `Chapter` mirrors the frozen API contract in
@@ -133,8 +134,12 @@ export interface RadioData {
   person: RadioPerson;
   chapters: Chapter[];
   accessGranted: boolean;
-  /** API `skill_categories` (stack and languages); empty from the fixture. */
-  skillCategories: SkillCategory[];
+  /** API `stack` (technologies of the radio, admin order); empty from the fixture. */
+  stack: ApiStackEntry[];
+  /** API `languages` (admin order); empty from the fixture. */
+  languages: ApiLanguage[];
+  /** API `palette` (tokens of `Person.radio_palette`); null from the fixture or without field. */
+  palette: RadioPalette | null;
   /** `fixture` when the development fallback was used instead of the API. */
   source: "api" | "fixture";
 }

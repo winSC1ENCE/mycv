@@ -85,19 +85,6 @@ export interface Page<T> {
 // Write payloads (flat, FK fields as IDs)
 // ---------------------------------------------------------------------------
 
-export type CertificateWrite = Omit<Certificate, "media" | "technologies"> & {
-  technologies: number[];
-  media: number | null;
-  person?: number;
-};
-export type TechnologyWrite = Technology & { is_published: boolean };
-export type SkillCategoryWrite = Omit<SkillCategory, "skills"> & { is_published: boolean };
-export type SkillWrite = Omit<Skill, "technologies"> & {
-  technologies: number[];
-  category: number;
-  is_published: boolean;
-};
-export type SocialLinkWrite = SocialLink & { person?: number; is_published: boolean };
 export interface PersonWrite {
   id?: number;
   slug: string;
@@ -190,16 +177,11 @@ export interface AccessKey {
   is_valid: boolean;
 }
 
-export interface AccessKeyWrite {
-  person: number;
-  label: string;
-  expires_at: string;
-  is_active: boolean;
-}
-
 export interface Readme {
   id: number;
   name: string;
+  /** Progress of the application. */
+  status?: "draft" | "sent" | "interview" | "closed";
   content: string;
   content_de: string;
   version: string;
@@ -220,6 +202,7 @@ export interface ReadmeWrite {
   id?: number;
   person?: number;
   name: string;
+  status?: "draft" | "sent" | "interview" | "closed";
   content: string;
   content_de: string;
   version: string;

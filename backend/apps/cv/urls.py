@@ -16,6 +16,10 @@ router.register("media-assets", views.MediaAssetViewSet, basename="media-asset")
 router.register("access-keys", views.AccessKeyViewSet, basename="access-key")
 router.register("admin/chapters", admin_chapters.AdminChapterViewSet, basename="admin-chapter")
 router.register("admin/readmes", views.ReadmeViewSet, basename="readme")
+router.register("languages", views.LanguageViewSet, basename="language")
+router.register(
+    "admin/privacy-sections", views.AdminPrivacySectionViewSet, basename="admin-privacy-section"
+)
 
 urlpatterns = [
     path(
@@ -29,6 +33,11 @@ urlpatterns = [
         name="admin-chapter-media-detail",
     ),
     path("admin/cv/", views.AdminCvView.as_view(), name="admin-cv"),
+    path(
+        "privacy-sections/",
+        views.PublicPrivacySectionListView.as_view(),
+        name="privacy-sections",
+    ),
     path("media-credits/", media_credits.MediaCreditsView.as_view(), name="media-credits"),
     *router.urls,
 ]

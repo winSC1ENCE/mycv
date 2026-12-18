@@ -34,7 +34,7 @@ export interface paths {
         /** @description Staff-only CRUD for access tokens that unlock sensitive CV fields. */
         put: operations["access_keys_update"];
         post?: never;
-        /** @description Staff-only CRUD for access tokens that unlock sensitive CV fields. */
+        /** @description Delete a key; 409 while it is still active and not expired (revoke it first). */
         delete: operations["access_keys_destroy"];
         options?: never;
         head?: never;
@@ -162,6 +162,44 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/privacy-sections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        get: operations["admin_privacy_sections_list"];
+        put?: never;
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        post: operations["admin_privacy_sections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/privacy-sections/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        get: operations["admin_privacy_sections_retrieve"];
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        put: operations["admin_privacy_sections_update"];
+        post?: never;
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        delete: operations["admin_privacy_sections_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Staff-only CRUD for the privacy sections (``/api/admin/privacy-sections/``). */
+        patch: operations["admin_privacy_sections_partial_update"];
         trace?: never;
     };
     "/api/admin/readmes/": {
@@ -460,6 +498,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/languages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        get: operations["languages_list"];
+        put?: never;
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        post: operations["languages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/languages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        get: operations["languages_retrieve"];
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        put: operations["languages_update"];
+        post?: never;
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        delete: operations["languages_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Languages with CEFR level: public read, staff write (``/api/languages/``). */
+        patch: operations["languages_partial_update"];
+        trace?: never;
+    };
     "/api/media-assets/": {
         parameters: {
             query?: never;
@@ -467,8 +543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         get: operations["media_assets_list"];
         put?: never;
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         post: operations["media_assets_create"];
         delete?: never;
         options?: never;
@@ -483,12 +561,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         get: operations["media_assets_retrieve"];
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         put: operations["media_assets_update"];
         post?: never;
+        /** @description Delete a file; 409 while a chapter still uses it. */
         delete: operations["media_assets_destroy"];
         options?: never;
         head?: never;
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         patch: operations["media_assets_partial_update"];
         trace?: never;
     };
@@ -510,6 +592,23 @@ export interface paths {
          *         appearance (chapter order, then image order); each chapter once per group.
          */
         get: operations["media_credits_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/privacy-sections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /api/privacy-sections/``: the visible sections in order (unpaginated). */
+        get: operations["privacy_sections_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -744,14 +843,14 @@ export interface components {
             readonly id: number;
             person: number;
             readonly token: string;
-            label?: string;
+            label: string;
             /** Format: date-time */
             expires_at: string;
             is_active?: boolean;
         };
         AccessKeyWriteRequest: {
             person: number;
-            label?: string;
+            label: string;
             /** Format: date-time */
             expires_at: string;
             is_active?: boolean;
@@ -770,8 +869,8 @@ export interface components {
             kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
-            /** @description Unique per person. Projects: generated from the title if empty. */
-            slug?: string;
+            /** @description Unique per person; generated from the title if empty (not client-writable). */
+            readonly slug: string;
             title: string;
             title_de?: string;
             short_title?: string;
@@ -806,7 +905,6 @@ export interface components {
             order?: number;
             technology_ids?: number[];
             show_in_pdf?: boolean;
-            is_published?: boolean;
             /** Format: date-time */
             readonly updated_at: string;
         };
@@ -815,8 +913,6 @@ export interface components {
             kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
-            /** @description Unique per person. Projects: generated from the title if empty. */
-            slug?: string;
             title: string;
             title_de?: string;
             short_title?: string;
@@ -848,8 +944,17 @@ export interface components {
             order?: number;
             technology_ids?: number[];
             show_in_pdf?: boolean;
-            is_published?: boolean;
         };
+        /**
+         * @description * `A1` - A1
+         *     * `A2` - A2
+         *     * `B1` - B1
+         *     * `B2` - B2
+         *     * `C1` - C1
+         *     * `C2` - C2
+         * @enum {string}
+         */
+        CefrEnum: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
         Certificate: {
             readonly id: number;
             /** @description Chapter this certificate belongs to. */
@@ -908,7 +1013,7 @@ export interface components {
             kind: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
-            /** @description Unique per person. Projects: generated from the title if empty. */
+            /** @description Unique per person; generated from the title if empty (not client-writable). */
             slug?: string;
             title: string;
             title_de?: string;
@@ -1095,10 +1200,22 @@ export interface components {
             title_de: string;
         };
         CvPdfOptions: {
-            palettes: unknown[];
+            palettes: {
+                [key: string]: components["schemas"]["CvPdfPaletteTokens"];
+            };
             default_palette: string;
             person_default: components["schemas"]["CvPdfPersonDefault"];
             projects: components["schemas"]["CvPdfProject"][];
+        };
+        CvPdfPaletteTokens: {
+            accent: string;
+            work: string;
+            school: string;
+            life: string;
+            bg: string;
+            surface: string;
+            ink: string;
+            muted: string;
         };
         CvPdfPersonDefault: {
             design: string;
@@ -1129,6 +1246,31 @@ export interface components {
          * @enum {string}
          */
         LangEnum: "en" | "de";
+        /** @description Read and write serializer of ``/api/languages/``. */
+        Language: {
+            readonly id: number;
+            /** @description English name. */
+            name: string;
+            name_de?: string;
+            /** @description Short code shown in the radio, e.g. DE. */
+            code: string;
+            cefr?: components["schemas"]["CefrEnum"];
+            /** Format: int64 */
+            order?: number;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Read and write serializer of ``/api/languages/``. */
+        LanguageRequest: {
+            /** @description English name. */
+            name: string;
+            name_de?: string;
+            /** @description Short code shown in the radio, e.g. DE. */
+            code: string;
+            cefr?: components["schemas"]["CefrEnum"];
+            /** Format: int64 */
+            order?: number;
+        };
         /**
          * @description * `own` - Own image
          *     * `cc0` - CC0 1.0
@@ -1154,6 +1296,45 @@ export interface components {
             /** Format: int64 */
             order?: number;
         };
+        /** @description Admin read payload of the media library: details plus where the file is used (#40). */
+        MediaAssetAdmin: {
+            readonly id: number;
+            /** @description Plain URL for public files, signed URL for key files, else ``""``. */
+            readonly url: string;
+            alt_text?: string;
+            kind?: components["schemas"]["MediaKindEnum"];
+            /** Format: int64 */
+            order?: number;
+            is_published?: boolean;
+            /**
+             * @description auto: contain for transparent or very wide/tall images, else cover.
+             *
+             *     * `auto` - Auto
+             *     * `cover` - Cover (fill)
+             *     * `contain` - Contain (fit)
+             */
+            fit?: components["schemas"]["FitEnum"];
+            /** Format: double */
+            focal_x?: number;
+            /** Format: double */
+            focal_y?: number;
+            readonly width: number | null;
+            readonly height: number | null;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            /** @description The image was edited (needed for share-alike licences). */
+            credit_modified?: boolean;
+            readonly usage: components["schemas"]["MediaUsage"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
         MediaAssetWrite: {
             readonly id: number;
             /** Format: uri */
@@ -1172,6 +1353,15 @@ export interface components {
             focal_x?: number;
             /** Format: double */
             focal_y?: number;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            /** @description The image was edited (needed for share-alike licences). */
+            credit_modified?: boolean;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1193,6 +1383,15 @@ export interface components {
             focal_x?: number;
             /** Format: double */
             focal_y?: number;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            /** @description The image was edited (needed for share-alike licences). */
+            credit_modified?: boolean;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1209,6 +1408,14 @@ export interface components {
          * @enum {string}
          */
         MediaKindEnum: "image" | "document" | "video";
+        /** @description Where a media file is used (chapter, certificate or person). */
+        MediaUsage: {
+            type: components["schemas"]["TypeEnum"];
+            id: number;
+            label: string;
+            /** @description Certificates only: the chapter they belong to. */
+            chapter_id?: number | null;
+        };
         PaginatedAccessKeyList: {
             /** @example 123 */
             count: number;
@@ -1254,7 +1461,7 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Certificate"][];
         };
-        PaginatedMediaAssetList: {
+        PaginatedLanguageList: {
             /** @example 123 */
             count: number;
             /**
@@ -1267,7 +1474,22 @@ export interface components {
              * @example http://api.example.org/accounts/?page=2
              */
             previous?: string | null;
-            results: components["schemas"]["MediaAsset"][];
+            results: components["schemas"]["Language"][];
+        };
+        PaginatedMediaAssetAdminList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MediaAssetAdmin"][];
         };
         PaginatedPersonDetailList: {
             /** @example 123 */
@@ -1283,6 +1505,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["PersonDetail"][];
+        };
+        PaginatedPrivacySectionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PrivacySection"][];
         };
         PaginatedReadmeList: {
             /** @example 123 */
@@ -1371,8 +1608,6 @@ export interface components {
             kind?: components["schemas"]["ChapterKindEnum"];
             /** @description milestone: award, transition, other; project: code, woodwork. */
             subtype?: string;
-            /** @description Unique per person. Projects: generated from the title if empty. */
-            slug?: string;
             title?: string;
             title_de?: string;
             short_title?: string;
@@ -1404,7 +1639,6 @@ export interface components {
             order?: number;
             technology_ids?: number[];
             show_in_pdf?: boolean;
-            is_published?: boolean;
         };
         PatchedCertificateWriteRequest: {
             person?: number | null;
@@ -1443,6 +1677,17 @@ export interface components {
             license_url?: string;
             credit_modified?: boolean;
         };
+        /** @description Read and write serializer of ``/api/languages/``. */
+        PatchedLanguageRequest: {
+            /** @description English name. */
+            name?: string;
+            name_de?: string;
+            /** @description Short code shown in the radio, e.g. DE. */
+            code?: string;
+            cefr?: components["schemas"]["CefrEnum"];
+            /** Format: int64 */
+            order?: number;
+        };
         PatchedMediaAssetWriteRequest: {
             /** Format: binary */
             file?: string;
@@ -1460,6 +1705,15 @@ export interface components {
             focal_x?: number;
             /** Format: double */
             focal_y?: number;
+            license?: components["schemas"]["LicenseEnum"];
+            credit_author?: string;
+            /** Format: uri */
+            credit_source_url?: string;
+            license_name?: string;
+            /** Format: uri */
+            license_url?: string;
+            /** @description The image was edited (needed for share-alike licences). */
+            credit_modified?: boolean;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1519,16 +1773,39 @@ export interface components {
              *     * `full` - Full version
              */
             pdf_variant?: components["schemas"]["PdfVariantEnum"];
-            /** @description Default PDF palette (name from palettes.toml); empty uses the default. */
+            /** @description Colour palette of the radio and web (name from palettes.toml). */
+            radio_palette?: string;
+            /** @description Default PDF palette (name from palettes.toml); empty = same as radio_palette. */
             pdf_palette?: string;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
         };
+        /** @description Admin read and write serializer of ``/api/admin/privacy-sections/``. */
+        PatchedPrivacySectionRequest: {
+            key?: string;
+            /** @description English title. */
+            title?: string;
+            title_de?: string;
+            body?: string;
+            body_de?: string;
+            /** Format: int64 */
+            order?: number;
+            is_visible?: boolean;
+        };
         PatchedReadmeWriteRequest: {
             person?: number | null;
             /** @description Application/company label. */
             name?: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -1577,8 +1854,9 @@ export interface components {
         };
         PatchedTechnologyWriteRequest: {
             name?: string;
-            slug?: string;
             category?: string;
+            /** @description 1-5 proficiency. */
+            level?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -1654,7 +1932,9 @@ export interface components {
              *     * `full` - Full version
              */
             pdf_variant?: components["schemas"]["PdfVariantEnum"];
-            /** @description Default PDF palette (name from palettes.toml); empty uses the default. */
+            /** @description Colour palette of the radio and web (name from palettes.toml). */
+            radio_palette?: string;
+            /** @description Default PDF palette (name from palettes.toml); empty = same as radio_palette. */
             pdf_palette?: string;
             /** Format: date-time */
             readonly updated_at: string;
@@ -1662,6 +1942,9 @@ export interface components {
             readonly social_links: components["schemas"]["SocialLink"][];
             readonly skill_categories: unknown[];
             readonly chapters: components["schemas"]["Chapter"][];
+            readonly stack: components["schemas"]["StackEntry"][];
+            readonly languages: components["schemas"]["PublicLanguage"][];
+            readonly palette: components["schemas"]["RadioPalette"];
         };
         PersonWrite: {
             readonly id: number;
@@ -1719,7 +2002,9 @@ export interface components {
              *     * `full` - Full version
              */
             pdf_variant?: components["schemas"]["PdfVariantEnum"];
-            /** @description Default PDF palette (name from palettes.toml); empty uses the default. */
+            /** @description Colour palette of the radio and web (name from palettes.toml). */
+            radio_palette?: string;
+            /** @description Default PDF palette (name from palettes.toml); empty = same as radio_palette. */
             pdf_palette?: string;
             /** Format: int64 */
             order?: number;
@@ -1782,7 +2067,9 @@ export interface components {
              *     * `full` - Full version
              */
             pdf_variant?: components["schemas"]["PdfVariantEnum"];
-            /** @description Default PDF palette (name from palettes.toml); empty uses the default. */
+            /** @description Colour palette of the radio and web (name from palettes.toml). */
+            radio_palette?: string;
+            /** @description Default PDF palette (name from palettes.toml); empty = same as radio_palette. */
             pdf_palette?: string;
             /** Format: int64 */
             order?: number;
@@ -1805,6 +2092,64 @@ export interface components {
          * @enum {string}
          */
         PrecisionEnum: "year" | "month" | "day";
+        /** @description Admin read and write serializer of ``/api/admin/privacy-sections/``. */
+        PrivacySection: {
+            readonly id: number;
+            key: string;
+            /** @description English title. */
+            title: string;
+            title_de?: string;
+            body?: string;
+            body_de?: string;
+            /** Format: int64 */
+            order?: number;
+            is_visible?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Admin read and write serializer of ``/api/admin/privacy-sections/``. */
+        PrivacySectionRequest: {
+            key: string;
+            /** @description English title. */
+            title: string;
+            title_de?: string;
+            body?: string;
+            body_de?: string;
+            /** Format: int64 */
+            order?: number;
+            is_visible?: boolean;
+        };
+        PublicLanguage: {
+            /** @description Short code shown in the radio, e.g. DE. */
+            code: string;
+            /** @description English name. */
+            name: string;
+            name_de?: string;
+            cefr?: components["schemas"]["CefrEnum"];
+        };
+        /** @description Public payload of ``/api/privacy-sections/`` (visible sections only). */
+        PublicPrivacySection: {
+            key: string;
+            /** @description English title. */
+            title: string;
+            title_de?: string;
+            body?: string;
+            body_de?: string;
+            /** Format: int64 */
+            order?: number;
+        };
+        /** @description Colour tokens of the radio palette. */
+        RadioPalette: {
+            name: string;
+            accent: string;
+            work: string;
+            school: string;
+            life: string;
+            bg: string;
+            surface: string;
+            ink: string;
+            muted: string;
+        };
         /**
          * @description Read payload for a README, including resolved placeholder values.
          *
@@ -1816,6 +2161,15 @@ export interface components {
             readonly id: number;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -1849,6 +2203,15 @@ export interface components {
             person?: number | null;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -1865,6 +2228,15 @@ export interface components {
             person?: number | null;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -1988,11 +2360,28 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
+        /** @description A technology of the radio Stack station. */
+        StackEntry: {
+            name: string;
+            /** @description 1-5 proficiency. */
+            level?: number;
+            category?: string;
+        };
+        /**
+         * @description * `draft` - Draft
+         *     * `sent` - Sent
+         *     * `interview` - Interview
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        StatusEnum: "draft" | "sent" | "interview" | "closed";
         Technology: {
             readonly id: number;
             name: string;
             slug: string;
             category?: string;
+            /** @description 1-5 proficiency. */
+            level?: number;
             /** Format: int64 */
             order?: number;
             /** @description List this technology in the Stack station of the radio player. */
@@ -2001,8 +2390,10 @@ export interface components {
         TechnologyWrite: {
             readonly id: number;
             name: string;
-            slug: string;
+            readonly slug: string;
             category?: string;
+            /** @description 1-5 proficiency. */
+            level?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
@@ -2011,14 +2402,22 @@ export interface components {
         };
         TechnologyWriteRequest: {
             name: string;
-            slug: string;
             category?: string;
+            /** @description 1-5 proficiency. */
+            level?: number;
             /** Format: int64 */
             order?: number;
             is_published?: boolean;
             /** @description List this technology in the Stack station of the radio player. */
             show_in_radio?: boolean;
         };
+        /**
+         * @description * `chapter` - chapter
+         *     * `certificate` - certificate
+         *     * `person` - person
+         * @enum {string}
+         */
+        TypeEnum: "chapter" | "certificate" | "person";
         User: {
             readonly id: number;
             /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
@@ -2161,6 +2560,13 @@ export interface operations {
         responses: {
             /** @description No response body */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2479,11 +2885,166 @@ export interface operations {
             };
         };
     };
+    admin_privacy_sections_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPrivacySectionList"];
+                };
+            };
+        };
+    };
+    admin_privacy_sections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacySectionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PrivacySectionRequest"];
+                "multipart/form-data": components["schemas"]["PrivacySectionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySection"];
+                };
+            };
+        };
+    };
+    admin_privacy_sections_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this privacy section. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySection"];
+                };
+            };
+        };
+    };
+    admin_privacy_sections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this privacy section. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacySectionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PrivacySectionRequest"];
+                "multipart/form-data": components["schemas"]["PrivacySectionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySection"];
+                };
+            };
+        };
+    };
+    admin_privacy_sections_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this privacy section. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_privacy_sections_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this privacy section. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPrivacySectionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPrivacySectionRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPrivacySectionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySection"];
+                };
+            };
+        };
+    };
     admin_readmes_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
                 page?: number;
+                /**
+                 * @description Progress of the application (draft, sent, interview, closed).
+                 *
+                 *     * `draft` - Draft
+                 *     * `sent` - Sent
+                 *     * `interview` - Interview
+                 *     * `closed` - Closed
+                 */
+                status?: "closed" | "draft" | "interview" | "sent";
             };
             header?: never;
             path?: never;
@@ -3086,7 +3647,7 @@ export interface operations {
             };
         };
     };
-    media_assets_list: {
+    languages_list: {
         parameters: {
             query?: {
                 /** @description A page number within the paginated result set. */
@@ -3103,7 +3664,163 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedMediaAssetList"];
+                    "application/json": components["schemas"]["PaginatedLanguageList"];
+                };
+            };
+        };
+    };
+    languages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LanguageRequest"];
+                "multipart/form-data": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Language"];
+                };
+            };
+        };
+    };
+    languages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this language. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Language"];
+                };
+            };
+        };
+    };
+    languages_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this language. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LanguageRequest"];
+                "multipart/form-data": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Language"];
+                };
+            };
+        };
+    };
+    languages_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this language. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    languages_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this language. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLanguageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLanguageRequest"];
+                "multipart/form-data": components["schemas"]["PatchedLanguageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Language"];
+                };
+            };
+        };
+    };
+    media_assets_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `image` - Image
+                 *     * `document` - Document
+                 *     * `video` - Video
+                 */
+                kind?: "document" | "image" | "video";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description 1 or true: only files that no chapter, certificate or person uses. */
+                unused?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMediaAssetAdminList"];
                 };
             };
         };
@@ -3150,7 +3867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MediaAsset"];
+                    "application/json": components["schemas"]["MediaAssetAdmin"];
                 };
             };
         };
@@ -3202,6 +3919,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     media_assets_partial_update: {
@@ -3247,6 +3971,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaCreditEntry"][];
+                };
+            };
+        };
+    };
+    privacy_sections_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPrivacySection"][];
                 };
             };
         };

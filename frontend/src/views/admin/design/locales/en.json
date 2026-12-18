@@ -1,0 +1,44 @@
+{
+  "adminDesign": {
+    "title": "Design",
+    "kicker": "Appearance",
+    "loading": "Loading …",
+    "loadError": "The design could not be loaded.",
+    "retry": "Try again",
+    "paletteTitle": "Colour palette for radio and web",
+    "paletteLabel": "Colour palette",
+    "paletteHint": "Applies to the radio and the website. The admin takes the palette over at once. In dark mode the radio derives the dark tones from the palette.",
+    "paletteChanged": "Palette \"{name}\" chosen",
+    "previewTitle": "Preview",
+    "previewBrand": "CV Radio",
+    "previewLive": "LIVE",
+    "previewName": "First name Last name",
+    "previewTitleFallback": "Title",
+    "previewPlay": "Play",
+    "lanes": {
+      "work": "Work",
+      "school": "Education",
+      "life": "Hobby"
+    },
+    "pdfTitle": "PDF defaults",
+    "pdfHint": "Used when an application does not choose otherwise.",
+    "format": "Format",
+    "formats": {
+      "a-full": "Full CV",
+      "a-onepager": "One-pager classic",
+      "b-onepager": "One-pager two columns"
+    },
+    "pdfPalette": "Colour palette",
+    "sameAsRadio": "Same as radio",
+    "own": "Own",
+    "pdfPaletteSelect": "PDF colour palette",
+    "pdfChanged": "PDF default changed",
+    "previewPdf": "PDF preview",
+    "previewPdfLang": "PDF preview {lang}",
+    "previewPdfHint": "Opens the CV with these defaults in a new tab.",
+    "popupBlocked": "The browser blocked the new window.",
+    "previewFailed": "The PDF preview failed.",
+    "previewEmpty": "There is no published CV yet.",
+    "previewBusy": "Creating PDF …"
+  }
+}

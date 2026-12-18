@@ -30,13 +30,17 @@ export interface AdminChapter {
   repo_url: string;
   show_in_pdf: boolean;
   order: number;
-  is_published: boolean;
+  /** Certificates of the chapter (published ones, short form). */
+  certificates?: Array<{ id: number; name: string; name_de: string; has_file: boolean }>;
   /** Version token: send it back as `expected_updated_at` when saving (#162). */
   updated_at: string;
 }
 
 /** Writable subset (read-only fields excluded). */
-export type AdminChapterWrite = Omit<AdminChapter, "id" | "technologies" | "updated_at">;
+export type AdminChapterWrite = Omit<
+  AdminChapter,
+  "id" | "technologies" | "updated_at" | "certificates"
+>;
 
 /** PATCH body: changed fields plus the `updated_at` the form loaded (409 if the record is newer). */
 export type AdminChapterPatch = Partial<AdminChapterWrite> & { expected_updated_at?: string };
@@ -85,17 +89,6 @@ export type MediaLicense =
   | "cc-by-sa-4.0"
   | "pd"
   | "other";
-
-export const MEDIA_LICENSES: readonly MediaLicense[] = [
-  "own",
-  "cc0",
-  "cc-by-3.0",
-  "cc-by-4.0",
-  "cc-by-sa-3.0",
-  "cc-by-sa-4.0",
-  "pd",
-  "other",
-];
 
 /** Credit fields of a media asset; the server requires author and source unless "own". */
 export interface MediaCreditFields {

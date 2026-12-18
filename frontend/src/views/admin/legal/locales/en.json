@@ -1,0 +1,36 @@
+{
+  "adminLegal": {
+    "title": "Legal",
+    "kicker": "Website",
+    "loading": "Loading ...",
+    "loadFailed": "Legal texts could not be loaded.",
+    "retry": "Try again",
+    "imprint": {
+      "title": "Imprint",
+      "label": "Imprint",
+      "hint": "In addition to the person's name, location and e-mail. Links as [text](https://...) or mailto:."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "intro": "Sections of the privacy page. Image credits and the imprint are added automatically: credits below the section \"credits\", the imprint at the end.",
+      "add": "Add section",
+      "empty": "No sections yet. Without sections the privacy page shows only the imprint.",
+      "sectionTitle": "Title",
+      "sectionBody": "Text",
+      "visible": "Visible",
+      "visibleOf": "Section \"{name}\" visible",
+      "hidden": "Hidden",
+      "credits": "Image credits follow automatically",
+      "untitled": "Untitled",
+      "titleRequired": "The English title is required (copy the German title if needed).",
+      "remove": "Delete section \"{name}\"",
+      "removed": "Section \"{name}\" deleted",
+      "markdownHint": "Separate paragraphs with a blank line. Links only as http(s) or mailto."
+    },
+    "errors": {
+      "add": "The section could not be created.",
+      "remove": "The section could not be deleted.",
+      "reorder": "The order could not be saved."
+    }
+  }
+}

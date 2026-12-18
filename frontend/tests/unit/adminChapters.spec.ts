@@ -1,13 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { createI18n } from "vue-i18n";
-import en from "@/locales/en.json";
+import { createMemoryHistory, createRouter } from "vue-router";
+import { adminI18n } from "./helpers-adminui";
+import { resetSaveStatus } from "@/composables/useSaveStatus";
+import { useUndoToast } from "@/composables/useUndoToast";
 import {
+  chapterTitle,
   draftFromChapter,
   draftToPatch,
   draftToPayload,
+  formatDate,
   hasEnd,
+  missingDe,
+  missingEn,
   newDraft,
   toIso,
   validateDraft,
@@ -20,18 +25,39 @@ const api = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   destroy: vi.fn(),
+  order: vi.fn(),
+  mediaList: vi.fn(),
+  mediaRemove: vi.fn(),
+  link: vi.fn(),
+  certList: vi.fn(),
+  certUpdate: vi.fn(),
+  techs: vi.fn(),
 }));
-vi.mock("@/api/adminChapters", async (orig) => ({
+vi.mock("@/api/admin/chapters", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  adminChapterApi: api,
-  chapterMediaApi: { list: vi.fn(async () => []) },
-}));
-vi.mock("@/api/admin", () => ({
-  technologyApi: { list: vi.fn(async () => ({ results: [{ id: 3, name: "Python" }] })) },
+  listChapters: api.list,
+  adminChapterApi: {
+    retrieve: api.retrieve,
+    create: api.create,
+    update: api.update,
+    destroy: api.destroy,
+  },
+  saveChapterOrder: api.order,
+  chapterMediaApi: { list: api.mediaList, remove: api.mediaRemove },
+  linkMedia: api.link,
+  listLibrary: vi.fn(async () => []),
+  listTechnologies: api.techs,
+  adminCertificateApi: {
+    listForChapter: api.certList,
+    update: api.certUpdate,
+    create: vi.fn(),
+    destroy: vi.fn(),
+    upload: vi.fn(),
+  },
 }));
 
 import AdminChaptersView from "@/views/admin/chapters/AdminChaptersView.vue";
-import { STALE, useAdminChaptersStore } from "@/views/admin/chapters/store";
+import AdminChapterDetailView from "@/views/admin/chapters/AdminChapterDetailView.vue";
 
 function chapter(over: Partial<AdminChapter> = {}): AdminChapter {
   return {
@@ -41,29 +67,76 @@ function chapter(over: Partial<AdminChapter> = {}): AdminChapter {
     end: null,
     technologies: [],
     title: "Engineer",
+    title_de: "Ingenieur",
+    organisation: "Acme",
+    visibility: "public",
+    certificates: [],
+    updated_at: "T1",
     ...over,
   } as unknown as AdminChapter;
 }
 
-function mountView() {
-  const i18n = createI18n({ legacy: false, locale: "en", messages: { en } });
-  return mount(AdminChaptersView, {
-    attachTo: document.body,
-    global: { plugins: [i18n, createPinia()] },
+function makeRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/admin/kapitel", name: "admin-chapters", component: { template: "<div />" } },
+      { path: "/admin/kapitel/:id", name: "admin-chapter", component: AdminChapterDetailView },
+      { path: "/admin/medien", name: "admin-media", component: { template: "<div />" } },
+    ],
   });
 }
 
+async function mountAt(path: string) {
+  const router = makeRouter();
+  await router.push(path);
+  await router.isReady();
+  const w = mount(path.endsWith("kapitel") ? AdminChaptersView : AdminChapterDetailView, {
+    attachTo: document.body,
+    global: { plugins: [adminI18n("en"), router], stubs: { teleport: true } },
+  });
+  await flushPromises();
+  return { w, router };
+}
+
 beforeEach(() => {
-  vi.clearAllMocks();
-  setActivePinia(createPinia());
+  vi.useFakeTimers();
+  resetSaveStatus();
+  Object.values(api).forEach((f) => f.mockReset());
   api.list.mockResolvedValue([
-    chapter(),
-    chapter({ id: 2, kind: "hobby", title: "Football", visibility: "private", start: null }),
+    chapter({
+      certificates: [
+        { id: 7, name: "A", name_de: "A", has_file: true },
+        { id: 8, name: "B", name_de: "B", has_file: false },
+      ],
+    }),
+    chapter({
+      id: 2,
+      kind: "hobby",
+      title: "Football",
+      title_de: "",
+      visibility: "private",
+      start: null,
+      order: 1,
+    }),
+    chapter({
+      id: 3,
+      kind: "education",
+      title: "Uni",
+      title_de: "Uni",
+      organisation: "ETH",
+      order: 2,
+    }),
   ]);
-  // the form loads the stored record; by default it equals the list entry
-  api.retrieve.mockImplementation(async (id: number) =>
-    (await api.list.getMockImplementation()?.())?.find((c: AdminChapter) => c.id === id),
-  );
+  api.retrieve.mockImplementation(async (id: number) => chapter({ id }));
+  api.techs.mockResolvedValue([{ id: 3, name: "Python" }]);
+  api.mediaList.mockResolvedValue([]);
+  api.certList.mockResolvedValue([]);
+  api.order.mockResolvedValue(undefined);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  useUndoToast().dismiss();
 });
 
 describe("chapterForm helpers", () => {
@@ -80,6 +153,9 @@ describe("chapterForm helpers", () => {
   it("validates required title, start (not for hobby) and end order", () => {
     const d = newDraft("work");
     expect(validateDraft(d)).toEqual({ title: "required", start: "required" });
+    d.title_de = "nur deutsch";
+    expect(validateDraft(d)).toEqual({ start: "required" });
+    d.title_de = "";
     const h = newDraft("hobby");
     h.title = "x";
     expect(validateDraft(h)).toEqual({});
@@ -150,247 +226,257 @@ describe("draftToPatch", () => {
   });
 });
 
+describe("chapter helpers (admin rebuild)", () => {
+  it("detects missing translations and formats dates", () => {
+    const c = chapter({ title: "A", title_de: "", summary: "", summary_de: "" });
+    expect(missingDe(c)).toBe(true);
+    expect(missingEn(c)).toBe(false);
+    expect(missingEn(chapter({ title: "", title_de: "x" }))).toBe(true);
+    expect(chapterTitle(chapter({ title: "A", title_de: "" }))).toBe("A");
+    expect(chapterTitle(chapter({ title: "A", title_de: "B" }))).toBe("B");
+    expect(formatDate("2019-03-04", "year")).toBe("2019");
+    expect(formatDate("2019-03-04", "month")).toBe("03.2019");
+    expect(formatDate("2019-03-04", "day")).toBe("04.03.2019");
+    expect(formatDate(null, "day")).toBe("");
+  });
+
+  it("falls back to the German title for the API's required English one", () => {
+    const d = { ...newDraft("hobby"), title_de: "Nur DE" };
+    expect(draftToPayload(d).title).toBe("Nur DE");
+    expect(draftToPayload(d)).not.toHaveProperty("is_published");
+  });
+
+  it("starts private and keeps media and certificates out of the draft", () => {
+    expect(newDraft("work").visibility).toBe("private");
+    const d = draftFromChapter(chapter({ certificates: [{ id: 1 }] } as Partial<AdminChapter>));
+    expect(d).not.toHaveProperty("certificates");
+    expect(d.id).toBe(1);
+  });
+});
+
 describe("AdminChaptersView", () => {
-  it("groups by kind and shows visibility badges", async () => {
-    const w = mountView();
-    await flushPromises();
-    const rows = w.findAll("[data-test=chapter-row]");
-    expect(rows).toHaveLength(2);
-    expect(w.findAll("[data-test=visibility-badge]").map((b) => b.text())).toEqual([
-      "Public",
-      "Private",
-    ]);
+  it("lists chapters with badges", async () => {
+    const { w } = await mountAt("/admin/kapitel");
+    const rows = w.findAll("[data-testid=chapter-row]");
+    expect(rows).toHaveLength(3);
+    expect(rows[0].text()).toContain("Ingenieur");
+    expect(rows[0].text()).toContain("2 certificates");
+    expect(rows[0].text()).toContain("File missing");
+    expect(rows[0].text()).toContain("PDF");
+    expect(rows[1].text()).toContain("DE missing");
+    expect(rows[1].find("[data-testid=visibility-badge]").text()).toBe("Private");
+    expect(rows[0].find("[data-testid=visibility-badge]").exists()).toBe(false);
     w.unmount();
   });
 
-  it("filters via the API", async () => {
-    const w = mountView();
-    await flushPromises();
-    const selects = w.findAll(".chapter-filter select");
-    await selects[0].setValue("hobby");
-    await selects[1].setValue("private");
-    expect(api.list).toHaveBeenLastCalledWith({ kind: "hobby", visibility: "private" });
+  it("filters by search, lane and certificate", async () => {
+    const { w } = await mountAt("/admin/kapitel");
+    await w.get("[data-testid=chapter-search]").setValue("eth");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=chapter-search]").setValue("");
+    await w.get("[data-testid=filter-hobby]").trigger("click");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=filter-hobby]").trigger("click");
+    await w.get("[data-testid=filter-cert]").trigger("click");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=chapter-search]").setValue("zzz");
+    expect(w.find("[data-testid=chapter-empty]").exists()).toBe(true);
     w.unmount();
   });
 
-  it("creates a chapter with autofocus and sends the payload", async () => {
-    api.create.mockResolvedValue(chapter());
-    const w = mountView();
+  it("duplicates a chapter as private and opens the copy", async () => {
+    api.create.mockResolvedValue(chapter({ id: 9 }));
+    const { w, router } = await mountAt("/admin/kapitel");
+    await w.findAll("[data-testid=chapter-duplicate]")[0].trigger("click");
     await flushPromises();
-    await w.find(".admin-page__header button").trigger("click");
-    const title = w.find("form input[required]");
-    expect(document.activeElement).toBe(title.element);
-    await title.setValue("New job");
-    await w.find("form").trigger("submit");
-    expect(api.create).not.toHaveBeenCalled();
-    expect(w.text()).toContain("Required.");
-    await w.find("input[aria-label='Start Year']").setValue("2020");
-    await w.find("input[aria-label='Start Month']").setValue("4");
-    await w.find("form").trigger("submit");
-    await flushPromises();
-    expect(api.create).toHaveBeenCalledOnce();
     const payload = api.create.mock.calls[0][0];
     expect(payload).toMatchObject({
-      title: "New job",
-      start: "2020-04-01",
-      end: null,
-      visibility: "public",
+      title: "Engineer (copy)",
+      title_de: "Ingenieur (Kopie)",
+      visibility: "private",
     });
-    expect(w.find("form").exists()).toBe(false);
+    expect(router.currentRoute.value.params.id).toBe("9");
     w.unmount();
   });
 
-  it("shows only a date for a milestone: no end fields, start precision stays", async () => {
-    api.create.mockResolvedValue(chapter());
-    const w = mountView();
-    await flushPromises();
-    await w.find(".admin-page__header button").trigger("click");
-    expect(w.findAll("fieldset legend").map((l) => l.text())).toEqual(["Start", "End"]);
-    await w.find("form select").setValue("milestone");
-    expect(w.findAll("fieldset legend").map((l) => l.text())).toEqual(["Date"]);
-    expect(w.find("input[aria-label^='End']").exists()).toBe(false);
-    const precision = w.find("fieldset select");
-    expect(precision.findAll("option").map((o) => o.element.value)).toEqual([
-      "year",
-      "month",
-      "day",
-    ]);
-    await w.find("form input[required]").setValue("Prize");
-    await precision.setValue("day");
-    await w.find("input[aria-label='Date Year']").setValue("1976");
-    await w.find("input[aria-label='Date Month']").setValue("11");
-    await w.find("input[aria-label='Date Day']").setValue("11");
-    await w.find("form").trigger("submit");
-    await flushPromises();
-    expect(api.create.mock.calls[0][0]).toMatchObject({
-      kind: "milestone",
-      start: "1976-11-11",
-      start_precision: "day",
-      end: null,
-    });
+  it("shows an error when loading fails", async () => {
+    api.list.mockRejectedValue(new Error("x"));
+    const { w } = await mountAt("/admin/kapitel");
+    expect(w.find("[role=alert]").exists()).toBe(true);
     w.unmount();
   });
 
-  it("shows server field errors on 400 and keeps the form", async () => {
-    api.update.mockRejectedValue({ response: { status: 400, data: { title: ["Too long."] } } });
-    const w = mountView();
-    await flushPromises();
-    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
-    expect(api.update).toHaveBeenCalledOnce();
-    expect(w.text()).toContain("Too long.");
-    w.unmount();
-  });
-
-  it("loads the subtype into the form and does not send it when unchanged (#162)", async () => {
-    const project = chapter({ id: 7, kind: "project", subtype: "code", title: "P" });
-    api.list.mockResolvedValue([project]);
-    api.retrieve.mockResolvedValue({ ...project, updated_at: "2026-12-10T10:00:00.000000+01:00" });
-    api.update.mockResolvedValue(project);
-    const w = mountView();
-    await flushPromises();
-    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
-    await flushPromises();
-    expect(api.retrieve).toHaveBeenCalledWith(7);
-    const sub = w.findAll("form select")[1];
-    expect((sub.element as HTMLSelectElement).value).toBe("code");
-    await w.find("form").trigger("submit");
-    await flushPromises();
-    expect(api.update).toHaveBeenCalledWith(7, {
-      expected_updated_at: "2026-12-10T10:00:00.000000+01:00",
-    });
-    w.unmount();
-  });
-
-  it("sends only changed fields, the subtype when it was changed", async () => {
-    const project = chapter({ id: 7, kind: "project", subtype: "code", title: "P" });
-    api.list.mockResolvedValue([project]);
-    api.retrieve.mockResolvedValue({ ...project, updated_at: "T1" });
-    api.update.mockResolvedValue(project);
-    const w = mountView();
-    await flushPromises();
-    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
-    await flushPromises();
-    await w.findAll("form select")[1].setValue("woodwork");
-    await w.find("form input[required]").setValue("P2");
-    await w.find("form").trigger("submit");
-    await flushPromises();
-    expect(api.update).toHaveBeenCalledWith(7, {
-      title: "P2",
-      subtype: "woodwork",
-      expected_updated_at: "T1",
-    });
-    w.unmount();
-  });
-
-  it("falls back to the list copy when the fresh load fails", async () => {
-    api.retrieve.mockRejectedValue(new Error("offline"));
-    const w = mountView();
-    await flushPromises();
-    await w.findAll("button[aria-label='Edit']")[0].trigger("click");
-    await flushPromises();
-    expect((w.find("form input[required]").element as HTMLInputElement).value).toBe("Engineer");
-    w.unmount();
-  });
-
-  describe("409 stale form", () => {
-    const stale = { response: { status: 409, data: { code: "stale_update", detail: "x" } } };
-
-    async function openStale() {
-      const first = chapter({ id: 1, title: "Old", updated_at: "T1" });
-      const second = chapter({ id: 1, title: "Script text", updated_at: "T2" });
-      api.list.mockResolvedValue([first]);
-      api.retrieve.mockResolvedValueOnce(first).mockResolvedValue(second);
-      api.update.mockRejectedValue(stale);
-      const w = mountView();
-      await flushPromises();
-      await w.findAll("button[aria-label='Edit']")[0].trigger("click");
-      await flushPromises();
-      await w.find("form input[required]").setValue("Form text");
-      await w.find("form").trigger("submit");
-      await flushPromises();
-      return w;
-    }
-
-    it("shows a message with a reload action and keeps the form open", async () => {
-      const w = await openStale();
-      expect(api.update).toHaveBeenCalledWith(1, { title: "Form text", expected_updated_at: "T1" });
-      expect(w.get("[data-test=stale]").text()).toContain("Changed in the meantime");
-      expect(w.find("form").exists()).toBe(true);
-      w.unmount();
-    });
-
-    it("reload shows the stored record instead of overwriting it", async () => {
-      const w = await openStale();
-      await w.get("[data-test=reload]").trigger("click");
-      await flushPromises();
-      expect(w.find("[data-test=stale]").exists()).toBe(false);
-      expect((w.find("form input[required]").element as HTMLInputElement).value).toBe(
-        "Script text",
-      );
-      w.unmount();
-    });
-
-    it("reload closes the form when the chapter is gone", async () => {
-      const w = await openStale();
-      api.retrieve.mockRejectedValue({ response: { status: 404 } });
-      await w.get("[data-test=reload]").trigger("click");
-      await flushPromises();
-      expect(w.find("form").exists()).toBe(false);
-      w.unmount();
-    });
-  });
-
-  it("deletes only after confirmation", async () => {
-    api.destroy.mockResolvedValue(undefined);
-    const w = mountView();
-    await flushPromises();
-    const confirmSpy = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
-    const btn = w.findAll("button[aria-label='Delete']")[0];
-    await btn.trigger("click");
-    expect(api.destroy).not.toHaveBeenCalled();
-    await btn.trigger("click");
-    await flushPromises();
-    expect(api.destroy).toHaveBeenCalledWith(1);
-    confirmSpy.mockRestore();
+  it("autosaves the new order after a keyboard move", async () => {
+    const { w } = await mountAt("/admin/kapitel");
+    const handles = w.findAll("[data-testid=chapter-row] .drag-handle");
+    await handles[0].trigger("keydown", { key: "ArrowDown", altKey: true });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.order).toHaveBeenCalledOnce();
+    expect(api.order.mock.calls[0][1]).toEqual([2, 1, 3]);
     w.unmount();
   });
 });
 
-describe("store", () => {
-  it("reports load and delete errors, general save errors", async () => {
-    const s = useAdminChaptersStore();
-    api.list.mockRejectedValueOnce(new Error("x"));
-    await s.load();
-    expect(s.error).toBeTruthy();
-    api.destroy.mockRejectedValueOnce(new Error("x"));
-    expect(await s.remove(1)).toBe(false);
-    api.create.mockRejectedValueOnce(new Error("x"));
-    const errs = await s.save({ ...newDraft(), title: "t" });
-    expect(errs?._).toBeTruthy();
-    api.update.mockRejectedValueOnce({ response: { status: 409, data: { code: "other" } } });
-    expect((await s.save({ ...newDraft(), id: 3, title: "t" }))?.[STALE]).toBeUndefined();
-    api.update.mockRejectedValueOnce({ response: { status: 409, data: { code: "stale_update" } } });
-    expect((await s.save({ ...newDraft(), id: 3, title: "t" }))?.[STALE]).toBeTruthy();
+describe("AdminChapterDetailView", () => {
+  it("loads, shows both languages, no slug, no is_published, and autosaves a change", async () => {
+    api.update.mockResolvedValue(chapter({ updated_at: "T2" }));
+    const { w } = await mountAt("/admin/kapitel/1");
+    expect(w.text()).not.toMatch(/slug/i);
+    expect(w.text()).not.toMatch(/published/i);
+    await w.get("#f-org").setValue("Newcorp");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.update).toHaveBeenCalledOnce();
+    expect(api.update.mock.calls[0]).toEqual([
+      1,
+      { organisation: "Newcorp", expected_updated_at: "T1" },
+    ]);
+    // The next save uses the new token and only the new difference.
+    await w.get("#f-location").setValue("Bern");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.update.mock.calls[1][1]).toEqual({ location: "Bern", expected_updated_at: "T2" });
+    w.unmount();
   });
 
-  it("ignores an older list reply that arrives after a newer one", async () => {
-    const s = useAdminChaptersStore();
-    let resolveAll: (v: AdminChapter[]) => void = () => {};
-    api.list
-      .mockImplementationOnce(() => new Promise<AdminChapter[]>((r) => (resolveAll = r)))
-      .mockResolvedValueOnce([chapter({ id: 2, visibility: "key" })]);
-    const first = s.load();
-    s.filter.visibility = "key";
-    await s.load();
-    resolveAll([chapter({ id: 1 }), chapter({ id: 2, visibility: "key" })]);
-    await first;
-    expect(s.items.map((c) => c.id)).toEqual([2]);
-    expect(s.loading).toBe(false);
+  it("switches lane, precision, visibility and the PDF flag", async () => {
+    api.update.mockResolvedValue(chapter({ updated_at: "T2" }));
+    const { w } = await mountAt("/admin/kapitel/1");
+    await w.get("[data-testid=kind-project]").trigger("click");
+    expect(w.find("[data-testid=subtype]").exists()).toBe(true);
+    await w.get("[data-testid=subtype]").setValue("code");
+    const seg = w.findAll(".seg button").find((b) => b.text() === "Private");
+    await seg!.trigger("click");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.update.mock.calls[0][1]).toMatchObject({
+      kind: "project",
+      subtype: "code",
+      visibility: "private",
+    });
+    w.unmount();
+  });
+
+  it("does not save an invalid date and shows the error", async () => {
+    const { w } = await mountAt("/admin/kapitel/1");
+    await w.get("input[aria-label='From Year']").setValue("20");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.update).not.toHaveBeenCalled();
+    expect(w.text()).toContain("Invalid date.");
+    w.unmount();
+  });
+
+  it("creates a new chapter once title and start are valid, then switches to its id", async () => {
+    api.create.mockResolvedValue(chapter({ id: 12, updated_at: "N1" }));
+    api.retrieve.mockImplementation(async (id: number) => chapter({ id, updated_at: "N1" }));
+    const { w, router } = await mountAt("/admin/kapitel/neu");
+    expect(w.find("[data-testid=cert-save-first]").exists()).toBe(true);
+    await w.get("input[id^='bi-'][lang='en']").setValue("Fresh");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.create).not.toHaveBeenCalled();
+    await w.get("input[aria-label='From Year']").setValue("2021");
+    await w.get("input[aria-label='From Month']").setValue("5");
+    await vi.advanceTimersByTimeAsync(800);
+    await flushPromises();
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(api.create.mock.calls[0][0]).toMatchObject({
+      title: "Fresh",
+      start: "2021-05-01",
+      visibility: "private",
+    });
+    expect(router.currentRoute.value.params.id).toBe("12");
+    expect(w.find("[data-testid=cert-save-first]").exists()).toBe(false);
+    expect(api.retrieve).not.toHaveBeenCalled();
+    w.unmount();
+  });
+
+  it("shows a server field error", async () => {
+    api.update.mockRejectedValue({ response: { status: 400, data: { title: ["Too long."] } } });
+    const { w } = await mountAt("/admin/kapitel/1");
+    await w.get("#f-org").setValue("x");
+    await vi.advanceTimersByTimeAsync(800);
+    await flushPromises();
+    expect(api.update).toHaveBeenCalled();
+    expect(w.text()).toContain("Too long.");
+    w.unmount();
+  });
+
+  it("deletes with undo: unlinks media, then restores everything", async () => {
+    api.mediaList.mockResolvedValue([
+      {
+        id: 5,
+        role: "cover",
+        requires_key: true,
+        order: 0,
+        media: {
+          id: 50,
+          kind: "image",
+          url: "/m.png",
+          preview_url: null,
+          alt_text: "",
+          fit: "auto",
+          effective_fit: "cover",
+        },
+      },
+    ]);
+    api.certList.mockResolvedValue([{ id: 7, issue_date: "2020-01-01", order: 0 }]);
+    api.destroy.mockResolvedValue(undefined);
+    api.mediaRemove.mockResolvedValue(undefined);
+    api.create.mockResolvedValue(chapter({ id: 40 }));
+    api.link.mockResolvedValue({});
+    api.certUpdate.mockResolvedValue({});
+    const { w, router } = await mountAt("/admin/kapitel/1");
+    await w.get("[data-testid=chapter-delete]").trigger("click");
+    await flushPromises();
+    expect(api.mediaRemove).toHaveBeenCalledWith(1, 5);
+    expect(api.destroy).toHaveBeenCalledWith(1);
+    expect(router.currentRoute.value.name).toBe("admin-chapters");
+    const toast = useUndoToast();
+    expect(toast.visible.value).toBe(true);
+    expect(toast.label.value).toContain("1 certificate now without chapter");
+    await toast.undo();
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(api.link).toHaveBeenCalledWith(40, {
+      media_id: 50,
+      role: "cover",
+      requires_key: true,
+      order: 0,
+    });
+    expect(api.certUpdate).toHaveBeenCalledWith(7, { chapter: 40 });
+    w.unmount();
+  });
+
+  it("keeps the chapter and relinks media when the delete fails", async () => {
+    api.mediaList.mockResolvedValue([
+      {
+        id: 5,
+        role: "gallery",
+        requires_key: false,
+        order: 0,
+        media: {
+          id: 50,
+          kind: "image",
+          url: null,
+          preview_url: null,
+          alt_text: "",
+          fit: "auto",
+          effective_fit: "cover",
+        },
+      },
+    ]);
+    api.mediaRemove.mockResolvedValue(undefined);
+    api.destroy.mockRejectedValue(new Error("x"));
+    api.link.mockResolvedValue({});
+    const { w, router } = await mountAt("/admin/kapitel/1");
+    await w.get("[data-testid=chapter-delete]").trigger("click");
+    await flushPromises();
+    expect(api.link).toHaveBeenCalledWith(1, expect.objectContaining({ media_id: 50 }));
+    expect(router.currentRoute.value.name).toBe("admin-chapter");
+    expect(w.find("[role=alert]").exists()).toBe(true);
+    w.unmount();
+  });
+
+  it("shows not found for an unknown chapter", async () => {
+    api.retrieve.mockRejectedValue(new Error("404"));
+    const { w } = await mountAt("/admin/kapitel/99");
+    expect(w.find("[data-testid=chapter-notfound]").exists()).toBe(true);
+    w.unmount();
   });
 });

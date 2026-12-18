@@ -1,0 +1,46 @@
+{
+  "adminAccess": {
+    "title": "Zugangslinks",
+    "kicker": "Zugang",
+    "intro": "Mit einem Zugangslink sehen Besucher zusätzliche Inhalte. Löschen ist erst möglich, wenn ein Link gesperrt oder abgelaufen ist.",
+    "create": {
+      "title": "Neuen Link erstellen",
+      "label": "Für wen?",
+      "placeholder": "z. B. Bewerbung Firma X",
+      "required": "Bitte angeben, für wen der Link ist.",
+      "duration": "Gültig",
+      "durationDays": "{n} Tage",
+      "submit": "Link erstellen und kopieren",
+      "created": "Link erstellt und kopiert",
+      "createdNoCopy": "Link erstellt, bitte manuell kopieren",
+      "failed": "Link konnte nicht erstellt werden.",
+      "newLink": "Neuer Link (zum Kopieren markieren)"
+    },
+    "list": {
+      "title": "Links",
+      "empty": "Noch keine Zugangslinks.",
+      "loading": "Wird geladen ...",
+      "loadFailed": "Zugangslinks konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "until": "bis {date}",
+      "copy": "Link «{name}» kopieren",
+      "copied": "Link kopiert",
+      "copyFailed": "Kopieren nicht möglich",
+      "active": "Link «{name}» aktiv",
+      "delete": "Link «{name}» löschen",
+      "deleted": "Link «{name}» gelöscht",
+      "deleteFailed": "Link konnte nicht gelöscht werden (noch aktiv?).",
+      "restoreNote": "Beim Rückgängig entsteht ein neuer Schlüssel.",
+      "toggleFailed": "Änderung konnte nicht gespeichert werden.",
+      "application": "Bewerbung",
+      "noName": "Ohne Bezeichnung",
+      "activated": "Link aktiviert",
+      "blocked": "Link gesperrt"
+    },
+    "status": {
+      "active": "aktiv",
+      "expired": "abgelaufen",
+      "revoked": "gesperrt"
+    }
+  }
+}

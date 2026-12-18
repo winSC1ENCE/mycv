@@ -1,5 +1,46 @@
 {
   "adminAccess": {
-    "title": "Access links"
+    "title": "Access links",
+    "kicker": "Access",
+    "intro": "An access link shows visitors additional content. A link can only be deleted once it is blocked or expired.",
+    "create": {
+      "title": "Create a new link",
+      "label": "Who is it for?",
+      "placeholder": "e.g. application company X",
+      "required": "Please enter who the link is for.",
+      "duration": "Valid for",
+      "durationDays": "{n} days",
+      "submit": "Create link and copy",
+      "created": "Link created and copied",
+      "createdNoCopy": "Link created, please copy it manually",
+      "failed": "The link could not be created.",
+      "newLink": "New link (select to copy)"
+    },
+    "list": {
+      "title": "Links",
+      "empty": "No access links yet.",
+      "loading": "Loading ...",
+      "loadFailed": "Access links could not be loaded.",
+      "retry": "Try again",
+      "until": "until {date}",
+      "copy": "Copy link \"{name}\"",
+      "copied": "Link copied",
+      "copyFailed": "Copying is not possible",
+      "active": "Link \"{name}\" active",
+      "delete": "Delete link \"{name}\"",
+      "deleted": "Link \"{name}\" deleted",
+      "deleteFailed": "The link could not be deleted (still active?).",
+      "restoreNote": "Undo creates a new key.",
+      "toggleFailed": "The change could not be saved.",
+      "application": "Application",
+      "noName": "Unnamed",
+      "activated": "Link activated",
+      "blocked": "Link blocked"
+    },
+    "status": {
+      "active": "active",
+      "expired": "expired",
+      "revoked": "blocked"
+    }
   }
 }

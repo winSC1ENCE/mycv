@@ -1,12 +1,12 @@
 <template>
-  <AdminCard :title="t('adminChapters.media.title')" data-test="chapter-media">
-    <p v-if="!chapterId" class="muted-line" data-test="media-save-first">
+  <AdminCard :title="t('adminChapters.media.title')" data-testid="chapter-media">
+    <p v-if="!chapterId" class="muted-line" data-testid="media-save-first">
       {{ t("adminChapters.media.saveFirst") }}
     </p>
     <template v-else>
       <div
         :class="['drop', { over: dragging }]"
-        data-test="media-drop"
+        data-testid="media-drop"
         @dragover.prevent="dragging = true"
         @dragleave.prevent="dragging = false"
         @drop.prevent="onDrop"
@@ -19,17 +19,17 @@
           multiple
           accept="image/png,image/jpeg,image/gif,image/webp,application/pdf"
           :aria-label="t('adminChapters.media.choose')"
-          data-test="media-input"
+          data-testid="media-input"
           @change="onPick"
         />
         <button type="button" class="btn" :disabled="busy" @click="fileInput?.click()">
           {{ t("adminChapters.media.choose") }}
         </button>
-        <button type="button" class="btn ghost" data-test="media-library" @click="toggleLibrary">
+        <button type="button" class="btn ghost" data-testid="media-library" @click="toggleLibrary">
           {{ t("adminChapters.media.fromLibrary") }}
         </button>
       </div>
-      <div v-if="libraryOpen" class="library" data-test="media-library-list">
+      <div v-if="libraryOpen" class="library" data-testid="media-library-list">
         <p v-if="!available.length" class="muted-line">
           {{ t("adminChapters.media.libraryEmpty") }}
         </p>
@@ -38,7 +38,7 @@
           :key="a.id"
           type="button"
           class="lib-item"
-          data-test="media-library-item"
+          data-testid="media-library-item"
           :aria-label="t('adminChapters.media.attach', { id: a.id })"
           @click="attach(a)"
         >
@@ -46,11 +46,11 @@
           <span v-else>{{ t("adminChapters.media.document") }}</span>
         </button>
       </div>
-      <p v-if="error" class="error" role="alert" data-test="media-error">{{ error }}</p>
+      <p v-if="error" class="error" role="alert" data-testid="media-error">{{ error }}</p>
       <p v-if="!items.length" class="muted-line">{{ t("adminChapters.media.empty") }}</p>
       <SortableList v-else :items="items" class="list" @reorder="onReorder">
         <template #item="{ item: m, onHandleKeydown }">
-          <div class="row media-row" data-test="media-item">
+          <div class="row media-row" data-testid="media-item">
             <button
               type="button"
               class="handle drag-handle"
@@ -89,7 +89,7 @@
                   <select
                     :id="`role-${m.id}`"
                     :value="m.role"
-                    data-test="media-role"
+                    data-testid="media-role"
                     @change="setRole(m, ($event.target as HTMLSelectElement).value)"
                   >
                     <option v-for="r in ROLES" :key="r" :value="r">
@@ -102,7 +102,7 @@
                   <select
                     :id="`fit-${m.id}`"
                     :value="m.media.fit"
-                    data-test="media-fit"
+                    data-testid="media-fit"
                     @change="setFit(m, ($event.target as HTMLSelectElement).value)"
                   >
                     <option v-for="f in FITS" :key="f" :value="f">
@@ -117,7 +117,7 @@
                 />
                 <RouterLink
                   class="lib-link"
-                  data-test="media-edit-link"
+                  data-testid="media-edit-link"
                   :to="{ path: '/admin/medien', query: { id: String(m.media.id) } }"
                 >
                   {{ t("adminChapters.media.editInLibrary") }}
@@ -128,7 +128,7 @@
               <button
                 type="button"
                 class="btn ghost del"
-                data-test="media-remove"
+                data-testid="media-remove"
                 :aria-label="t('adminChapters.media.remove')"
                 @click="remove(m)"
               >

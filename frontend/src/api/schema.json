@@ -1034,6 +1034,20 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "closed",
+                                "draft",
+                                "interview",
+                                "sent"
+                            ]
+                        },
+                        "description": "Progress of the application (draft, sent, interview, closed).\n\n* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
                     }
                 ],
                 "tags": [
@@ -2360,7 +2374,7 @@
         "/api/media-assets/": {
             "get": {
                 "operationId": "media_assets_list",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``.",
                 "parameters": [
                     {
                         "in": "query",
@@ -2383,6 +2397,23 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "search",
+                        "required": false,
+                        "in": "query",
+                        "description": "A search term.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "unused",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "1 or true: only files that no chapter, certificate or person uses."
                     }
                 ],
                 "tags": [
@@ -2408,7 +2439,7 @@
             },
             "post": {
                 "operationId": "media_assets_create",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``.",
                 "tags": [
                     "media-assets"
                 ],
@@ -2454,7 +2485,7 @@
         "/api/media-assets/{id}/": {
             "get": {
                 "operationId": "media_assets_retrieve",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2489,7 +2520,7 @@
             },
             "put": {
                 "operationId": "media_assets_update",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2544,7 +2575,7 @@
             },
             "patch": {
                 "operationId": "media_assets_partial_update",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2598,7 +2629,7 @@
             },
             "delete": {
                 "operationId": "media_assets_destroy",
-                "description": "Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``.",
+                "description": "Delete a file; 409 while a chapter still uses it.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2620,6 +2651,9 @@
                 ],
                 "responses": {
                     "204": {
+                        "description": "No response body"
+                    },
+                    "409": {
                         "description": "No response body"
                     }
                 }
@@ -4848,8 +4882,10 @@
                 "type": "object",
                 "properties": {
                     "palettes": {
-                        "type": "array",
-                        "items": {}
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/CvPdfPaletteTokens"
+                        }
                     },
                     "default_palette": {
                         "type": "string"
@@ -4869,6 +4905,45 @@
                     "palettes",
                     "person_default",
                     "projects"
+                ]
+            },
+            "CvPdfPaletteTokens": {
+                "type": "object",
+                "properties": {
+                    "accent": {
+                        "type": "string"
+                    },
+                    "work": {
+                        "type": "string"
+                    },
+                    "school": {
+                        "type": "string"
+                    },
+                    "life": {
+                        "type": "string"
+                    },
+                    "bg": {
+                        "type": "string"
+                    },
+                    "surface": {
+                        "type": "string"
+                    },
+                    "ink": {
+                        "type": "string"
+                    },
+                    "muted": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "accent",
+                    "bg",
+                    "ink",
+                    "life",
+                    "muted",
+                    "school",
+                    "surface",
+                    "work"
                 ]
             },
             "CvPdfPersonDefault": {
@@ -5381,6 +5456,11 @@
                     },
                     "label": {
                         "type": "string"
+                    },
+                    "chapter_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Certificates only: the chapter they belong to."
                     }
                 },
                 "required": [
@@ -6298,6 +6378,14 @@
                         "minLength": 1,
                         "description": "Application/company label.",
                         "maxLength": 160
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Progress of the application (draft, sent, interview, closed).\n\n* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
                     },
                     "content": {
                         "type": "string"
@@ -7271,6 +7359,14 @@
                         "description": "Application/company label.",
                         "maxLength": 160
                     },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Progress of the application (draft, sent, interview, closed).\n\n* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
+                    },
                     "content": {
                         "type": "string"
                     },
@@ -7387,6 +7483,14 @@
                         "description": "Application/company label.",
                         "maxLength": 160
                     },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Progress of the application (draft, sent, interview, closed).\n\n* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
+                    },
                     "content": {
                         "type": "string"
                     },
@@ -7439,6 +7543,14 @@
                         "minLength": 1,
                         "description": "Application/company label.",
                         "maxLength": 160
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Progress of the application (draft, sent, interview, closed).\n\n* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
                     },
                     "content": {
                         "type": "string"
@@ -7871,6 +7983,16 @@
                 "required": [
                     "name"
                 ]
+            },
+            "StatusEnum": {
+                "enum": [
+                    "draft",
+                    "sent",
+                    "interview",
+                    "closed"
+                ],
+                "type": "string",
+                "description": "* `draft` - Draft\n* `sent` - Sent\n* `interview` - Interview\n* `closed` - Closed"
             },
             "Technology": {
                 "type": "object",

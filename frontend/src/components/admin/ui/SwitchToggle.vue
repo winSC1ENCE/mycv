@@ -32,8 +32,14 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 .switch input {
   position: absolute;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  /* Covers the track: it receives the clicks (and the e2e pointer checks). */
+  left: 0;
+  top: 50%;
+  width: 46px;
+  height: 28px;
+  margin: -14px 0 0;
+  z-index: 1;
+  cursor: pointer;
 }
 .track {
   width: 46px;

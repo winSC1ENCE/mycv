@@ -55,10 +55,11 @@ test("admin adds a technology, flags it for the radio and deletes it with undo",
   );
   await page.getByRole("button", { name: /Rückgängig|Undo/ }).click();
   expect((await restored).status()).toBe(201);
-  const copy = page.locator(".stack-row").filter({
-    has: page.locator(`input[data-testid="tech-name"][value="${name}"]`),
-  });
+  // The search still filters by the name: the restored copy is the only row.
+  await page.getByTestId("stack-search").fill(name);
+  const copy = page.locator(".stack-row");
   await expect(copy).toHaveCount(1);
+  await expect(copy.getByTestId("tech-name")).toHaveValue(name);
 
   // Clean up the restored copy.
   await copy.getByTestId("tech-delete").click();

@@ -36,7 +36,7 @@
   /* Text colour for accent text on light tints (WCAG AA: the raw accent has 3.1:1). */
   --accent-text: color-mix(in srgb, var(--accent) 68%, #000);
   /* Active language button: near the POC accent, still 4.5:1 on its tint. */
-  --accent-lang: color-mix(in srgb, var(--accent) 78%, #000);
+  --accent-lang: color-mix(in srgb, var(--accent) 68%, #000);
   --err: #b02a1c;
   --onair: #c2412f;
 }

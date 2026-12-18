@@ -32,6 +32,15 @@ describe("overview logic", () => {
   it("detects applications without a letter", () => {
     expect(withoutLetter({ letter_content: "", letter_content_de: "" } as Readme)).toBe(true);
     expect(withoutLetter({ letter_content: "", letter_content_de: "x" } as Readme)).toBe(false);
+    expect(
+      withoutLetter({ status: "sent", letter_content: "", letter_content_de: "" } as Readme),
+    ).toBe(true);
+  });
+
+  it("ignores closed applications without a letter", () => {
+    expect(
+      withoutLetter({ status: "closed", letter_content: "", letter_content_de: "" } as Readme),
+    ).toBe(false);
   });
 
   it("detects certificates without a file only when they have a chapter", () => {

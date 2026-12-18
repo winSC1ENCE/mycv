@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { adminI18n } from "./helpers-adminui";
 import { resetSaveStatus } from "@/composables/useSaveStatus";
 import { useUndoToast } from "@/composables/useUndoToast";
@@ -196,7 +196,7 @@ describe("AdminLegalView", () => {
 
   it("saves the new order after dragging", async () => {
     const w = await mountView();
-    w.getComponent(SortableList).vm.$emit("reorder", [2, 1]);
+    (w.getComponent(SortableList) as unknown as VueWrapper).vm.$emit("reorder", [2, 1]);
     await flushPromises();
     expect(api.updateSection).toHaveBeenCalledWith(2, { order: 0 });
     expect(api.updateSection).toHaveBeenCalledWith(1, { order: 1 });

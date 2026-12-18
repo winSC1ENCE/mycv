@@ -3,6 +3,7 @@
     "title": "Person",
     "kicker": "Profil",
     "loading": "Lädt ...",
+    "leaveInvalid": "Ungültige Eingaben wurden nicht gespeichert. Seite trotzdem verlassen?",
     "loadFailed": "Person konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
     "contact": {

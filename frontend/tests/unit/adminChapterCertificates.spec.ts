@@ -113,35 +113,35 @@ describe("ChapterCertificates", () => {
   it("lists certificates with the radio badge on the first with a file", async () => {
     const w = mountCerts();
     await flushPromises();
-    const rows = w.findAll("[data-test=cert-row]");
+    const rows = w.findAll("[data-testid=cert-row]");
     expect(rows).toHaveLength(3);
     expect(rows[0].text()).toContain("File missing");
-    expect(rows[0].find("[data-test=badge-radio]").exists()).toBe(false);
-    expect(rows[1].find("[data-test=badge-radio]").exists()).toBe(true);
-    expect(rows[2].find("[data-test=badge-radio]").exists()).toBe(false);
+    expect(rows[0].find("[data-testid=badge-radio]").exists()).toBe(false);
+    expect(rows[1].find("[data-testid=badge-radio]").exists()).toBe(true);
+    expect(rows[2].find("[data-testid=badge-radio]").exists()).toBe(false);
     w.unmount();
   });
 
   it("shows the radio hint by lane when a row is opened", async () => {
     const w = mountCerts("education");
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[1].trigger("click");
-    expect(w.get("[data-test=cert-hint]").text()).toContain('tile 2 "Report / diploma"');
-    await w.findAll("[data-test=cert-toggle]")[1].trigger("click");
-    await w.findAll("[data-test=cert-toggle]")[2].trigger("click");
-    expect(w.get("[data-test=cert-hint]").text()).toContain("Not in the tile");
-    expect(w.get("[data-test=cert-hint]").text()).toContain("Zeugnis 2");
-    await w.findAll("[data-test=cert-toggle]")[2].trigger("click");
-    await w.findAll("[data-test=cert-toggle]")[0].trigger("click");
-    expect(w.get("[data-test=cert-hint]").classes()).toContain("warn");
+    await w.findAll("[data-testid=cert-toggle]")[1].trigger("click");
+    expect(w.get("[data-testid=cert-hint]").text()).toContain('tile 2 "Report / diploma"');
+    await w.findAll("[data-testid=cert-toggle]")[1].trigger("click");
+    await w.findAll("[data-testid=cert-toggle]")[2].trigger("click");
+    expect(w.get("[data-testid=cert-hint]").text()).toContain("Not in the tile");
+    expect(w.get("[data-testid=cert-hint]").text()).toContain("Zeugnis 2");
+    await w.findAll("[data-testid=cert-toggle]")[2].trigger("click");
+    await w.findAll("[data-testid=cert-toggle]")[0].trigger("click");
+    expect(w.get("[data-testid=cert-hint]").classes()).toContain("warn");
     w.unmount();
   });
 
   it("uses Photo 2 for other lanes", async () => {
     const w = mountCerts("project");
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[1].trigger("click");
-    expect(w.get("[data-test=cert-hint]").text()).toContain('"Photo 2"');
+    await w.findAll("[data-testid=cert-toggle]")[1].trigger("click");
+    expect(w.get("[data-testid=cert-hint]").text()).toContain('"Photo 2"');
     w.unmount();
   });
 
@@ -149,7 +149,7 @@ describe("ChapterCertificates", () => {
     api.update.mockResolvedValue({});
     const w = mountCerts();
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[0].trigger("click");
+    await w.findAll("[data-testid=cert-toggle]")[0].trigger("click");
     const issuer = w.findAll("input").find((i) => i.attributes("id")?.endsWith("-issuer"));
     await issuer!.setValue("New Org");
     await vi.advanceTimersByTimeAsync(800);
@@ -164,9 +164,9 @@ describe("ChapterCertificates", () => {
     api.create.mockResolvedValue(cert(9));
     const w = mountCerts();
     await flushPromises();
-    await w.get("[data-test=cert-add]").trigger("click");
-    expect(w.findAll("[data-test=cert-row]")).toHaveLength(4);
-    expect(w.find("[data-test=cert-incomplete]").exists()).toBe(true);
+    await w.get("[data-testid=cert-add]").trigger("click");
+    expect(w.findAll("[data-testid=cert-row]")).toHaveLength(4);
+    expect(w.find("[data-testid=cert-incomplete]").exists()).toBe(true);
     await vi.advanceTimersByTimeAsync(800);
     expect(api.create).not.toHaveBeenCalled();
     const inputs = w.findAll(".cert-edit input");
@@ -189,8 +189,8 @@ describe("ChapterCertificates", () => {
     api.update.mockResolvedValue({});
     const w = mountCerts();
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[0].trigger("click");
-    const input = w.get("[data-test=cert-file-input]");
+    await w.findAll("[data-testid=cert-toggle]")[0].trigger("click");
+    const input = w.get("[data-testid=cert-file-input]");
     const file = new File(["x"], "z.pdf", { type: "application/pdf" });
     Object.defineProperty(input.element, "files", { value: [file], configurable: true });
     await input.trigger("change");
@@ -205,8 +205,8 @@ describe("ChapterCertificates", () => {
     api.upload.mockRejectedValue(new Error("x"));
     const w = mountCerts();
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[0].trigger("click");
-    const input = w.get("[data-test=cert-file-input]");
+    await w.findAll("[data-testid=cert-toggle]")[0].trigger("click");
+    const input = w.get("[data-testid=cert-file-input]");
     Object.defineProperty(input.element, "files", {
       value: [new File(["x"], "z.pdf")],
       configurable: true,
@@ -221,8 +221,8 @@ describe("ChapterCertificates", () => {
     api.update.mockResolvedValue({});
     const w = mountCerts();
     await flushPromises();
-    await w.findAll("[data-test=cert-toggle]")[1].trigger("click");
-    await w.get("[data-test=cert-file-remove]").trigger("click");
+    await w.findAll("[data-testid=cert-toggle]")[1].trigger("click");
+    await w.get("[data-testid=cert-file-remove]").trigger("click");
     await vi.advanceTimersByTimeAsync(800);
     expect(api.update).toHaveBeenLastCalledWith(2, expect.objectContaining({ media: null }));
     await useUndoToast().undo();
@@ -236,16 +236,16 @@ describe("ChapterCertificates", () => {
     api.create.mockResolvedValue(cert(20));
     const w = mountCerts();
     await flushPromises();
-    await w.findAll("[data-test=cert-delete]")[0].trigger("click");
+    await w.findAll("[data-testid=cert-delete]")[0].trigger("click");
     await flushPromises();
     expect(api.destroy).toHaveBeenCalledWith(1);
-    expect(w.findAll("[data-test=cert-row]")).toHaveLength(2);
+    expect(w.findAll("[data-testid=cert-row]")).toHaveLength(2);
     await useUndoToast().undo();
     await flushPromises();
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({ chapter: 1, name: "Cert 1" }),
     );
-    const rows = w.findAll("[data-test=cert-row]");
+    const rows = w.findAll("[data-testid=cert-row]");
     expect(rows).toHaveLength(3);
     expect(rows[0].text()).toContain("Zeugnis 1");
     w.unmount();
@@ -256,7 +256,7 @@ describe("ChapterCertificates", () => {
     const w = mountCerts();
     await flushPromises();
     await w
-      .findAll("[data-test=cert-row] .drag-handle")[0]
+      .findAll("[data-testid=cert-row] .drag-handle")[0]
       .trigger("keydown", { key: "ArrowDown", altKey: true });
     await vi.advanceTimersByTimeAsync(800);
     const calls = api.update.mock.calls.map((c) => [c[0], c[1].order]);

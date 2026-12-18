@@ -90,17 +90,6 @@ export type MediaLicense =
   | "pd"
   | "other";
 
-export const MEDIA_LICENSES: readonly MediaLicense[] = [
-  "own",
-  "cc0",
-  "cc-by-3.0",
-  "cc-by-4.0",
-  "cc-by-sa-3.0",
-  "cc-by-sa-4.0",
-  "pd",
-  "other",
-];
-
 /** Credit fields of a media asset; the server requires author and source unless "own". */
 export interface MediaCreditFields {
   license: MediaLicense;

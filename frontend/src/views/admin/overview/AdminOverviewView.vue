@@ -1,13 +1,13 @@
 <template>
   <AdminPage :title="t('adminOverview.title')" :kicker="t('adminOverview.kicker')">
     <template #actions>
-      <RouterLink class="btn pri" :to="{ name: 'admin-chapters' }" data-test="new-chapter">
+      <RouterLink class="btn pri" :to="{ name: 'admin-chapters' }" data-testid="new-chapter">
         {{ t("adminOverview.content.newChapter") }}
       </RouterLink>
     </template>
 
     <p v-if="loading" class="radio-hint" role="status">{{ t("adminOverview.loading") }}</p>
-    <div v-else-if="loadError" class="notice-box" role="alert" data-test="load-error">
+    <div v-else-if="loadError" class="notice-box" role="alert" data-testid="load-error">
       <span>{{ t("adminOverview.loadFailed") }}</span>
       <button type="button" class="btn" @click="load">{{ t("adminOverview.retry") }}</button>
     </div>
@@ -15,7 +15,7 @@
     <template v-else>
       <div class="grid two">
         <AdminCard :title="t('adminOverview.open.title')">
-          <div data-test="open-points">
+          <div data-testid="open-points">
             <NoticeItem
               v-for="n in notices"
               :key="n.key"
@@ -23,26 +23,26 @@
               :text="n.text"
               :to="n.to"
               :action-label="n.action"
-              :data-test="`notice-${n.key}`"
+              :data-testid="`notice-${n.key}`"
             />
             <NoticeItem
               v-if="!notices.length"
               ok
               :title="t('adminOverview.open.allDone')"
               :text="t('adminOverview.open.allDoneText')"
-              data-test="notice-ok"
+              data-testid="notice-ok"
             />
           </div>
         </AdminCard>
 
         <AdminCard :title="t('adminOverview.content.title')">
-          <div class="counts" data-test="counts">
+          <div class="counts" data-testid="counts">
             <RouterLink
               v-for="c in counts"
               :key="c.key"
               class="btn count"
               :to="c.to"
-              :data-test="`count-${c.key}`"
+              :data-testid="`count-${c.key}`"
             >
               <span>{{ c.label }}</span>
               <b>{{ c.value }}</b>
@@ -52,13 +52,13 @@
 
         <AdminCard :title="t('adminOverview.export.title')">
           <p class="muted">{{ t("adminOverview.export.hint") }}</p>
-          <p class="muted" data-test="export-defaults">{{ defaultsText }}</p>
+          <p class="muted" data-testid="export-defaults">{{ defaultsText }}</p>
           <div class="actions" role="group" :aria-label="t('adminOverview.export.title')">
             <button
               type="button"
               class="btn"
               :disabled="busy"
-              data-test="cv-de"
+              data-testid="cv-de"
               @click="exportCv('de')"
             >
               {{ t("adminOverview.export.cvDe") }}
@@ -67,7 +67,7 @@
               type="button"
               class="btn"
               :disabled="busy"
-              data-test="cv-en"
+              data-testid="cv-en"
               @click="exportCv('en')"
             >
               {{ t("adminOverview.export.cvEn") }}
@@ -76,7 +76,7 @@
               type="button"
               class="btn"
               :disabled="busy"
-              data-test="certs-de"
+              data-testid="certs-de"
               @click="exportCerts('de')"
             >
               {{ t("adminOverview.export.certsDe") }}
@@ -85,7 +85,7 @@
               type="button"
               class="btn"
               :disabled="busy"
-              data-test="certs-en"
+              data-testid="certs-en"
               @click="exportCerts('en')"
             >
               {{ t("adminOverview.export.certsEn") }}
@@ -94,7 +94,7 @@
               type="button"
               class="btn ghost"
               :disabled="busy"
-              data-test="preview-de"
+              data-testid="preview-de"
               @click="previewCv('de')"
             >
               {{ t("adminOverview.export.previewDe") }}
@@ -103,14 +103,14 @@
               type="button"
               class="btn ghost"
               :disabled="busy"
-              data-test="preview-en"
+              data-testid="preview-en"
               @click="previewCv('en')"
             >
               {{ t("adminOverview.export.previewEn") }}
             </button>
           </div>
           <p v-if="busy" class="muted" role="status">{{ t("adminOverview.export.busy") }}</p>
-          <p v-if="exportError" class="error-text" role="alert" data-test="export-error">
+          <p v-if="exportError" class="error-text" role="alert" data-testid="export-error">
             {{ exportError }}
           </p>
           <RouterLink class="more" :to="{ name: 'admin-design' }">
@@ -119,13 +119,13 @@
         </AdminCard>
 
         <AdminCard :title="t('adminOverview.links.title')">
-          <nav class="counts" :aria-label="t('adminOverview.links.title')" data-test="page-links">
+          <nav class="counts" :aria-label="t('adminOverview.links.title')" data-testid="page-links">
             <RouterLink
               v-for="p in pages"
               :key="p.name"
               class="btn count"
               :to="{ name: p.name }"
-              :data-test="`link-${p.name}`"
+              :data-testid="`link-${p.name}`"
             >
               {{ t(`adminShell.nav.${p.nav}`) }}
             </RouterLink>
@@ -139,7 +139,7 @@
       <AdminCard
         v-if="orphans.length"
         :title="t('adminOverview.orphans.title')"
-        data-test="orphans"
+        data-testid="orphans"
         class="orphans"
       >
         <p class="muted">{{ t("adminOverview.orphans.hint") }}</p>
@@ -150,7 +150,7 @@
           </label>
           <select
             :id="`orphan-${c.id}`"
-            :data-test="`orphan-${c.id}`"
+            :data-testid="`orphan-${c.id}`"
             :value="''"
             @change="assign(c, ($event.target as HTMLSelectElement).value)"
           >

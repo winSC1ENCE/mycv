@@ -1,5 +1,5 @@
 <template>
-  <div class="row cert-row" :class="{ open }" data-test="cert-row">
+  <div class="row cert-row" :class="{ open }" data-testid="cert-row">
     <button
       type="button"
       class="handle drag-handle"
@@ -18,7 +18,7 @@
     <button
       type="button"
       class="main cert-toggle"
-      data-test="cert-toggle"
+      data-testid="cert-toggle"
       :aria-expanded="open"
       @click="emit('toggle')"
     >
@@ -26,7 +26,7 @@
       <span class="meta">
         {{ cert.issuer || t("adminChapters.cert.noIssuer") }} ·
         {{ dateLabel }}
-        <span v-if="isRadio" class="badge" data-test="badge-radio">{{
+        <span v-if="isRadio" class="badge" data-testid="badge-radio">{{
           t("adminChapters.cert.inRadio")
         }}</span>
         <span v-if="!cert.media" class="badge warn">{{
@@ -41,7 +41,7 @@
       <button
         type="button"
         class="btn ghost del"
-        data-test="cert-delete"
+        data-testid="cert-delete"
         :aria-label="t('adminChapters.cert.delete')"
         @click="emit('remove')"
       >
@@ -82,13 +82,13 @@
               :href="cert.media.url"
               target="_blank"
               rel="noopener noreferrer"
-              data-test="cert-file-open"
+              data-testid="cert-file-open"
               >{{ t("adminChapters.cert.fileOpen") }}</a
             >
             <button
               type="button"
               class="btn ghost"
-              data-test="cert-file-remove"
+              data-testid="cert-file-remove"
               @click="removeFile"
             >
               {{ t("adminChapters.cert.fileRemove") }}
@@ -100,7 +100,7 @@
             type="file"
             accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
             :aria-label="t('adminChapters.cert.fileChoose')"
-            data-test="cert-file-input"
+            data-testid="cert-file-input"
             @change="onPick"
           />
           <button type="button" class="btn" :disabled="uploading" @click="fileInput?.click()">
@@ -128,10 +128,10 @@
         </div>
       </div>
       <SwitchToggle v-model="cert.is_published" :label="t('adminChapters.cert.visible')" />
-      <p v-if="!complete" class="hint-line" data-test="cert-incomplete">
+      <p v-if="!complete" class="hint-line" data-testid="cert-incomplete">
         {{ t("adminChapters.cert.incomplete") }}
       </p>
-      <div class="radio-hint" :class="{ warn: hint.kind === 'nofile' }" data-test="cert-hint">
+      <div class="radio-hint" :class="{ warn: hint.kind === 'nofile' }" data-testid="cert-hint">
         <template v-if="hint.kind === 'nofile'">
           <b>{{ t("adminChapters.cert.hint.noFileTitle") }}</b>
           {{ t("adminChapters.cert.hint.noFileText") }}

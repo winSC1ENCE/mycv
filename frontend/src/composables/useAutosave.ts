@@ -7,6 +7,18 @@ export interface AutosaveOptions {
   delay?: number;
   /** Called on "Neu laden" after a conflict/error; typically re-fetches the record. */
   onReload?: () => void;
+  /** Asked when the route is left while the last save failed; false stays on the page. */
+  confirmLeave?: () => boolean;
+}
+
+/** Default leave prompt (language of the document). */
+function defaultConfirmLeave(): boolean {
+  const en = document.documentElement.lang.startsWith("en");
+  return window.confirm(
+    en
+      ? "The last change was not saved. Leave the page anyway?"
+      : "Die letzte Aenderung wurde nicht gespeichert. Seite trotzdem verlassen?",
+  );
 }
 
 /** True for the optimistic-lock answers 409 (stale_update) and 412 (precondition failed). */
@@ -51,7 +63,8 @@ export function useAutosave<T>(
   }
 
   async function drain(): Promise<void> {
-    while (pending && !conflict.value) {
+    let failed = false;
+    while (pending && !conflict.value && !failed) {
       const { value } = pending;
       pending = null;
       status.value = "saving";
@@ -65,6 +78,9 @@ export function useAutosave<T>(
         error.value = err;
         conflict.value = isConflictError(err);
         status.value = "error";
+        // Keep the value for a retry on flush (a newer edit replaces it); no endless loop.
+        pending ??= { value };
+        failed = true;
       }
       publish();
     }
@@ -118,6 +134,8 @@ export function useAutosave<T>(
     if (inject(matchedRouteKey, null)) {
       onBeforeRouteLeave(async () => {
         await flush();
+        if (status.value === "error") return (options.confirmLeave ?? defaultConfirmLeave)();
+        return true;
       });
     }
     onBeforeUnmount(() => {

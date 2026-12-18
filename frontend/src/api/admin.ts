@@ -1,73 +1,6 @@
 import { http } from "./http";
-import type {
-  AccessKey,
-  AccessKeyWrite,
-  Certificate,
-  CertificateWrite,
-  Cv,
-  MediaAsset,
-  Page,
-  PersonWrite,
-  Readme,
-  ReadmeWrite,
-  Skill,
-  SkillCategory,
-  SkillCategoryWrite,
-  SkillWrite,
-  SocialLink,
-  SocialLinkWrite,
-  Technology,
-  TechnologyWrite,
-} from "./types";
-
-type Id = number;
-
-function crud<T, W = T>(base: string) {
-  return {
-    async list(): Promise<Page<T>> {
-      const { data } = await http.get<Page<T>>(`${base}/`);
-      return data;
-    },
-    async retrieve(id: Id): Promise<T> {
-      const { data } = await http.get<T>(`${base}/${id}/`);
-      return data;
-    },
-    async create(payload: Partial<W>): Promise<T> {
-      const { data } = await http.post<T>(`${base}/`, payload);
-      return data;
-    },
-    async update(id: Id, payload: Partial<W>): Promise<T> {
-      const { data } = await http.patch<T>(`${base}/${id}/`, payload);
-      return data;
-    },
-    async destroy(id: Id): Promise<void> {
-      await http.delete(`${base}/${id}/`);
-    },
-    async reorder(ids: Id[]): Promise<void> {
-      await Promise.all(ids.map((id, index) => http.patch(`${base}/${id}/`, { order: index })));
-    },
-  };
-}
-
-export const certificateApi = crud<Certificate, CertificateWrite>("/certificates");
-export const technologyApi = crud<Technology, TechnologyWrite>("/technologies");
-export const skillCategoryApi = crud<SkillCategory, SkillCategoryWrite>("/skill-categories");
-export const skillApi = crud<Skill, SkillWrite>("/skills");
-export const socialLinkApi = crud<SocialLink, SocialLinkWrite>("/social-links");
-
-export const personApi = {
-  async retrieve(): Promise<Cv> {
-    // Admin endpoint returns unredacted data (staff-only, no ?key= needed).
-    const { data } = await http.get<Cv>(`/admin/cv/`);
-    return data;
-  },
-  async update(slug: string, payload: Partial<PersonWrite>): Promise<Cv> {
-    const { data } = await http.patch<Cv>(`/cv/${slug}/`, payload);
-    return data;
-  },
-};
-
-export const accessKeyApi = crud<AccessKey, AccessKeyWrite>("/access-keys");
+import type { AdminPalette } from "@/composables/useAdminPalette";
+import type { MediaAsset } from "./types";
 
 /**
  * Rendering a PDF takes many seconds on the server (fonts, photo, several pages), more than the
@@ -83,7 +16,8 @@ export interface PdfChoice {
 }
 
 export interface PdfOptions {
-  palettes: string[];
+  /** Palette name to its eight colour tokens, in the order of the backend. */
+  palettes: Record<string, AdminPalette>;
   default_palette: string;
   /** The defaults stored on the person; used when the form is not changed on purpose. */
   person_default: PdfChoice;
@@ -95,7 +29,7 @@ export const cvApi = {
    * Export the CV as a PDF (staff-only). `variant` is the one-pager or the full
    * multi-page version (design `a` only), `design` the look. `baseUrl` is the
    * visitor-facing origin — the backend's request Host is the internal proxy,
-   * so the client supplies the real one (mirrors `readmeApi.pdf`).
+   * so the client supplies the real one (mirrors `exportDocPdf`).
    */
   async pdf(
     lang: "en" | "de",
@@ -137,41 +71,6 @@ export const cvApi = {
       responseType: "blob",
       timeout: PDF_TIMEOUT_MS,
     });
-    return data;
-  },
-};
-
-export const readmeApi = {
-  ...crud<Readme, ReadmeWrite>("/admin/readmes"),
-  /**
-   * Export a README (or motivation letter) as PDF. `svgs` are the
-   * client-rendered Mermaid diagrams; `baseUrl` is the visitor-facing origin
-   * (the backend's request Host is the internal proxy target, so the client
-   * supplies the real one). For `doc: "letter"`, passing `includeReadme: true`
-   * merges the README PDF in front of the letter into one document — `readmeSvgs`
-   * are that README body's own (separate) Mermaid diagrams.
-   */
-  async pdf(
-    id: Id,
-    lang: "en" | "de",
-    svgs: string[],
-    baseUrl: string,
-    doc: "readme" | "letter" = "readme",
-    includeReadme = false,
-    readmeSvgs: string[] = [],
-  ): Promise<Blob> {
-    const { data } = await http.post<Blob>(
-      `/admin/readmes/${id}/pdf/`,
-      {
-        lang,
-        svgs,
-        base_url: baseUrl,
-        doc,
-        include_readme: includeReadme,
-        readme_svgs: readmeSvgs,
-      },
-      { responseType: "blob", timeout: PDF_TIMEOUT_MS },
-    );
     return data;
   },
 };

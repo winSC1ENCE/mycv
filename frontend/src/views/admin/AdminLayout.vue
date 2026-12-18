@@ -106,6 +106,7 @@ import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/auth";
 import SaveStatusPill from "@/components/admin/ui/SaveStatusPill.vue";
 import UndoToast from "@/components/admin/ui/UndoToast.vue";
+import { designApi } from "@/api/admin/design";
 import { useAdminTheme } from "@/composables/useAdminTheme";
 import { applyAdminPalette, useAdminPalette } from "@/composables/useAdminPalette";
 import { useSaveStatus } from "@/composables/useSaveStatus";
@@ -122,7 +123,7 @@ registerAdminShellLocales();
 registerChapterLocales();
 
 const { theme, isDark, toggle: toggleTheme } = useAdminTheme();
-const { palette } = useAdminPalette();
+const { palette, setPalette } = useAdminPalette();
 const { status, savedAt, conflict, reload } = useSaveStatus();
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -184,6 +185,17 @@ function syncPalette(): void {
 }
 watch([palette, isDark], syncPalette, { deep: true });
 onMounted(syncPalette);
+
+/** Apply the palette of the person on every admin page (the Design page may set it first). */
+async function loadPalette(): Promise<void> {
+  try {
+    const person = await designApi.load();
+    if (!palette.value && person.palette) setPalette(person.palette);
+  } catch {
+    // The default palette stays; the pages report their own load errors.
+  }
+}
+onMounted(loadPalette);
 
 watch(
   () => route.fullPath,

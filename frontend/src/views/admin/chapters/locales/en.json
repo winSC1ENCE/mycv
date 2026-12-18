@@ -27,6 +27,7 @@
     "deleted": "Chapter \"{title}\" deleted",
     "deleteHint": "Deleting leaves {n} certificate without a chapter. | Deleting leaves {n} certificates without a chapter.",
     "deleteError": "Chapter could not be deleted.",
+    "rollbackError": "Some media links could not be restored; check the media of the chapter.",
     "kind": {
       "work": "Work",
       "education": "Education",

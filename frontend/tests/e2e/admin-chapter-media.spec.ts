@@ -26,7 +26,7 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   // A new chapter is created by autosave; media is inactive until it exists.
   const title = `E2E Media ${Date.now()}`;
   await page.goto("/admin/kapitel/neu");
-  await expect(page.locator("[data-test=media-save-first]")).toBeVisible();
+  await expect(page.locator("[data-testid=media-save-first]")).toBeVisible();
   await page.locator("input[lang='en']").first().fill(title);
   const created = page.waitForResponse(
     (r) => /\/api\/admin\/chapters\/$/.test(r.url()) && r.request().method() === "POST",
@@ -36,7 +36,7 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   const resp = await created;
   expect(resp.status()).toBe(201);
   const chapterId = ((await resp.json()) as { id: number }).id;
-  await expect(page.locator("[data-test=media-drop]")).toBeVisible();
+  await expect(page.locator("[data-testid=media-drop]")).toBeVisible();
 
   // Upload two PNGs via the file input.
   for (const name of ["one.png", "two.png"]) {
@@ -44,18 +44,18 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
       (r) => /\/media\/$/.test(r.url()) && r.request().method() === "POST",
     );
     await page
-      .locator("[data-test=media-input]")
+      .locator("[data-testid=media-input]")
       .setInputFiles({ name, mimeType: "image/png", buffer: PNG });
     expect((await done).status()).toBe(201);
   }
-  const items = page.locator("[data-test=media-item]");
+  const items = page.locator("[data-testid=media-item]");
   await expect(items).toHaveCount(2);
   await expect(items.first().locator("img")).toBeVisible();
 
   // No alt text, licence or focal point editing here (E5): a link to the media library instead.
-  await expect(page.locator("[data-test=media-alt]")).toHaveCount(0);
-  await expect(page.locator("[data-test=media-credit]")).toHaveCount(0);
-  await expect(items.first().locator("[data-test=media-edit-link]")).toHaveAttribute(
+  await expect(page.locator("[data-testid=media-alt]")).toHaveCount(0);
+  await expect(page.locator("[data-testid=media-credit]")).toHaveCount(0);
+  await expect(items.first().locator("[data-testid=media-edit-link]")).toHaveAttribute(
     "href",
     /\/admin\/medien\?id=\d+/,
   );
@@ -66,13 +66,13 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
     );
   // Role, fit and the key flag are still set here.
   const roleSaved = patched();
-  await items.nth(1).locator("[data-test=media-role]").selectOption("cover");
+  await items.nth(1).locator("[data-testid=media-role]").selectOption("cover");
   await roleSaved;
-  await expect(items.nth(1).locator("[data-test=media-role]")).toHaveValue("cover");
+  await expect(items.nth(1).locator("[data-testid=media-role]")).toHaveValue("cover");
   const fitSaved = patched();
-  await items.first().locator("[data-test=media-fit]").selectOption("contain");
+  await items.first().locator("[data-testid=media-fit]").selectOption("contain");
   expect((await fitSaved).status()).toBe(200);
-  await expect(items.first().locator("[data-test=media-fit]")).toHaveValue("contain");
+  await expect(items.first().locator("[data-testid=media-fit]")).toHaveValue("contain");
   const keySaved = patched();
   await items.first().locator("label.switch").click();
   expect((await keySaved).status()).toBe(200);
@@ -84,7 +84,7 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   await reorderSaved;
 
   // Remove one without a dialog; the other stays, undo brings it back.
-  await items.first().locator("[data-test=media-remove]").click();
+  await items.first().locator("[data-testid=media-remove]").click();
   await expect(items).toHaveCount(1);
   const relinked = page.waitForResponse(
     (r) => /\/media\/$/.test(r.url()) && r.request().method() === "POST",
@@ -97,7 +97,7 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   const del = page.waitForResponse(
     (r) => /\/api\/admin\/chapters\/\d+\/$/.test(r.url()) && r.request().method() === "DELETE",
   );
-  await page.locator("[data-test=chapter-delete]").click();
+  await page.locator("[data-testid=chapter-delete]").click();
   expect((await del).status()).toBe(204);
   expect(chapterId).toBeGreaterThan(0);
 });

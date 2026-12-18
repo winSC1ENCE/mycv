@@ -15,7 +15,16 @@
     "missingEn": "EN fehlt",
     "unpublished": "versteckt",
     "open": "{name} oeffnen",
-    "note": "Eine Bewerbung buendelt README, Motivationsschreiben und Zugangslink, dazu den PDF-Export."
+    "note": "Eine Bewerbung buendelt README, Motivationsschreiben und Zugangslink, dazu den PDF-Export.",
+    "statuses": {
+      "draft": "Entwurf",
+      "sent": "Gesendet",
+      "interview": "Gespraech",
+      "closed": "Erledigt"
+    },
+    "filterAll": "Alle",
+    "filterLabel": "Nach Status filtern",
+    "emptyFilter": "Keine Bewerbung mit diesem Status."
   },
   "adminApplicationDetail": {
     "title": "Bewerbung",
@@ -84,6 +93,13 @@
     "delete": "Loeschen",
     "deleted": "Bewerbung \"{name}\" geloescht",
     "deletedKeep": "Bewerbung \"{name}\" geloescht, der Zugangslink bleibt (unter Zugangslinks sperren)",
-    "restoreError": "Wiederherstellen fehlgeschlagen."
+    "restoreError": "Wiederherstellen fehlgeschlagen.",
+    "status": "Status",
+    "statuses": {
+      "draft": "Entwurf",
+      "sent": "Gesendet",
+      "interview": "Gespraech",
+      "closed": "Erledigt"
+    }
   }
 }

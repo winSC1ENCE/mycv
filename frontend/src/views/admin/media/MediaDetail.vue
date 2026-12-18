@@ -141,7 +141,13 @@ import type { RouteLocationRaw } from "vue-router";
 import SegControl from "@/components/admin/ui/SegControl.vue";
 import SwitchToggle from "@/components/admin/ui/SwitchToggle.vue";
 import { useAutosave } from "@/composables/useAutosave";
-import { deleteMedia, patchMedia, type MediaItem, type MediaPatch } from "@/api/admin/media";
+import {
+  deleteMedia,
+  fetchMediaFile,
+  patchMedia,
+  type MediaItem,
+  type MediaPatch,
+} from "@/api/admin/media";
 import { extractApiError } from "@/api/errors";
 import FocalPicker from "./FocalPicker.vue";
 import MediaTilePreview from "./MediaTilePreview.vue";
@@ -151,7 +157,7 @@ const props = defineProps<{ item: MediaItem }>();
 const emit = defineEmits<{
   close: [];
   patched: [id: number, patch: MediaPatch];
-  deleted: [item: MediaItem];
+  deleted: [item: MediaItem, file?: Blob];
   reload: [];
 }>();
 const { t } = useI18n();
@@ -235,6 +241,8 @@ async function remove(): Promise<void> {
     return;
   }
   autosave.cancel();
+  // Keep the file for the undo: the server deletes it together with the row.
+  const file = await fetchMediaFile(props.item).catch(() => undefined);
   try {
     await deleteMedia(props.item.id);
   } catch (err) {
@@ -245,7 +253,7 @@ async function remove(): Promise<void> {
         : extractApiError(err, t("adminMedia.deleteFailed"));
     return;
   }
-  emit("deleted", props.item);
+  emit("deleted", props.item, file);
 }
 </script>
 

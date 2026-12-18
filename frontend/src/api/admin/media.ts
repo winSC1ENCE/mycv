@@ -51,15 +51,20 @@ export async function deleteMedia(id: number): Promise<void> {
   await http.delete(`/media-assets/${id}/`);
 }
 
+/** Download the file of an asset (before a delete: the server removes it with the row). */
+export async function fetchMediaFile(item: MediaItem): Promise<Blob> {
+  const r = await fetch(item.url, { credentials: "include" });
+  if (!r.ok) throw new Error(`File not available (${r.status})`);
+  return r.blob();
+}
+
 /**
- * Undo of a delete: fetch the file again and create a new asset with the same details
- * (the id changes). Returns the created asset (without `usage`).
+ * Undo of a delete: create a new asset with the same details from the file kept before the
+ * delete (fetched now when none was kept; the id changes). Returns the created asset (without
+ * `usage`).
  */
-export async function restoreMedia(item: MediaItem): Promise<MediaItem> {
-  const blob = await fetch(item.url, { credentials: "include" }).then((r) => {
-    if (!r.ok) throw new Error(`File not available (${r.status})`);
-    return r.blob();
-  });
+export async function restoreMedia(item: MediaItem, kept?: Blob): Promise<MediaItem> {
+  const blob = kept ?? (await fetchMediaFile(item));
   const form = new FormData();
   form.append("file", blob, `media-${item.id}`);
   form.append("kind", item.kind ?? "image");

@@ -3,6 +3,7 @@
     "title": "Person",
     "kicker": "Profile",
     "loading": "Loading ...",
+    "leaveInvalid": "Invalid entries were not saved. Leave the page anyway?",
     "loadFailed": "Could not load the person.",
     "retry": "Try again",
     "contact": {

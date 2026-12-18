@@ -14,7 +14,7 @@
   --ink: #1f2a22;
   --muted: #627066;
 
-  --accent-ink: #fff;
+  --accent-ink: #14201f; /* 4.5:1 on the default accent; palettes set it (useAdminPalette.ts) */
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --line: color-mix(in srgb, var(--ink) 11%, transparent);
   --k-mile: #a1688f;
@@ -51,7 +51,7 @@
   --bg: color-mix(in srgb, var(--accent) 7%, #0c0e10);
   --surface: color-mix(in srgb, var(--accent) 9%, #161a1d);
   --ink: #eceff2;
-  --muted: #9aa5ab;
+  --muted: #a8b2b8;
   --line: rgba(255, 255, 255, 0.1);
   --c-work: color-mix(in srgb, var(--work) 70%, #fff);
   --c-school: color-mix(in srgb, var(--school) 70%, #fff);

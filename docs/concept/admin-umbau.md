@@ -1,6 +1,6 @@
 # Admin-Umbau U3: Vertrag fuer die Umsetzung
 
-Stand 2026-12-18. Grundlage: klickbarer Pilot `design/admin-pilot/` (Muster fuer Look, Bedienung
+Stand 2026-12-18 (umgesetzt, siehe Abschnitt "Stand" am Ende). Grundlage: klickbarer Pilot `design/admin-pilot/` (Muster fuer Look, Bedienung
 und Texte), Inventar und Entscheide `design/admin-pilot/INVENTAR.md` (E1-E6), Stories #37-#40,
 #48, #50, #158, #176. Ziel: alles, was der heutige Admin kann, kommt mit (im Radio-Look),
 Unnoetiges faellt weg, Praktisches kommt dazu.
@@ -74,3 +74,15 @@ Alte Routen (`/admin/dashboard`, `/admin/person`, `/admin/skills`, `/admin/certi
 11. Nach Aenderungen: `npm run gen:schema && npm run gen:api` (Frontend), Backend 100 %
     Coverage, `ruff`, `black`, `mypy`, `bandit` gruen, `docs/erd.md` und
     `docs/architecture.md` nachfuehren.
+
+## Stand
+
+Umgesetzt auf dem Branch `feature/admin-rebuild`: alle Seiten und Routen der Tabelle (inkl. Weiterleitungen der alten Pfade), Backend-Vertrag Punkte 1-11 samt Migrationen 0031 bis 0035.
+
+Abweichungen und Ergaenzungen gegenueber dem Vertrag:
+
+- Bewerbungen haben einen Status (`Readme.status`: Entwurf, Gesendet, Gespraech, Erledigt; Migration 0035). Er steht in Liste (Filter, Badge) und Detail; die Uebersicht zaehlt "Bewerbung ohne Schreiben" nur fuer nicht erledigte.
+- `/api/cv/pdf/options/` liefert die Paletten als Map Name -> Tokens; die Design-Seite laedt sie von dort. Die Palette der Person wird in `AdminLayout` beim Start auf jede Admin-Seite angewandt.
+- Medien: `DELETE` gibt 409 bei Verwendung, zusaetzlich `?search=`; Verwendungseintraege von Zertifikaten tragen `chapter_id`.
+- Der Chapter-Admin liefert alle Zertifikate (auch unveroeffentlichte) fuer korrekte Listen-Badges.
+- Aufgeraeumt: alte Admin-Views, `admin.*`-Texte der globalen Locale-Dateien, `admin-shared.css`, Generic-CRUD-Clients in `api/admin.ts`.

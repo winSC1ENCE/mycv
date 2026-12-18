@@ -15,6 +15,9 @@ vi.mock("@/api/auth", () => ({
   logout: () => logout(),
 }));
 
+const designLoad = vi.hoisted(() => vi.fn());
+vi.mock("@/api/admin/design", () => ({ designApi: { load: designLoad } }));
+
 import AdminLayout from "@/views/admin/AdminLayout.vue";
 import SortableList from "@/components/admin/SortableList.vue";
 import { useAdminPalette } from "@/composables/useAdminPalette";
@@ -112,6 +115,8 @@ describe("AdminLayout", () => {
     localStorage.clear();
     resetAdminTheme();
     useAdminPalette().setPalette(null);
+    designLoad.mockReset();
+    designLoad.mockResolvedValue({});
     logout.mockReset();
     logout.mockResolvedValue(undefined);
   });
@@ -175,6 +180,35 @@ describe("AdminLayout", () => {
     const el = w.find(".admin-root").element as HTMLElement;
     expect(el.style.getPropertyValue("--accent")).toBe("#ff00aa");
     expect(el.style.getPropertyValue("--bg")).toBe("#444444");
+    w.unmount();
+  });
+
+  it("applies the stored radio palette of the person on startup", async () => {
+    useAdminTheme().setTheme("light");
+    designLoad.mockResolvedValue({
+      palette: {
+        name: "Salbei",
+        accent: "#123456",
+        work: "#111111",
+        school: "#222222",
+        life: "#333333",
+        bg: "#444444",
+        surface: "#555555",
+        ink: "#666666",
+        muted: "#777777",
+      },
+    });
+    const { w } = await mountLayout();
+    const el = w.find(".admin-root").element as HTMLElement;
+    expect(useAdminPalette().palette.value?.name).toBe("Salbei");
+    expect(el.style.getPropertyValue("--accent")).toBe("#123456");
+    w.unmount();
+  });
+
+  it("keeps the default palette when loading the person fails", async () => {
+    designLoad.mockRejectedValue(new Error("down"));
+    const { w } = await mountLayout();
+    expect(useAdminPalette().palette.value).toBeNull();
     w.unmount();
   });
 

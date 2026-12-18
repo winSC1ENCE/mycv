@@ -87,6 +87,20 @@ describe("useAutosave", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("keeps a failed value and retries it on flush", async () => {
+    const save = vi
+      .fn()
+      .mockRejectedValueOnce({ response: { status: 500 } })
+      .mockResolvedValue(undefined);
+    const { get } = host(() => useAutosave<number>(save));
+    get().schedule(7);
+    await vi.advanceTimersByTimeAsync(700);
+    expect(get().status.value).toBe("error");
+    await get().flush();
+    expect(save).toHaveBeenLastCalledWith(7);
+    expect(get().status.value).toBe("saved");
+  });
+
   it("reports an error and retries with the next change", async () => {
     const save = vi
       .fn()

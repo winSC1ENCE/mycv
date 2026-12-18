@@ -3,7 +3,7 @@
     <template #actions>
       <RouterLink
         class="btn pri"
-        data-test="chapter-add"
+        data-testid="chapter-add"
         :to="{ name: 'admin-chapter', params: { id: 'neu' } }"
       >
         {{ t("adminChapters.add") }}
@@ -15,7 +15,7 @@
       <input
         v-model="query"
         type="search"
-        data-test="chapter-search"
+        data-testid="chapter-search"
         :placeholder="t('adminChapters.searchPlaceholder')"
       />
     </label>
@@ -31,15 +31,19 @@
         :model-value="lane === k"
         :label="t('adminChapters.kind.' + k)"
         :color="`var(--c-${kindToLane(k)})`"
-        :data-test="`filter-${k}`"
+        :data-testid="`filter-${k}`"
         @update:model-value="lane = lane === k ? '' : k"
       />
-      <ChipToggle v-model="onlyCert" :label="t('adminChapters.withCert')" data-test="filter-cert" />
+      <ChipToggle
+        v-model="onlyCert"
+        :label="t('adminChapters.withCert')"
+        data-testid="filter-cert"
+      />
     </div>
 
     <p v-if="loading" class="muted-line">{{ t("adminChapters.loading") }}</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
-    <div v-else-if="!rows.length" class="empty" data-test="chapter-empty">
+    <div v-else-if="!rows.length" class="empty" data-testid="chapter-empty">
       {{ t("adminChapters.empty") }}
     </div>
     <SortableList
@@ -47,13 +51,13 @@
       :items="rows"
       class="list"
       :disabled="filtered"
-      data-test="chapter-list"
+      data-testid="chapter-list"
       @reorder="onReorder"
     >
       <template #item="{ item: c, onHandleKeydown }">
         <div
           class="row"
-          data-test="chapter-row"
+          data-testid="chapter-row"
           :style="{ '--lane': `var(--c-${kindToLane(c.kind)})` }"
         >
           <button
@@ -75,7 +79,7 @@
           <RouterLink
             class="main"
             :to="{ name: 'admin-chapter', params: { id: c.id } }"
-            data-test="chapter-link"
+            data-testid="chapter-link"
           >
             <b>{{ chapterTitle(c) || t("adminChapters.untitled") }}</b>
             <span class="meta">
@@ -84,7 +88,7 @@
               <span
                 v-if="c.visibility !== 'public'"
                 class="badge muted"
-                data-test="visibility-badge"
+                data-testid="visibility-badge"
               >
                 {{ t("adminChapters.visibility." + c.visibility) }}
               </span>
@@ -95,7 +99,7 @@
                 t("adminUi.missingLang", { lang: "DE" })
               }}</span>
               <span v-if="c.show_in_pdf" class="badge">PDF</span>
-              <span v-if="certsOf(c).length" class="badge" data-test="badge-certs">{{
+              <span v-if="certsOf(c).length" class="badge" data-testid="badge-certs">{{
                 t("adminChapters.badge.certs", { n: certsOf(c).length }, certsOf(c).length)
               }}</span>
               <span v-if="certsOf(c).some((x) => !x.has_file)" class="badge warn">{{
@@ -107,7 +111,7 @@
             <button
               type="button"
               class="btn ghost"
-              data-test="chapter-duplicate"
+              data-testid="chapter-duplicate"
               :aria-label="t('adminChapters.duplicate')"
               :title="t('adminChapters.duplicate')"
               @click="duplicate(c)"

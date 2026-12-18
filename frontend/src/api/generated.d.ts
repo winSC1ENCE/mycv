@@ -543,10 +543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         get: operations["media_assets_list"];
         put?: never;
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         post: operations["media_assets_create"];
         delete?: never;
         options?: never;
@@ -561,16 +561,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         get: operations["media_assets_retrieve"];
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         put: operations["media_assets_update"];
         post?: never;
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Delete a file; 409 while a chapter still uses it. */
         delete: operations["media_assets_destroy"];
         options?: never;
         head?: never;
-        /** @description Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``. */
+        /** @description Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``. */
         patch: operations["media_assets_partial_update"];
         trace?: never;
     };
@@ -1200,10 +1200,22 @@ export interface components {
             title_de: string;
         };
         CvPdfOptions: {
-            palettes: unknown[];
+            palettes: {
+                [key: string]: components["schemas"]["CvPdfPaletteTokens"];
+            };
             default_palette: string;
             person_default: components["schemas"]["CvPdfPersonDefault"];
             projects: components["schemas"]["CvPdfProject"][];
+        };
+        CvPdfPaletteTokens: {
+            accent: string;
+            work: string;
+            school: string;
+            life: string;
+            bg: string;
+            surface: string;
+            ink: string;
+            muted: string;
         };
         CvPdfPersonDefault: {
             design: string;
@@ -1401,6 +1413,8 @@ export interface components {
             type: components["schemas"]["TypeEnum"];
             id: number;
             label: string;
+            /** @description Certificates only: the chapter they belong to. */
+            chapter_id?: number | null;
         };
         PaginatedAccessKeyList: {
             /** @example 123 */
@@ -1783,6 +1797,15 @@ export interface components {
             person?: number | null;
             /** @description Application/company label. */
             name?: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -2138,6 +2161,15 @@ export interface components {
             readonly id: number;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -2171,6 +2203,15 @@ export interface components {
             person?: number | null;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -2187,6 +2228,15 @@ export interface components {
             person?: number | null;
             /** @description Application/company label. */
             name: string;
+            /**
+             * @description Progress of the application (draft, sent, interview, closed).
+             *
+             *     * `draft` - Draft
+             *     * `sent` - Sent
+             *     * `interview` - Interview
+             *     * `closed` - Closed
+             */
+            status?: components["schemas"]["StatusEnum"];
             content?: string;
             content_de?: string;
             version?: string;
@@ -2317,6 +2367,14 @@ export interface components {
             level?: number;
             category?: string;
         };
+        /**
+         * @description * `draft` - Draft
+         *     * `sent` - Sent
+         *     * `interview` - Interview
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        StatusEnum: "draft" | "sent" | "interview" | "closed";
         Technology: {
             readonly id: number;
             name: string;
@@ -2978,6 +3036,15 @@ export interface operations {
             query?: {
                 /** @description A page number within the paginated result set. */
                 page?: number;
+                /**
+                 * @description Progress of the application (draft, sent, interview, closed).
+                 *
+                 *     * `draft` - Draft
+                 *     * `sent` - Sent
+                 *     * `interview` - Interview
+                 *     * `closed` - Closed
+                 */
+                status?: "closed" | "draft" | "interview" | "sent";
             };
             header?: never;
             path?: never;
@@ -3737,6 +3804,10 @@ export interface operations {
                 kind?: "document" | "image" | "video";
                 /** @description A page number within the paginated result set. */
                 page?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description 1 or true: only files that no chapter, certificate or person uses. */
+                unused?: boolean;
             };
             header?: never;
             path?: never;
@@ -3843,6 +3914,13 @@ export interface operations {
         responses: {
             /** @description No response body */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

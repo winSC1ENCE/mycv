@@ -1,13 +1,13 @@
 <template>
   <AdminPage :title="pageTitle" :kicker="t('adminChapters.title')">
     <template #actions>
-      <RouterLink class="btn ghost" :to="{ name: 'admin-chapters' }" data-test="chapter-back">
+      <RouterLink class="btn ghost" :to="{ name: 'admin-chapters' }" data-testid="chapter-back">
         {{ t("adminChapters.back") }}
       </RouterLink>
     </template>
 
     <p v-if="loading" class="muted-line">{{ t("adminChapters.loading") }}</p>
-    <div v-else-if="notFound" class="empty" data-test="chapter-notfound">
+    <div v-else-if="notFound" class="empty" data-testid="chapter-notfound">
       {{ t("adminChapters.notFound") }}
       <RouterLink :to="{ name: 'admin-chapters' }">{{ t("adminChapters.toList") }}</RouterLink>
     </div>
@@ -22,14 +22,14 @@
               :model-value="draft.kind === k"
               :label="t('adminChapters.kind.' + k)"
               :color="`var(--c-${kindToLane(k)})`"
-              :data-test="`kind-${k}`"
+              :data-testid="`kind-${k}`"
               @update:model-value="setKind(k)"
             />
           </div>
         </div>
         <div v-if="SUBTYPES[draft.kind].length" class="field">
           <label for="f-subtype">{{ t("adminChapters.subtype") }}</label>
-          <select id="f-subtype" v-model="draft.subtype" data-test="subtype">
+          <select id="f-subtype" v-model="draft.subtype" data-testid="subtype">
             <option value="">{{ t("adminChapters.subtypes.none") }}</option>
             <option v-for="s in SUBTYPES[draft.kind]" :key="s" :value="s">
               {{ t("adminChapters.subtypes." + s) }}
@@ -130,7 +130,7 @@
         @change="certCount = $event"
       />
       <AdminCard v-else :title="t('adminChapters.cert.title')">
-        <p class="muted-line" data-test="cert-save-first">
+        <p class="muted-line" data-testid="cert-save-first">
           {{ t("adminChapters.cert.saveFirst") }}
         </p>
       </AdminCard>
@@ -149,14 +149,14 @@
 
       <p v-if="serverMsg('_')" class="error" role="alert">{{ serverMsg("_") }}</p>
       <div class="foot">
-        <RouterLink class="btn" :to="{ name: 'admin-chapters' }" data-test="chapter-done">
+        <RouterLink class="btn" :to="{ name: 'admin-chapters' }" data-testid="chapter-done">
           {{ t("adminChapters.done") }}
         </RouterLink>
         <button
           v-if="draft.id"
           type="button"
           class="btn danger"
-          data-test="chapter-delete"
+          data-testid="chapter-delete"
           @click="removeChapter"
         >
           {{ t("adminChapters.delete") }}
@@ -389,23 +389,39 @@ async function removeChapter(): Promise<void> {
   await autosave.flush();
   const snapshot = draftToPayload(d);
   const title = chapterTitle(d) || t("adminChapters.untitled");
-  let media = await chapterMediaApi.list(id).catch(() => []);
-  const certs = await adminCertificateApi.listForChapter(id).catch(() => []);
+  let media: Awaited<ReturnType<typeof chapterMediaApi.list>>;
+  let certs: Awaited<ReturnType<typeof adminCertificateApi.listForChapter>>;
+  try {
+    // Abort when the lists fail: without them the delete could not be undone.
+    media = await chapterMediaApi.list(id);
+    certs = await adminCertificateApi.listForChapter(id);
+  } catch {
+    serverErrors.value = { _: [t("adminChapters.deleteError")] };
+    return;
+  }
   try {
     // The server refuses to delete a chapter that still has media: unlink it first.
     for (const m of media) await chapterMediaApi.remove(id, m.id);
     await adminChapterApi.destroy(id);
   } catch {
     // Put back what was unlinked before the failure.
+    let rollbackFailed = false;
     for (const m of media) {
       await linkMedia(id, {
         media_id: m.media.id,
         role: m.role,
         requires_key: m.requires_key,
         order: m.order,
-      }).catch(() => undefined);
+      }).catch(() => {
+        rollbackFailed = true;
+      });
     }
-    serverErrors.value = { _: [t("adminChapters.deleteError")] };
+    serverErrors.value = {
+      _: [
+        t("adminChapters.deleteError") +
+          (rollbackFailed ? ` ${t("adminChapters.rollbackError")}` : ""),
+      ],
+    };
     return;
   }
   autosave.cancel();

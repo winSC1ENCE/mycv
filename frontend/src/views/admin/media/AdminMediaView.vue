@@ -206,11 +206,11 @@ function onPatched(id: number, patch: MediaPatch): void {
   items.value = items.value.map((m) => (m.id === id ? { ...m, ...patch } : m));
 }
 
-function onDeleted(item: MediaItem): void {
+function onDeleted(item: MediaItem, file?: Blob): void {
   items.value = items.value.filter((m) => m.id !== item.id);
   select(null);
   undoToast.show(t("adminMedia.deleted"), async () => {
-    const created = await restoreMedia(item);
+    const created = await restoreMedia(item, file);
     items.value = [await getMedia(created.id), ...items.value];
     select(created.id);
   });

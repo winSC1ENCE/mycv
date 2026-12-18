@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,11 +10,41 @@ const auth = JSON.parse(readFileSync(resolve(_here, ".auth.json"), "utf-8")) as 
   password: string;
 };
 
-/** 1x1 transparent PNG, generated in the test (no fixture file). */
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
+/** 64x64 solid PNG built in the test (the cropper needs a real image size). */
+function solidPng(size: number): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf: Buffer): number => {
+    let c = 0xffffffff;
+    for (const byte of buf) c = (crcTable[(c ^ byte) & 0xff] as number) ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8); // 8 bit RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, 0x80)]);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const PNG = solidPng(64);
 
 test("admin uploads an image, edits its details and deletes it with undo", async ({ page }) => {
   await page.goto("/admin/medien");
@@ -29,7 +60,11 @@ test("admin uploads an image, edits its details and deletes it with undo", async
   await page
     .locator("input[type=file]")
     .setInputFiles({ name: "e2e.png", mimeType: "image/png", buffer: PNG });
-  await page.locator(".crop-modal .btn--primary").click();
+  // The cropper has no canvas until its image is ready: click again until the modal closes.
+  await expect(async () => {
+    await page.locator(".crop-modal .btn--primary").click();
+    await expect(page.locator(".crop-modal")).toBeHidden({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   expect((await created).status()).toBe(201);
 
   // The new file is selected (deep link) and the detail panel is open with the radio tile.
@@ -49,7 +84,7 @@ test("admin uploads an image, edits its details and deletes it with undo", async
   const focalSaved = page.waitForResponse(
     (r) => /\/media-assets\/\d+\/$/.test(r.url()) && r.request().method() === "PATCH",
   );
-  await page.getByTestId("focal-picker").click({ position: { x: 1, y: 1 } });
+  await page.getByTestId("focal-picker").click({ position: { x: 12, y: 12 } });
   const focalBody = (await (await focalSaved).json()) as { focal_x: number; focal_y: number };
   expect(focalBody.focal_x).toBeLessThanOrEqual(1);
 

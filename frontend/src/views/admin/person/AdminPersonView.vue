@@ -199,8 +199,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from "vue";
+import { inject, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { matchedRouteKey, onBeforeRouteLeave } from "vue-router";
 import AdminPage from "@/components/admin/ui/AdminPage.vue";
 import AdminCard from "@/components/admin/ui/AdminCard.vue";
 import BiTextField from "@/components/admin/ui/BiTextField.vue";
@@ -294,6 +295,16 @@ const autosave = useAutosave<PersonPatch>(
   },
   { onReload: () => void load() },
 );
+
+function leaveGuard(): boolean {
+  // An invalid edit is never saved: do not drop it silently.
+  const f = form.value;
+  if (f && !valid() && JSON.stringify(payload(f)) !== lastSaved) {
+    return window.confirm(t("adminPerson.leaveInvalid"));
+  }
+  return true;
+}
+if (inject(matchedRouteKey, null)) onBeforeRouteLeave(leaveGuard);
 
 watch(
   form,

@@ -16,12 +16,12 @@ Vue 3 + Django REST + PostgreSQL behind Docker and a reverse proxy.
 - **Public site**: the CV radio at `/` (`frontend/src/radio`). The former start page `/classic` and the funny themes (Dog, Virus, Power) were removed; `/classic` answers `301` to `/`
 - **Sensitive-data redaction** — 5 person fields (email, phone, address, marital status, DOB) and certificate file URLs are placeholders until a valid `AccessKey` token is supplied via `?key=…`
 - **Admin CV endpoint** `/api/admin/cv/` returns unredacted data for authenticated staff
-- **Custom Vue admin panel** (no Django admin UI for content edits)
+- **Custom Vue admin panel** (no Django admin UI for content edits), rebuilt in U3 in the look of the radio: sidebar (drawer on phones), light and dark, autosave with a status pill and optimistic locking, delete with an undo toast instead of a dialog. Nine pages: Overview (`/admin`), Chapters (`/admin/kapitel`, with their certificates), Stack (technologies with level, languages with CEFR), Person (contact, texts, photos, links), Design (radio palette, PDF defaults), Applications (`/admin/bewerbungen`: README, letter, access link, PDF export and a status Draft, Sent, Interview, Closed), Media library, Legal (imprint, privacy sections) and Access links. The person's radio palette is applied to the admin on every page. Old admin paths redirect to the new pages. Contract and status: [`docs/concept/admin-umbau.md`](docs/concept/admin-umbau.md)
 - **Media attachments** — certificates and experiences accept image or PDF; projects accept up to 6 images with reorder controls
 - **Image lightbox** + **PDF card** previews (shared `ImageLightbox` + `MediaPreview` components)
 - Drag-and-drop reordering, image upload with crop, file validation, Esc-to-close admin modals
-- Server-rendered **PDF export** via WeasyPrint (admin-only, EN/DE) - the full CV in a modern two-column layout, a **Certificates PDF** bundling the documents attached to work/education chapters into one file (a CI header per entry; image attachments converted to a page, PDF attachments merged in verbatim via `pypdf`), plus per-application documents (below). Triggered from the admin Dashboard **Exports** card.
-- **Application documents** — an admin **Applications** section for per-application *README* cover docs and a **Motivation Letters** section, both authored in bilingual (EN/DE) Markdown with **Mermaid diagrams** (rasterized to PNG for the PDF), `{{placeholder}}` tokens (access link/expiry auto-filled from the linked `AccessKey`), native version/updated/reference badges, per-language PDF export, and all four PDF exports (CV, Certificates, README, Letter) sharing the same corporate header design — a Motivation Letter export can optionally append the README PDF in front of it as one combined document
+- Server-rendered **PDF export** via WeasyPrint (admin-only, EN/DE) - the full CV in a modern two-column layout, a **Certificates PDF** bundling the documents attached to work/education chapters into one file (a CI header per entry; image attachments converted to a page, PDF attachments merged in verbatim via `pypdf`), plus per-application documents (below). Triggered from the **Export** card on the admin overview (defaults are set on the Design page).
+- **Application documents** - an admin **Applications** section (one bundle per application with a status: draft, sent, interview, closed) for the per-application *README* cover doc and the motivation letter, both authored in bilingual (EN/DE) Markdown with **Mermaid diagrams** (rasterized to PNG for the PDF), `{{placeholder}}` tokens (access link/expiry auto-filled from the linked `AccessKey`), native version/updated/reference badges, per-language PDF export, and all four PDF exports (CV, Certificates, README, Letter) sharing the same corporate header design - a Motivation Letter export can optionally append the README PDF in front of it as one combined document
 - **SEO**: JSON-LD Person schema, OG + Twitter tags, sitemap.xml, robots.txt
 - **WCAG 2 AA** accessibility (enforced in CI via axe-playwright)
 - Optional **Sentry** integration (DSN-gated; no-op without)
@@ -134,7 +134,7 @@ mycv/
 │   ├── src/
 │   │   ├── api/                  # Typed wrappers (exports, admin, auth)
 │   │   ├── components/{base,admin}/
-│   │   ├── composables/          # usePageMeta, useEscClose, useAccessKey
+│   │   ├── composables/          # usePageMeta, useAutosave, useAdminPalette, useAccessKey
 │   │   ├── stores/               # Pinia: cv, locale, auth
 │   │   ├── views/{LoginView,NotFoundView,admin/*}
 │   │   ├── locales/{en,de}.json
@@ -185,6 +185,6 @@ All planned iterations are complete (Phases 1–5) plus a series of follow-up re
 - **Sensitive data + AccessKey flow** — 5 person fields and certificate URLs gated by `?key=` token
 - **Admin endpoint** — `/api/admin/cv/` returns unredacted data for staff users
 - **Media everywhere** - Certificate FK to `MediaAsset`; chapter media (`ChapterMedia`: cover, attachment, gallery)
-- **UX polish** — flat SVG icons (`Icon.vue`), Esc-to-close admin modals (`useEscClose`), modernised `Sensitive` blur + lock chip
+- **UX polish** - flat SVG icons (`Icon.vue`), modernised `Sensitive` blur + lock chip
 - **Removed (#173)**: `/classic`, Dog/Virus/Power themes, Easter eggs and the admin views for experiences, education, projects and the old timeline (replaced by Chapters)
-- **Application documents** — **Applications** (README) and **Motivation Letters** admin sections: bilingual Markdown with Mermaid (rasterized to PNG so WeasyPrint renders it), `{{placeholder}}` tokens, native version/updated/reference badges, sortable list with inline editors, per-language PDF export, and a cross-link from each application to its motivation letter
+- **Application documents** - **Applications** (README) and **Motivation Letters** admin sections: bilingual Markdown with Mermaid (rasterized to PNG so WeasyPrint renders it), `{{placeholder}}` tokens, native version/updated/reference badges, sortable list with inline editors, per-language PDF export, and a cross-link from each application to its motivation letter

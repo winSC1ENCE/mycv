@@ -49,8 +49,8 @@ test("admin login lands on the overview with the new navigation", async ({ page 
   for (const gone of ["experiences", "education", "projects", "timeline"]) {
     await expect(page.locator(`a[href='/admin/${gone}']`)).toHaveCount(0);
   }
-  await expect(page.locator("[data-test='open-points']")).toBeVisible();
-  await expect(page.locator("[data-test='counts']")).toBeVisible();
+  await expect(page.locator("[data-testid='open-points']")).toBeVisible();
+  await expect(page.locator("[data-testid='counts']")).toBeVisible();
 });
 
 test("every new admin page opens from the navigation", async ({ page }) => {

@@ -44,13 +44,15 @@ describe("radio palette", () => {
     });
   });
 
-  it("sets only accent and lane tones in dark mode (neutrals derive from the accent)", () => {
+  it("sets accent, its ink and lane tones in dark mode (neutrals derive from the accent)", () => {
     expect(Object.keys(paletteVars(salbei, "dark")).sort()).toEqual([
       "--accent",
+      "--accent-ink",
       "--k-life",
       "--k-school",
       "--k-work",
     ]);
+    expect(paletteVars(salbei, "dark")["--accent-ink"]).toBe("#ffffff");
   });
 
   it("sets nothing without a valid palette", () => {

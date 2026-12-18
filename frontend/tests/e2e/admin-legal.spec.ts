@@ -10,6 +10,7 @@ const auth = JSON.parse(readFileSync(resolve(_here, ".auth.json"), "utf-8")) as 
 };
 
 async function login(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem("mycv:locale", "de"));
   await page.goto("/login");
   await page.fill("#username", auth.username);
   await page.fill("#password", auth.password);

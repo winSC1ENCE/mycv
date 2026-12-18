@@ -3,7 +3,7 @@
     <p v-if="loading" class="design-state" role="status">{{ t("adminDesign.loading") }}</p>
     <div v-else-if="loadFailed" class="design-state" role="alert">
       <p>{{ t("adminDesign.loadError") }}</p>
-      <button type="button" class="btn" data-test="design-retry" @click="load">
+      <button type="button" class="btn" data-testid="design-retry" @click="load">
         {{ t("adminDesign.retry") }}
       </button>
     </div>
@@ -14,7 +14,7 @@
             class="pal-grid"
             role="radiogroup"
             :aria-label="t('adminDesign.paletteLabel')"
-            data-test="palette-grid"
+            data-testid="palette-grid"
           >
             <button
               v-for="name in paletteNames"
@@ -41,7 +41,7 @@
         </AdminCard>
 
         <AdminCard :title="t('adminDesign.previewTitle')">
-          <div class="pal-prev" :style="previewStyle" data-test="palette-preview">
+          <div class="pal-prev" :style="previewStyle" data-testid="palette-preview">
             <div class="pp-top">
               <span class="pp-dot" />
               <b>{{ t("adminDesign.previewBrand") }}</b>
@@ -70,7 +70,7 @@
               :model-value="format"
               :options="formatOptions"
               :aria-label="t('adminDesign.format')"
-              data-test="pdf-format"
+              data-testid="pdf-format"
               @update:model-value="pickFormat"
             />
           </div>
@@ -80,14 +80,14 @@
               :model-value="pdfSame ? 'same' : 'own'"
               :options="sameOptions"
               :aria-label="t('adminDesign.pdfPalette')"
-              data-test="pdf-palette-mode"
+              data-testid="pdf-palette-mode"
               @update:model-value="pickSame"
             />
             <select
               v-if="!pdfSame"
               :value="pdfOwn"
               :aria-label="t('adminDesign.pdfPaletteSelect')"
-              data-test="pdf-palette-select"
+              data-testid="pdf-palette-select"
               @change="pickPdfPalette(($event.target as HTMLSelectElement).value)"
             >
               <option v-for="name in paletteNames" :key="name" :value="name">{{ name }}</option>
@@ -102,7 +102,7 @@
             type="button"
             class="btn"
             :disabled="previewBusy"
-            :data-test="`pdf-preview-${lang}`"
+            :data-testid="`pdf-preview-${lang}`"
             @click="previewPdf(lang)"
           >
             {{ t("adminDesign.previewPdfLang", { lang: lang.toUpperCase() }) }}
@@ -124,11 +124,10 @@ import AdminCard from "@/components/admin/ui/AdminCard.vue";
 import AdminPage from "@/components/admin/ui/AdminPage.vue";
 import SegControl from "@/components/admin/ui/SegControl.vue";
 import { designApi, type DesignWrite, type PdfDesign, type PdfVariant } from "@/api/admin/design";
-import { useAdminPalette, type AdminPalette } from "@/composables/useAdminPalette";
+import { adminAccentInk, useAdminPalette, type AdminPalette } from "@/composables/useAdminPalette";
 import { useAdminTheme } from "@/composables/useAdminTheme";
 import { useAutosave } from "@/composables/useAutosave";
 import { useUndoToast } from "@/composables/useUndoToast";
-import { DEFAULT_PALETTE, PALETTES, paletteTokens } from "./palettes";
 import { registerLocales } from "./registerLocales";
 
 /** Allowed PDF formats (backend: `full` only with design `a`). Key is `design-variant`. */
@@ -158,25 +157,27 @@ const firstName = ref("");
 const lastName = ref("");
 const titles = ref({ en: "", de: "" });
 
-const radio = ref(DEFAULT_PALETTE);
+/** Palette of the radio when nothing is chosen; replaced by the server's `default_palette`. */
+const FALLBACK_PALETTE = "Aqua Rosa";
+
+const radio = ref(FALLBACK_PALETTE);
 const format = ref<Format>("a-full");
 const pdfSame = ref(true);
-const pdfOwn = ref(DEFAULT_PALETTE);
-const apiNames = ref<string[]>([]);
-const extraTokens = ref<Record<string, AdminPalette>>({});
+const pdfOwn = ref(FALLBACK_PALETTE);
+const defaultName = ref(FALLBACK_PALETTE);
+/** All palettes with their tokens, in the order of the backend (`/cv/pdf/options/`). */
+const tokens = ref<Record<string, AdminPalette>>({});
 
 const previewBusy = ref(false);
 const previewError = ref("");
 
-const tokens = computed<Record<string, AdminPalette>>(() => ({
-  ...PALETTES,
-  ...extraTokens.value,
-}));
-/** All palettes with known tokens; the backend order wins, tokens of unknown names are missing. */
-const paletteNames = computed<string[]>(() => {
-  const known = apiNames.value.filter((name) => name in tokens.value);
-  return known.length ? known : Object.keys(tokens.value);
-});
+const paletteNames = computed<string[]>(() => Object.keys(tokens.value));
+
+/** Tokens for a palette name; unknown names fall back to the default palette. */
+function paletteTokens(name: string): AdminPalette {
+  const key = name in tokens.value ? name : defaultName.value;
+  return { name: key, ...tokens.value[key] };
+}
 
 const formatOptions = computed(() =>
   FORMATS.map((value) => ({ value, label: t(`adminDesign.formats.${value}`) })),
@@ -202,6 +203,7 @@ const previewStyle = computed(() => {
   const p = paletteTokens(radio.value);
   const base: Record<string, string> = {
     "--pv-accent": p.accent,
+    "--pv-accent-ink": adminAccentInk(p.accent),
     "--pv-work": p.work,
     "--pv-school": p.school,
     "--pv-life": p.life,
@@ -294,20 +296,24 @@ async function load(): Promise<void> {
   loading.value = true;
   loadFailed.value = false;
   try {
-    const [person, names] = await Promise.all([
+    const [person, options] = await Promise.all([
       designApi.load(),
-      designApi.paletteNames().catch(() => [] as string[]),
+      designApi.palettes().catch(() => null),
     ]);
-    apiNames.value = names;
+    const all: Record<string, AdminPalette> = { ...(options?.palettes ?? {}) };
+    // Without the options the current palette of the person is still shown.
+    if (person.palette?.name && !(person.palette.name in all)) {
+      all[person.palette.name] = person.palette;
+    }
+    if (!Object.keys(all).length) throw new Error("no palettes");
+    tokens.value = all;
+    defaultName.value = options?.default_palette ?? person.palette?.name ?? FALLBACK_PALETTE;
     slug.value = person.slug;
     updatedAt.value = person.updated_at;
     firstName.value = person.first_name ?? "";
     lastName.value = person.last_name ?? "";
     titles.value = { en: person.title ?? "", de: person.title_de ?? "" };
-    if (person.palette?.name && !(person.palette.name in PALETTES)) {
-      extraTokens.value = { [person.palette.name]: person.palette };
-    }
-    radio.value = person.radio_palette || DEFAULT_PALETTE;
+    radio.value = person.radio_palette || defaultName.value;
     format.value =
       person.pdf_design === "b"
         ? "b-onepager"
@@ -424,7 +430,8 @@ onMounted(load);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: var(--pv-accent);
+  /* The raw accent has only about 3:1 on the surface: darken (light) or lighten (dark). */
+  color: color-mix(in srgb, var(--pv-accent) 60%, var(--pv-ink));
 }
 .pp-card {
   background: var(--pv-surface);
@@ -457,7 +464,7 @@ onMounted(load);
 .pp-btn {
   justify-self: start;
   background: var(--pv-accent);
-  color: #fff;
+  color: var(--pv-accent-ink);
   border-radius: 999px;
   padding: 8px 16px;
   font-weight: 700;

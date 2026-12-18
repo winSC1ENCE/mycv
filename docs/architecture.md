@@ -71,6 +71,10 @@ GET /  →  Caddy  →  Vue (nginx serves dist/)
 
 `/admin/chapters` (`views/admin/chapters/`) lists chapters grouped by kind with a visibility badge, filters (`?kind=`, `?visibility=`), and one form for create/edit (DE and EN side by side, title autofocus, Enter saves, per-field errors from 400 `{field: [message]}`). Dates follow the precision (year, month+year, full date); an empty end ("until today" checkbox) is sent as `null`, a hobby may have no start. API module `api/adminChapters.ts` (`/api/admin/chapters/`), state in a Pinia store. Texts live in `chapters/locales/{de,en}.json` and are merged at runtime (`registerLocales.ts`, called by the layout and the view), so the shared locale files stay untouched until the visual redesign.
 
+### Admin frontend (U3)
+
+`views/admin/AdminLayout.vue` is the shell (sidebar, theme, save-status pill, undo toast). It loads the person's `radio_palette` tokens once on startup (`designApi.load`, `useAdminPalette`) and applies them as CSS variables on the admin root, so every admin page shows the chosen palette. One folder per page under `views/admin/` (`overview`, `chapters`, `stack`, `person`, `design`, `applications`, `media`, `legal`, `access`), each with its own locale files merged at runtime (`registerLocales.ts`); API modules in `api/admin/`; shared building blocks in `components/admin/ui/` (see its README) and the composables `useAutosave`, `useSaveStatus`, `useUndoToast`, `useAdminTheme`, `useAdminPalette`. The application list and detail show and edit the status with `SegControl`.
+
 ### Admin write
 
 ```
@@ -96,6 +100,10 @@ Contract: `docs/concept/admin-umbau.md`. All in `apps/cv/` (`views.py`, `seriali
 - `/api/languages/` (public read, staff write, optimistic lock), `/api/admin/privacy-sections/` (staff CRUD, optimistic lock, body at most 4000 characters) and `/api/privacy-sections/` (public, visible sections in order, unpaginated).
 - `Technology.level` (1-5) is writable, `slug` is read-only. Certificates require `chapter` on create and update (legacy rows without chapter are listed with `?orphans=1`, `?chapter=<id>` filters; both staff-only).
 - `/api/media-assets/` returns `usage` (`{type: chapter|certificate|person, id, label}`), filters `?kind=` and `?unused=1`, and writes the credit fields (licence, author, source) with the same validation as the chapter media API.
+- `GET /api/cv/pdf/options/` (staff) returns `palettes` as a map `name -> tokens` (the eight colour tokens, in `palettes.toml` order); the admin Design page loads the picker from it (no copy in the frontend).
+- `/api/media-assets/` also takes `?search=` (file name, alt text, author); `DELETE` answers 409 while a chapter still uses the file. Certificate usage entries carry `chapter_id`. The admin chapter payload lists all certificates of a chapter, published or not, so list badges are correct.
+- The locked serializers of `Language` and `PrivacySection` declare `expected_updated_at` (write only) in the OpenAPI schema.
+- `Readme.status` (`draft`, `sent`, `interview`, `closed`, default `draft`, migration 0035) is part of the readme API; `/api/admin/readmes/` filters by `?status=`. The admin overview ignores closed applications for "open application without letter".
 - `DELETE /api/access-keys/<id>/` returns 409 while the key is active and not expired; `label` is required.
 
 ### Chapter media admin API
@@ -177,7 +185,7 @@ Session-based, browser-native:
 WeasyPrint renders **separate** stylesheets (`backend/templates/exports/cv_design/`: `base.css` plus one file per design) rather than reusing the web CSS - the print engine has different layout semantics. The CV is a fixed one-pager (A4, absolute positioning, signal bars for ratings, timeline with numbered and lettered stations); long texts are shortened in `cv_design.py`. Colours come from a palette (`:root` tokens). The pilots live in `design/pdf/`. Fonts (Inter + JetBrains Mono) are embedded via `@font-face` with absolute file paths so WeasyPrint can resolve them without a base URL.
 
 Both export endpoints (`/api/cv/pdf/`, `/api/cv/certificates/pdf/`) are staff-only and
-triggered from the admin Dashboard **Exports** card (EN/DE). The card offers variant, design, palette and (full version) a project selection; `GET /api/cv/pdf/options/` (staff-only) lists the palettes and published projects for it. The **Certificates PDF**
+triggered from the **Export** card of the admin overview (EN/DE, uses the PDF defaults of the person; they are edited on the Design page). `GET /api/cv/pdf/options/` (staff-only) lists the palettes (name to tokens), the person's defaults and the published projects. The **Certificates PDF**
 (`CertificatesPdfView`) bundles the documents attached to published work/education chapters
 (`ChapterMedia` role `attachment`): a full-bleed cover, then a CI header page
 per entry (role·company / degree·institution). Image attachments embed inline via `file://`

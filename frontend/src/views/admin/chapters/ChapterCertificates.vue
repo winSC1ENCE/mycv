@@ -7,7 +7,7 @@
         v-if="items.length"
         :items="items"
         class="list"
-        data-test="cert-list"
+        data-testid="cert-list"
         @reorder="onReorder"
       >
         <template #item="{ item, onHandleKeydown }">
@@ -27,7 +27,7 @@
       </SortableList>
       <div v-else class="empty">{{ t("adminChapters.cert.empty") }}</div>
       <p class="add-line">
-        <button type="button" class="btn" data-test="cert-add" @click="add">
+        <button type="button" class="btn" data-testid="cert-add" @click="add">
           {{ t("adminChapters.cert.add") }}
         </button>
       </p>

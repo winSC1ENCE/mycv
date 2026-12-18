@@ -27,6 +27,7 @@
     "deleted": "Kapitel \"{title}\" geloescht",
     "deleteHint": "Beim Loeschen bleibt {n} Zertifikat ohne Kapitel zurueck. | Beim Loeschen bleiben {n} Zertifikate ohne Kapitel zurueck.",
     "deleteError": "Kapitel konnte nicht geloescht werden.",
+    "rollbackError": "Einige Medienverknuepfungen konnten nicht wiederhergestellt werden; Medien des Kapitels pruefen.",
     "kind": {
       "work": "Beruf",
       "education": "Ausbildung",

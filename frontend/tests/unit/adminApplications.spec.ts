@@ -21,8 +21,8 @@ const api = vi.hoisted(() => ({
   getPdfOptions: vi.fn(),
 }));
 vi.mock("@/api/admin/applications", () => api);
-vi.mock("@/utils/readme", async (orig) => ({
-  ...(await orig<typeof import("@/utils/readme")>()),
+vi.mock("@/utils/readme", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@/utils/readme")),
   renderMermaidImages: vi.fn(async () => []),
   renderMermaidSvgs: vi.fn(async () => []),
 }));
@@ -37,6 +37,7 @@ function app(id: number, over: Record<string, unknown> = {}) {
   return {
     id,
     name: `Firma ${id}`,
+    status: "draft",
     content: "",
     content_de: "",
     version: "v1.0.0",
@@ -86,7 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   api.getPdfOptions.mockResolvedValue({
-    palettes: [],
+    palettes: {},
     default_palette: "",
     person_default: { design: "a", variant: "onepager", palette: "" },
     projects: [{ slug: "p1", name: "Projekt 1", show_in_pdf: true }],
@@ -113,6 +114,35 @@ describe("AdminApplicationsView", () => {
     expect(rows[1].text()).not.toContain("Schreiben fehlt");
   });
 
+  it("shows the status badge and filters the list by status", async () => {
+    api.listApplications.mockResolvedValue([
+      app(1, { status: "sent" }),
+      app(2),
+      app(3, { status: "closed" }),
+    ]);
+    api.listKeys.mockResolvedValue([]);
+    const { w } = await mountWith(AdminApplicationsView, "/admin/bewerbungen/0");
+    expect(w.findAll("[data-testid=app-status]").map((b) => b.text())).toEqual([
+      "Erledigt",
+      "Entwurf",
+      "Gesendet",
+    ]);
+    const buttons = w.get("[data-testid=app-filter]").findAll("button");
+    expect(buttons.map((b) => b.text())).toEqual([
+      "Alle",
+      "Entwurf",
+      "Gesendet",
+      "Gespraech",
+      "Erledigt",
+    ]);
+    await buttons[2].trigger("click");
+    expect(w.findAll("[data-testid=app-row]")).toHaveLength(1);
+    expect(w.get("[data-testid=app-row]").text()).toContain("Firma 1");
+    await buttons[3].trigger("click");
+    expect(w.find("[data-testid=app-row]").exists()).toBe(false);
+    expect(w.find(".empty").exists()).toBe(true);
+  });
+
   it("shows the empty state and the load error", async () => {
     api.listApplications.mockResolvedValue([]);
     api.listKeys.mockResolvedValue([]);
@@ -125,6 +155,25 @@ describe("AdminApplicationsView", () => {
 });
 
 describe("AdminApplicationDetailView", () => {
+  it("edits the status with the segmented control and saves it", async () => {
+    api.getApplication.mockResolvedValue(app(1, { status: "sent" }));
+    const { w } = await mountWith(AdminApplicationDetailView, "/admin/bewerbungen/1");
+    const buttons = w.get("[data-testid=app-status]").findAll("button");
+    expect(buttons.map((b) => b.attributes("aria-pressed"))).toEqual([
+      "false",
+      "true",
+      "false",
+      "false",
+    ]);
+    vi.useFakeTimers();
+    await buttons[3].trigger("click");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(api.patchApplication).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ status: "closed" }),
+    );
+  });
+
   it("loads an application, autosaves edits and shows the key", async () => {
     api.getApplication.mockResolvedValue(app(1, { access_key: 9 }));
     api.getKey.mockResolvedValue(KEY);

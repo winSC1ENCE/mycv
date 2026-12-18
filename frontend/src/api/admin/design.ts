@@ -42,13 +42,10 @@ export const designApi = {
     const { data } = await http.patch<DesignState>(`/cv/${slug}/`, payload);
     return data;
   },
-  /**
-   * Names of all palettes the backend knows (`/cv/pdf/options/`). The endpoint lists names only,
-   * the colour tokens are in `views/admin/design/palettes.ts`.
-   */
-  async paletteNames(): Promise<string[]> {
-    const options = await cvApi.pdfOptions();
-    return Array.isArray(options.palettes) ? options.palettes.map(String) : [];
+  /** All palettes (name to tokens, backend order) and the default name (`/cv/pdf/options/`). */
+  async palettes(): Promise<{ palettes: Record<string, AdminPalette>; default_palette: string }> {
+    const { palettes, default_palette } = await cvApi.pdfOptions();
+    return { palettes, default_palette };
   },
   /** Render the CV with the given defaults inline (preview in a new tab). */
   async previewPdf(

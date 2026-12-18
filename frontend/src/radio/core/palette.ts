@@ -108,10 +108,11 @@ export function paletteVars(
   const p = validPalette(palette);
   if (p === null) return {};
   const lanes = { "--k-work": p.work, "--k-school": p.school, "--k-life": p.life };
-  if (theme === "dark") return { "--accent": p.accent, ...lanes };
+  // The accent (and the text on it) is the same in both themes; the surfaces are derived in dark.
+  const accent = { "--accent": p.accent, "--accent-ink": accentInk(p) };
+  if (theme === "dark") return { ...accent, ...lanes };
   return {
-    "--accent": p.accent,
-    "--accent-ink": accentInk(p),
+    ...accent,
     ...lanes,
     "--bg": p.bg,
     "--surface": p.surface,

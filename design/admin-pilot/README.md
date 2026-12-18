@@ -1,5 +1,7 @@
 # Admin pilot (U3-1, #37)
 
+Status: the pilot is now implemented in the Vue app (`frontend/src/views/admin/`, contract and status in [`docs/concept/admin-umbau.md`](../../docs/concept/admin-umbau.md)). This folder stays as the visual reference.
+
 Clickable prototype of the new admin (static HTML, CSS, vanilla JS, no build step). Not deployed and not part of the Vue app. Data are placeholders and stay in the browser (`localStorage`); "Pilot zuruecksetzen" on the overview restores them.
 
 Open `index.html` in a browser (file or any static server). Look and tokens follow the radio (`frontend/src/radio/styles/tokens.css`, palette "Salbei"), light and dark.

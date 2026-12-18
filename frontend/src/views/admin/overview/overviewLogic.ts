@@ -11,9 +11,9 @@ export function missingDe(c: OverviewChapter): boolean {
   return Boolean((c.title && !c.title_de) || (c.summary && !c.summary_de));
 }
 
-/** Application without a motivation letter in either language. */
+/** Open application (not closed) without a motivation letter in either language. */
 export function withoutLetter(a: Readme): boolean {
-  return !a.letter_content && !a.letter_content_de;
+  return a.status !== "closed" && !a.letter_content && !a.letter_content_de;
 }
 
 /** Certificate that belongs to a chapter but has no file attached. */

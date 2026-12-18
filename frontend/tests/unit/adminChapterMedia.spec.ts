@@ -84,19 +84,19 @@ describe("ChapterMediaSection", () => {
 
   it("is inactive for an unsaved chapter", async () => {
     const w = await mountSection(null);
-    expect(w.find("[data-test=media-save-first]").exists()).toBe(true);
-    expect(w.find("[data-test=media-drop]").exists()).toBe(false);
+    expect(w.find("[data-testid=media-save-first]").exists()).toBe(true);
+    expect(w.find("[data-testid=media-drop]").exists()).toBe(false);
     expect(api.list).not.toHaveBeenCalled();
   });
 
   it("lists media with a link to the library and no alt, licence or focal editing", async () => {
     const w = await mountSection(5);
-    const items = w.findAll("[data-test=media-item]");
+    const items = w.findAll("[data-testid=media-item]");
     expect(items).toHaveLength(2);
-    expect(w.find("[data-test=media-alt]").exists()).toBe(false);
-    expect(w.find("[data-test=media-credit]").exists()).toBe(false);
-    expect(w.find("[data-test=media-focal]").exists()).toBe(false);
-    const edit = items[0].get("[data-test=media-edit-link]");
+    expect(w.find("[data-testid=media-alt]").exists()).toBe(false);
+    expect(w.find("[data-testid=media-credit]").exists()).toBe(false);
+    expect(w.find("[data-testid=media-focal]").exists()).toBe(false);
+    const edit = items[0].get("[data-testid=media-edit-link]");
     expect(edit.attributes("href")).toBe("/admin/medien?id=101");
     expect(edit.text()).toBe("Edit in the media library");
   });
@@ -104,7 +104,7 @@ describe("ChapterMediaSection", () => {
   it("uploads files and reloads", async () => {
     api.upload.mockResolvedValue(link(3, 2));
     const w = await mountSection(5);
-    const input = w.get("[data-test=media-input]");
+    const input = w.get("[data-testid=media-input]");
     const file = new File(["x"], "a.png", { type: "image/png" });
     Object.defineProperty(input.element, "files", { value: [file], configurable: true });
     await input.trigger("change");
@@ -116,7 +116,7 @@ describe("ChapterMediaSection", () => {
   it("changes the role and the key flag", async () => {
     api.update.mockResolvedValue({ requires_key: true });
     const w = await mountSection(5);
-    await w.findAll("[data-test=media-role]")[1].setValue("cover");
+    await w.findAll("[data-testid=media-role]")[1].setValue("cover");
     await flushPromises();
     expect(api.update).toHaveBeenCalledWith(5, 2, { role: "cover" });
     await w.findAll("input[role=switch]")[0].setValue(true);
@@ -127,7 +127,7 @@ describe("ChapterMediaSection", () => {
   it("changes the image fit", async () => {
     api.update.mockResolvedValue({ media: { fit: "contain", effective_fit: "contain" } });
     const w = await mountSection(5);
-    await w.findAll("[data-test=media-fit]")[0].setValue("contain");
+    await w.findAll("[data-testid=media-fit]")[0].setValue("contain");
     await flushPromises();
     expect(api.update).toHaveBeenCalledWith(5, 1, { fit: "contain" });
   });
@@ -136,7 +136,7 @@ describe("ChapterMediaSection", () => {
     api.update.mockResolvedValue(link(1, 1));
     const w = await mountSection(5);
     await w
-      .findAll("[data-test=media-item] .drag-handle")[0]
+      .findAll("[data-testid=media-item] .drag-handle")[0]
       .trigger("keydown", { key: "ArrowDown", altKey: true });
     await flushPromises();
     expect(api.update).toHaveBeenCalledWith(5, 2, { order: 0 });
@@ -147,7 +147,7 @@ describe("ChapterMediaSection", () => {
     api.remove.mockResolvedValue(undefined);
     api.link.mockResolvedValue(link(9, 0));
     const w = await mountSection(5);
-    await w.findAll("[data-test=media-remove]")[0].trigger("click");
+    await w.findAll("[data-testid=media-remove]")[0].trigger("click");
     await flushPromises();
     expect(api.remove).toHaveBeenCalledWith(5, 1);
     const toast = useUndoToast();
@@ -168,9 +168,9 @@ describe("ChapterMediaSection", () => {
     ]);
     api.link.mockResolvedValue(link(3, 2));
     const w = await mountSection(5);
-    await w.get("[data-test=media-library]").trigger("click");
+    await w.get("[data-testid=media-library]").trigger("click");
     await flushPromises();
-    const offered = w.findAll("[data-test=media-library-item]");
+    const offered = w.findAll("[data-testid=media-library-item]");
     expect(offered).toHaveLength(1);
     await offered[0].trigger("click");
     await flushPromises();
@@ -180,8 +180,8 @@ describe("ChapterMediaSection", () => {
   it("shows an error and reloads when an action fails", async () => {
     api.update.mockRejectedValue(new Error("x"));
     const w = await mountSection(5);
-    await w.findAll("[data-test=media-role]")[0].setValue("gallery");
+    await w.findAll("[data-testid=media-role]")[0].setValue("gallery");
     await flushPromises();
-    expect(w.get("[data-test=media-error]").text()).toBe("Media action failed.");
+    expect(w.get("[data-testid=media-error]").text()).toBe("Media action failed.");
   });
 });

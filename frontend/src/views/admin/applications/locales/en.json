@@ -15,7 +15,16 @@
     "missingEn": "EN missing",
     "unpublished": "hidden",
     "open": "Open {name}",
-    "note": "An application bundles README, motivation letter and access link, plus the PDF export."
+    "note": "An application bundles README, motivation letter and access link, plus the PDF export.",
+    "statuses": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "interview": "Interview",
+      "closed": "Closed"
+    },
+    "filterAll": "All",
+    "filterLabel": "Filter by status",
+    "emptyFilter": "No application with this status."
   },
   "adminApplicationDetail": {
     "title": "Application",
@@ -84,6 +93,13 @@
     "delete": "Delete",
     "deleted": "Application \"{name}\" deleted",
     "deletedKeep": "Application \"{name}\" deleted, the access link stays (block it under Access links)",
-    "restoreError": "Restore failed."
+    "restoreError": "Restore failed.",
+    "status": "Status",
+    "statuses": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "interview": "Interview",
+      "closed": "Closed"
+    }
   }
 }

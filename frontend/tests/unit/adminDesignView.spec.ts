@@ -8,13 +8,26 @@ import { useAdminPalette } from "@/composables/useAdminPalette";
 const api = vi.hoisted(() => ({
   load: vi.fn(),
   save: vi.fn(),
-  paletteNames: vi.fn(),
+  palettes: vi.fn(),
   previewPdf: vi.fn(),
 }));
 vi.mock("@/api/admin/design", () => ({ designApi: api }));
 
 import AdminDesignView from "@/views/admin/design/AdminDesignView.vue";
-import { PALETTES } from "@/views/admin/design/palettes";
+
+const base = {
+  accent: "#6b8f71",
+  work: "#5d7f98",
+  school: "#6b8f71",
+  life: "#c79563",
+  bg: "#f4f6f1",
+  surface: "#fdfefb",
+  ink: "#1f2a22",
+  muted: "#627066",
+};
+const PALETTES: Record<string, typeof base> = Object.fromEntries(
+  ["Salbei", "Mint", "Aqua Rosa"].map((name) => [name, base]),
+);
 
 const person = {
   slug: "jane",
@@ -40,7 +53,7 @@ beforeEach(() => {
   resetSaveStatus();
   useAdminPalette().setPalette(null);
   api.load.mockResolvedValue({ ...person });
-  api.paletteNames.mockResolvedValue(Object.keys(PALETTES));
+  api.palettes.mockResolvedValue({ palettes: PALETTES, default_palette: "Aqua Rosa" });
   api.save.mockImplementation(async () => ({ ...person, updated_at: "2026-01-02T00:00:00Z" }));
 });
 afterEach(() => {
@@ -56,7 +69,7 @@ describe("AdminDesignView", () => {
     expect(tiles).toHaveLength(Object.keys(PALETTES).length);
     expect(w.find('[data-palette="Aqua Rosa"]').attributes("aria-checked")).toBe("true");
     expect(useAdminPalette().palette.value?.name).toBe("Aqua Rosa");
-    expect(w.find("[data-test=palette-preview]").text()).toContain("Jane Doe");
+    expect(w.find("[data-testid=palette-preview]").text()).toContain("Jane Doe");
   });
 
   it("saves a palette change after 700 ms with the version token and offers undo", async () => {
@@ -84,7 +97,7 @@ describe("AdminDesignView", () => {
 
   it("maps the three formats to design and variant", async () => {
     const w = await mountView();
-    const buttons = w.find("[data-test=pdf-format]").findAll("button");
+    const buttons = w.find("[data-testid=pdf-format]").findAll("button");
     expect(buttons.map((b) => b.text())).toEqual([
       "Lebenslauf",
       "Einseiter klassisch",
@@ -101,16 +114,16 @@ describe("AdminDesignView", () => {
   it("falls back to a one-pager for an invalid stored combination", async () => {
     api.load.mockResolvedValue({ ...person, pdf_design: "b", pdf_variant: "full" });
     const w = await mountView();
-    const pressed = w.find("[data-test=pdf-format]").findAll("button[aria-pressed=true]");
+    const pressed = w.find("[data-testid=pdf-format]").findAll("button[aria-pressed=true]");
     expect(pressed.map((b) => b.text())).toEqual(["Einseiter zweispaltig"]);
   });
 
   it("PDF palette: 'Wie Radio' stores an empty value, 'Eigene' a name", async () => {
     const w = await mountView();
-    expect(w.find("[data-test=pdf-palette-select]").exists()).toBe(false);
-    const modes = w.find("[data-test=pdf-palette-mode]").findAll("button");
+    expect(w.find("[data-testid=pdf-palette-select]").exists()).toBe(false);
+    const modes = w.find("[data-testid=pdf-palette-mode]").findAll("button");
     await modes[1].trigger("click");
-    const select = w.find("[data-test=pdf-palette-select]");
+    const select = w.find("[data-testid=pdf-palette-select]");
     expect((select.element as HTMLSelectElement).value).toBe("Aqua Rosa");
     await select.setValue("Mint");
     await vi.advanceTimersByTimeAsync(700);
@@ -127,7 +140,7 @@ describe("AdminDesignView", () => {
     URL.revokeObjectURL = vi.fn();
     api.previewPdf.mockResolvedValue(new Blob(["%PDF"]));
     const w = await mountView();
-    await w.find("[data-test=pdf-preview-en]").trigger("click");
+    await w.find("[data-testid=pdf-preview-en]").trigger("click");
     await flushPromises();
     expect(api.previewPdf).toHaveBeenCalledWith("en", "a", "full", "");
     expect(tab.location.href).toBe("blob:x");
@@ -138,7 +151,7 @@ describe("AdminDesignView", () => {
     vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
     api.previewPdf.mockRejectedValue({ response: { status: 404 } });
     const w = await mountView();
-    await w.find("[data-test=pdf-preview-de]").trigger("click");
+    await w.find("[data-testid=pdf-preview-de]").trigger("click");
     await flushPromises();
     expect(tab.close).toHaveBeenCalled();
     expect(w.find(".error").text()).toContain("veröffentlichten");
@@ -148,14 +161,21 @@ describe("AdminDesignView", () => {
     api.load.mockRejectedValueOnce(new Error("x"));
     const w = await mountView();
     expect(w.find("[role=alert]").exists()).toBe(true);
-    await w.find("[data-test=design-retry]").trigger("click");
+    await w.find("[data-testid=design-retry]").trigger("click");
     await flushPromises();
     expect(w.findAll("[data-palette]").length).toBeGreaterThan(0);
   });
 
-  it("falls back to the bundled palettes when the options endpoint fails", async () => {
-    api.paletteNames.mockResolvedValue([]);
+  it("shows only the current palette when the options endpoint fails", async () => {
+    api.palettes.mockRejectedValue(new Error("down"));
+    api.load.mockResolvedValue({ ...person, palette: { name: "Aqua Rosa", ...base } });
     const w = await mountView("en");
-    expect(w.findAll("[data-palette]")).toHaveLength(Object.keys(PALETTES).length);
+    expect(w.findAll("[data-palette]")).toHaveLength(1);
+  });
+
+  it("shows the load error when there are no palettes at all", async () => {
+    api.palettes.mockRejectedValue(new Error("down"));
+    const w = await mountView("en");
+    expect(w.find("[role=alert]").exists()).toBe(true);
   });
 });

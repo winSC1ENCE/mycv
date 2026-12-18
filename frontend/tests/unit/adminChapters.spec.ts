@@ -257,37 +257,37 @@ describe("chapter helpers (admin rebuild)", () => {
 describe("AdminChaptersView", () => {
   it("lists chapters with badges", async () => {
     const { w } = await mountAt("/admin/kapitel");
-    const rows = w.findAll("[data-test=chapter-row]");
+    const rows = w.findAll("[data-testid=chapter-row]");
     expect(rows).toHaveLength(3);
     expect(rows[0].text()).toContain("Ingenieur");
     expect(rows[0].text()).toContain("2 certificates");
     expect(rows[0].text()).toContain("File missing");
     expect(rows[0].text()).toContain("PDF");
     expect(rows[1].text()).toContain("DE missing");
-    expect(rows[1].find("[data-test=visibility-badge]").text()).toBe("Private");
-    expect(rows[0].find("[data-test=visibility-badge]").exists()).toBe(false);
+    expect(rows[1].find("[data-testid=visibility-badge]").text()).toBe("Private");
+    expect(rows[0].find("[data-testid=visibility-badge]").exists()).toBe(false);
     w.unmount();
   });
 
   it("filters by search, lane and certificate", async () => {
     const { w } = await mountAt("/admin/kapitel");
-    await w.get("[data-test=chapter-search]").setValue("eth");
-    expect(w.findAll("[data-test=chapter-row]")).toHaveLength(1);
-    await w.get("[data-test=chapter-search]").setValue("");
-    await w.get("[data-test=filter-hobby]").trigger("click");
-    expect(w.findAll("[data-test=chapter-row]")).toHaveLength(1);
-    await w.get("[data-test=filter-hobby]").trigger("click");
-    await w.get("[data-test=filter-cert]").trigger("click");
-    expect(w.findAll("[data-test=chapter-row]")).toHaveLength(1);
-    await w.get("[data-test=chapter-search]").setValue("zzz");
-    expect(w.find("[data-test=chapter-empty]").exists()).toBe(true);
+    await w.get("[data-testid=chapter-search]").setValue("eth");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=chapter-search]").setValue("");
+    await w.get("[data-testid=filter-hobby]").trigger("click");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=filter-hobby]").trigger("click");
+    await w.get("[data-testid=filter-cert]").trigger("click");
+    expect(w.findAll("[data-testid=chapter-row]")).toHaveLength(1);
+    await w.get("[data-testid=chapter-search]").setValue("zzz");
+    expect(w.find("[data-testid=chapter-empty]").exists()).toBe(true);
     w.unmount();
   });
 
   it("duplicates a chapter as private and opens the copy", async () => {
     api.create.mockResolvedValue(chapter({ id: 9 }));
     const { w, router } = await mountAt("/admin/kapitel");
-    await w.findAll("[data-test=chapter-duplicate]")[0].trigger("click");
+    await w.findAll("[data-testid=chapter-duplicate]")[0].trigger("click");
     await flushPromises();
     const payload = api.create.mock.calls[0][0];
     expect(payload).toMatchObject({
@@ -308,7 +308,7 @@ describe("AdminChaptersView", () => {
 
   it("autosaves the new order after a keyboard move", async () => {
     const { w } = await mountAt("/admin/kapitel");
-    const handles = w.findAll("[data-test=chapter-row] .drag-handle");
+    const handles = w.findAll("[data-testid=chapter-row] .drag-handle");
     await handles[0].trigger("keydown", { key: "ArrowDown", altKey: true });
     await vi.advanceTimersByTimeAsync(800);
     expect(api.order).toHaveBeenCalledOnce();
@@ -340,9 +340,9 @@ describe("AdminChapterDetailView", () => {
   it("switches lane, precision, visibility and the PDF flag", async () => {
     api.update.mockResolvedValue(chapter({ updated_at: "T2" }));
     const { w } = await mountAt("/admin/kapitel/1");
-    await w.get("[data-test=kind-project]").trigger("click");
-    expect(w.find("[data-test=subtype]").exists()).toBe(true);
-    await w.get("[data-test=subtype]").setValue("code");
+    await w.get("[data-testid=kind-project]").trigger("click");
+    expect(w.find("[data-testid=subtype]").exists()).toBe(true);
+    await w.get("[data-testid=subtype]").setValue("code");
     const seg = w.findAll(".seg button").find((b) => b.text() === "Private");
     await seg!.trigger("click");
     await vi.advanceTimersByTimeAsync(800);
@@ -367,7 +367,7 @@ describe("AdminChapterDetailView", () => {
     api.create.mockResolvedValue(chapter({ id: 12, updated_at: "N1" }));
     api.retrieve.mockImplementation(async (id: number) => chapter({ id, updated_at: "N1" }));
     const { w, router } = await mountAt("/admin/kapitel/neu");
-    expect(w.find("[data-test=cert-save-first]").exists()).toBe(true);
+    expect(w.find("[data-testid=cert-save-first]").exists()).toBe(true);
     await w.get("input[id^='bi-'][lang='en']").setValue("Fresh");
     await vi.advanceTimersByTimeAsync(800);
     expect(api.create).not.toHaveBeenCalled();
@@ -382,7 +382,7 @@ describe("AdminChapterDetailView", () => {
       visibility: "private",
     });
     expect(router.currentRoute.value.params.id).toBe("12");
-    expect(w.find("[data-test=cert-save-first]").exists()).toBe(false);
+    expect(w.find("[data-testid=cert-save-first]").exists()).toBe(false);
     expect(api.retrieve).not.toHaveBeenCalled();
     w.unmount();
   });
@@ -423,7 +423,7 @@ describe("AdminChapterDetailView", () => {
     api.link.mockResolvedValue({});
     api.certUpdate.mockResolvedValue({});
     const { w, router } = await mountAt("/admin/kapitel/1");
-    await w.get("[data-test=chapter-delete]").trigger("click");
+    await w.get("[data-testid=chapter-delete]").trigger("click");
     await flushPromises();
     expect(api.mediaRemove).toHaveBeenCalledWith(1, 5);
     expect(api.destroy).toHaveBeenCalledWith(1);
@@ -465,7 +465,7 @@ describe("AdminChapterDetailView", () => {
     api.destroy.mockRejectedValue(new Error("x"));
     api.link.mockResolvedValue({});
     const { w, router } = await mountAt("/admin/kapitel/1");
-    await w.get("[data-test=chapter-delete]").trigger("click");
+    await w.get("[data-testid=chapter-delete]").trigger("click");
     await flushPromises();
     expect(api.link).toHaveBeenCalledWith(1, expect.objectContaining({ media_id: 50 }));
     expect(router.currentRoute.value.name).toBe("admin-chapter");
@@ -476,7 +476,7 @@ describe("AdminChapterDetailView", () => {
   it("shows not found for an unknown chapter", async () => {
     api.retrieve.mockRejectedValue(new Error("404"));
     const { w } = await mountAt("/admin/kapitel/99");
-    expect(w.find("[data-test=chapter-notfound]").exists()).toBe(true);
+    expect(w.find("[data-testid=chapter-notfound]").exists()).toBe(true);
     w.unmount();
   });
 });

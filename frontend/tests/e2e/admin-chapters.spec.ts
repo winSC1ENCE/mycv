@@ -26,11 +26,11 @@ async function login(page: Page): Promise<void> {
 /** Open the list through the app (a hard load of an admin URL can bounce to the login). */
 async function openList(page: Page): Promise<void> {
   await page.goto("/admin/kapitel");
-  await expect(page.locator("[data-test=chapter-search]")).toBeVisible();
+  await expect(page.locator("[data-testid=chapter-search]")).toBeVisible();
 }
 
 const row = (page: Page, title: string) =>
-  page.locator('[data-test="chapter-row"]', { hasText: title });
+  page.locator('[data-testid="chapter-row"]', { hasText: title });
 
 test.describe.configure({ mode: "serial" });
 
@@ -56,7 +56,7 @@ test("a new chapter is created by autosave once title and start are valid", asyn
   // New chapters start private and the slug is not part of the form (E2, E3).
   expect(body.visibility).toBe("private");
   await expect(page).toHaveURL(new RegExp(`/admin/kapitel/${chapterId}$`));
-  await expect(page.locator("[data-test=cert-add]")).toBeVisible();
+  await expect(page.locator("[data-testid=cert-add]")).toBeVisible();
   await expect(page.getByText(/slug/i)).toHaveCount(0);
 });
 
@@ -72,19 +72,19 @@ test("edits autosave and persist", async ({ page }) => {
 
 test("list shows the chapter, filters and the 'with certificate' chip", async ({ page }) => {
   await openList(page);
-  await page.locator("[data-test=chapter-search]").fill(title);
+  await page.locator("[data-testid=chapter-search]").fill(title);
   await expect(row(page, title)).toHaveCount(1);
-  await expect(row(page, title).locator('[data-test="visibility-badge"]')).toBeVisible();
-  await page.locator("[data-test=filter-cert]").click();
+  await expect(row(page, title).locator('[data-testid="visibility-badge"]')).toBeVisible();
+  await page.locator("[data-testid=filter-cert]").click();
   await expect(row(page, title)).toHaveCount(0);
-  await page.locator("[data-test=filter-cert]").click();
-  await page.locator("[data-test=filter-hobby]").click();
+  await page.locator("[data-testid=filter-cert]").click();
+  await page.locator("[data-testid=filter-hobby]").click();
   await expect(row(page, title)).toHaveCount(0);
 });
 
 test("a certificate is added, gets a file and is shown with the radio hint", async ({ page }) => {
   await page.goto(`/admin/kapitel/${chapterId}`);
-  await page.locator("[data-test=cert-add]").click();
+  await page.locator("[data-testid=cert-add]").click();
   const created = page.waitForResponse(isCertCall("POST"));
   await page.locator(".cert-edit input[lang='en']").fill("E2E Zertifikat");
   await page.locator(".cert-edit input[id$='-issuer']").fill("E2E Issuer");
@@ -93,31 +93,31 @@ test("a certificate is added, gets a file and is shown with the radio hint", asy
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
   const patched = page.waitForResponse(isCertCall("PATCH"));
   await page
-    .locator("[data-test=cert-file-input]")
+    .locator("[data-testid=cert-file-input]")
     .setInputFiles({ name: "z.pdf", mimeType: "application/pdf", buffer: pdf });
   expect((await patched).status()).toBe(200);
-  await expect(page.locator("[data-test=badge-radio]")).toBeVisible();
-  await expect(page.locator("[data-test=cert-hint]")).toContainText(/Kachel 2|tile 2/);
+  await expect(page.locator("[data-testid=badge-radio]")).toBeVisible();
+  await expect(page.locator("[data-testid=cert-hint]")).toContainText(/Kachel 2|tile 2/);
 });
 
 test("a deleted certificate comes back with undo", async ({ page }) => {
   await page.goto(`/admin/kapitel/${chapterId}`);
-  await expect(page.locator("[data-test=cert-row]")).toHaveCount(1);
+  await expect(page.locator("[data-testid=cert-row]")).toHaveCount(1);
   const del = page.waitForResponse(isCertCall("DELETE"));
-  await page.locator("[data-test=cert-delete]").click();
+  await page.locator("[data-testid=cert-delete]").click();
   expect((await del).status()).toBe(204);
-  await expect(page.locator("[data-test=cert-row]")).toHaveCount(0);
+  await expect(page.locator("[data-testid=cert-row]")).toHaveCount(0);
   const recreated = page.waitForResponse(isCertCall("POST"));
   await page.getByRole("button", { name: /Rueckgaengig|Rückgängig|Undo/ }).click();
   expect((await recreated).status()).toBe(201);
-  await expect(page.locator("[data-test=cert-row]")).toHaveCount(1);
+  await expect(page.locator("[data-testid=cert-row]")).toHaveCount(1);
 });
 
 test("duplicate creates a private copy and opens it", async ({ page }) => {
   await openList(page);
-  await page.locator("[data-test=chapter-search]").fill(title);
+  await page.locator("[data-testid=chapter-search]").fill(title);
   const posted = page.waitForResponse(isChapterCall("POST"));
-  await row(page, title).locator("[data-test=chapter-duplicate]").click();
+  await row(page, title).locator("[data-testid=chapter-duplicate]").click();
   const resp = await posted;
   expect(resp.status()).toBe(201);
   const copy = (await resp.json()) as { id: number; visibility: string };
@@ -125,7 +125,7 @@ test("duplicate creates a private copy and opens it", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/admin/kapitel/${copy.id}$`));
   // tidy up the copy
   const del = page.waitForResponse(isChapterCall("DELETE"));
-  await page.locator("[data-test=chapter-delete]").click();
+  await page.locator("[data-testid=chapter-delete]").click();
   expect((await del).status()).toBe(204);
 });
 
@@ -146,7 +146,7 @@ test("delete has no dialog; undo restores, then the chapter is removed for good"
     throw new Error("no confirmation dialog expected");
   });
   const del = page.waitForResponse(isChapterCall("DELETE"));
-  await page.locator("[data-test=chapter-delete]").click();
+  await page.locator("[data-testid=chapter-delete]").click();
   expect((await del).status()).toBe(204);
   await expect(page).toHaveURL(/\/admin\/kapitel$/);
   const restored = page.waitForResponse(isChapterCall("POST"));
@@ -155,6 +155,6 @@ test("delete has no dialog; undo restores, then the chapter is removed for good"
   // remove the restored chapter (and its certificate) to leave nothing behind
   await page.goto(`/admin/kapitel/${back.id}`);
   const del2 = page.waitForResponse(isChapterCall("DELETE"));
-  await page.locator("[data-test=chapter-delete]").click();
+  await page.locator("[data-testid=chapter-delete]").click();
   expect((await del2).status()).toBe(204);
 });

@@ -10,6 +10,7 @@ const auth = JSON.parse(readFileSync(resolve(_here, ".auth.json"), "utf-8")) as 
 };
 
 test("admin picks a radio palette and a PDF format, both autosave", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mycv:locale", "de"));
   await page.goto("/login");
   await page.fill("#username", auth.username);
   await page.fill("#password", auth.password);
@@ -34,19 +35,20 @@ test("admin picks a radio palette and a PDF format, both autosave", async ({ pag
 
   const format = page
     .getByTestId("pdf-format")
-    .getByRole("button", { name: "Einseiter klassisch" });
+    .getByRole("button", { name: "Einseiter zweispaltig" });
   const savedFormat = page.waitForResponse(
     (r) => /\/api\/cv\/[^/]+\/$/.test(r.url()) && r.request().method() === "PATCH",
   );
   await format.click();
   const respFormat = await savedFormat;
   const body = (await respFormat.json()) as { pdf_design: string; pdf_variant: string };
-  expect(body.pdf_design).toBe("a");
+  expect(body.pdf_design).toBe("b");
   expect(body.pdf_variant).toBe("onepager");
 });
 
 test("design page fits a 360 px screen without horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("mycv:locale", "de"));
   await page.goto("/login");
   await page.fill("#username", auth.username);
   await page.fill("#password", auth.password);

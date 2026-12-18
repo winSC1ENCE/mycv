@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   patchMedia: vi.fn(),
   deleteMedia: vi.fn(),
   restoreMedia: vi.fn(),
+  fetchMediaFile: vi.fn(),
 }));
 vi.mock("@/api/admin/media", () => api);
 vi.mock("@/components/admin/FileUpload.vue", () => ({
@@ -76,6 +77,7 @@ describe("AdminMediaView", () => {
     vi.clearAllMocks();
     api.listMedia.mockResolvedValue(LIST.map((m) => ({ ...m })));
     api.patchMedia.mockImplementation(async (_id: number, p: unknown) => p);
+    api.fetchMediaFile.mockResolvedValue(new Blob(["x"]));
   });
 
   it("lists all media with badges", async () => {
@@ -226,7 +228,7 @@ describe("AdminMediaView", () => {
     expect(toast.canUndo.value).toBe(true);
     await toast.undo();
     await flushPromises();
-    expect(api.restoreMedia).toHaveBeenCalled();
+    expect(api.restoreMedia).toHaveBeenCalledWith(expect.anything(), expect.any(Blob));
     expect(router.currentRoute.value.query.id).toBe("50");
     expect(w.findAll("[data-testid=media-card]")).toHaveLength(3);
   });

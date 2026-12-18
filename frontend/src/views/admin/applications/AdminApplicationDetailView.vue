@@ -50,6 +50,15 @@
             <input id="app-ver" v-model="form.version" placeholder="v1.0.0" />
           </div>
         </div>
+        <div class="field">
+          <span class="lbl">{{ t("adminApplicationDetail.status") }}</span>
+          <SegControl
+            v-model="form.status"
+            :options="statusOptions"
+            :aria-label="t('adminApplicationDetail.status')"
+            data-testid="app-status"
+          />
+        </div>
         <SwitchToggle v-model="form.is_published" :label="t('adminApplicationDetail.published')" />
       </AdminCard>
 
@@ -117,6 +126,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import AdminCard from "@/components/admin/ui/AdminCard.vue";
 import AdminPage from "@/components/admin/ui/AdminPage.vue";
+import SegControl from "@/components/admin/ui/SegControl.vue";
 import SwitchToggle from "@/components/admin/ui/SwitchToggle.vue";
 import { useAutosave } from "@/composables/useAutosave";
 import { useUndoToast } from "@/composables/useUndoToast";
@@ -138,9 +148,11 @@ import ApplicationLinkCard from "./ApplicationLinkCard.vue";
 import ApplicationPdfCard from "./ApplicationPdfCard.vue";
 import ApplicationTextCard from "./ApplicationTextCard.vue";
 import { registerLocales } from "./registerLocales";
+import { APPLICATION_STATUSES, type ApplicationStatus } from "./status";
 
 interface Form {
   name: string;
+  status: ApplicationStatus;
   letter_reference: string;
   version: string;
   content: string;
@@ -171,6 +183,7 @@ let hydrating = false;
 function blank(): Form {
   return {
     name: "",
+    status: "draft",
     letter_reference: "",
     version: "v1.0.0",
     content: "",
@@ -185,6 +198,7 @@ function blank(): Form {
 function toForm(a: Application): Form {
   return {
     name: a.name,
+    status: a.status ?? "draft",
     letter_reference: a.letter_reference ?? "",
     version: a.version ?? "",
     content: a.content ?? "",
@@ -198,6 +212,12 @@ function toForm(a: Application): Form {
 
 const heading = computed(() =>
   form.name.trim() ? form.name : t("adminApplicationDetail.newTitle"),
+);
+const statusOptions = computed(() =>
+  APPLICATION_STATUSES.map((value) => ({
+    value,
+    label: t(`adminApplicationDetail.statuses.${value}`),
+  })),
 );
 const companyInvalid = computed(() => touched.value && !form.name.trim());
 

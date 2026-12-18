@@ -33,6 +33,10 @@
   outline-offset: 2px;
 }
 
+.admin-root p {
+  /* The site-wide `p` rule uses a slate grey that fails contrast on the admin surfaces. */
+  color: inherit;
+}
 .admin-root .btn {
   min-height: 44px;
   min-width: 44px;

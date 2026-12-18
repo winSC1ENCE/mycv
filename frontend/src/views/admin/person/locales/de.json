@@ -1,5 +1,73 @@
 {
   "adminPerson": {
-    "title": "Person"
+    "title": "Person",
+    "kicker": "Profil",
+    "loading": "Lädt ...",
+    "loadFailed": "Person konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "contact": {
+      "title": "Name und Kontakt",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "location": "Ort (öffentlich)",
+      "email": "E-Mail (Kontakt, nur mit Zugangslink)",
+      "publicEmail": "Öffentliche E-Mail (Radio, für alle sichtbar)",
+      "publicEmailHint": "Leer: keine Adresse im Radio.",
+      "phone": "Telefon (nur PDF)",
+      "address": "Adresse (nur PDF)",
+      "required": "Pflichtfeld",
+      "invalidEmail": "Ungültige E-Mail-Adresse"
+    },
+    "texts": {
+      "title": "Texte",
+      "jobTitle": "Berufsbezeichnung",
+      "tagline": "Tagline",
+      "taglineHint": "Kopfzeile im PDF, Teile mit \" · \" trennen. Leer: Standardtext.",
+      "summary": "Zusammenfassung",
+      "summaryHint": "Markdown möglich.",
+      "radio": "Radio-Kurztext",
+      "radioHint": "Erste Station im Radio. Leer: statischer Text."
+    },
+    "photos": {
+      "title": "Fotos",
+      "portrait": "Portrait",
+      "avatar": "KI-Avatar",
+      "add": "Foto hinzufügen",
+      "replace": "Foto ersetzen",
+      "remove": "Entfernen",
+      "removed": "{name} entfernt",
+      "uploading": "Lädt hoch ...",
+      "uploadFailed": "Upload fehlgeschlagen",
+      "none": "Kein Foto",
+      "note": "Das Radio zeigt nur das Portrait. Der KI-Avatar wird nur gepflegt."
+    },
+    "links": {
+      "title": "Links",
+      "add": "Link hinzufügen",
+      "empty": "Noch keine Links.",
+      "platform": "Plattform",
+      "label": "Bezeichnung (optional)",
+      "url": "Adresse",
+      "urlHint": "Wird gespeichert, sobald eine gültige Adresse (https://...) steht.",
+      "visible": "Sichtbar",
+      "delete": "{name} löschen",
+      "deleted": "Link {name} gelöscht",
+      "move": "{name} verschieben",
+      "newLink": "Neuer Link",
+      "platforms": {
+        "github": "GitHub",
+        "linkedin": "LinkedIn",
+        "xing": "Xing",
+        "email": "E-Mail",
+        "website": "Website",
+        "other": "Andere"
+      }
+    },
+    "personal": {
+      "title": "Persönliches (nur PDF)",
+      "birth": "Geburtsdatum",
+      "civilDe": "Zivilstand DE",
+      "civilEn": "Zivilstand EN"
+    }
   }
 }

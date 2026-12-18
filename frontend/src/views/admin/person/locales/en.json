@@ -1,5 +1,73 @@
 {
   "adminPerson": {
-    "title": "Person"
+    "title": "Person",
+    "kicker": "Profile",
+    "loading": "Loading ...",
+    "loadFailed": "Could not load the person.",
+    "retry": "Try again",
+    "contact": {
+      "title": "Name and contact",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "location": "Location (public)",
+      "email": "Email (contact, only with access link)",
+      "publicEmail": "Public email (radio, visible to everyone)",
+      "publicEmailHint": "Empty: no address in the radio.",
+      "phone": "Phone (PDF only)",
+      "address": "Address (PDF only)",
+      "required": "Required",
+      "invalidEmail": "Invalid email address"
+    },
+    "texts": {
+      "title": "Texts",
+      "jobTitle": "Job title",
+      "tagline": "Tagline",
+      "taglineHint": "PDF header line, separate parts with \" · \". Empty: default text.",
+      "summary": "Summary",
+      "summaryHint": "Markdown allowed.",
+      "radio": "Radio short text",
+      "radioHint": "First station of the radio. Empty: static text."
+    },
+    "photos": {
+      "title": "Photos",
+      "portrait": "Portrait",
+      "avatar": "AI avatar",
+      "add": "Add photo",
+      "replace": "Replace photo",
+      "remove": "Remove",
+      "removed": "{name} removed",
+      "uploading": "Uploading ...",
+      "uploadFailed": "Upload failed",
+      "none": "No photo",
+      "note": "The radio shows the portrait only. The AI avatar is only maintained."
+    },
+    "links": {
+      "title": "Links",
+      "add": "Add link",
+      "empty": "No links yet.",
+      "platform": "Platform",
+      "label": "Label (optional)",
+      "url": "Address",
+      "urlHint": "Saved as soon as a valid address (https://...) is entered.",
+      "visible": "Visible",
+      "delete": "Delete {name}",
+      "deleted": "Link {name} deleted",
+      "move": "Move {name}",
+      "newLink": "New link",
+      "platforms": {
+        "github": "GitHub",
+        "linkedin": "LinkedIn",
+        "xing": "Xing",
+        "email": "Email",
+        "website": "Website",
+        "other": "Other"
+      }
+    },
+    "personal": {
+      "title": "Personal (PDF only)",
+      "birth": "Date of birth",
+      "civilDe": "Civil status DE",
+      "civilEn": "Civil status EN"
+    }
   }
 }

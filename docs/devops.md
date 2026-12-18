@@ -6,7 +6,7 @@ which triggers the production deploy.
 
 - **Local dev** → [`Makefile`](../Makefile) targets over Docker Compose.
 - **Quality gates, build and deploy** → [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml), which calls the shared workflows of the public repo `winSC1ENCE/ci-workflows` (tag `@v1`).
-- **Host & server ops** → private [`docs/deployment.md`](./deployment.md) (gitignored).
+- **Host & server ops** → the private ops runbook (`docs/runbook.md` in the private repo `winSC1ENCE/infra`).
 - **System layout** → [`docs/architecture.md`](./architecture.md).
 
 ---
@@ -208,7 +208,7 @@ curl https://<your-domain>/api/ready/          # {"status":"ready","db":"ok"}
 Actions tab to re-deploy without a new commit.
 
 Host setup, SSH/secrets configuration, backups, and manual-deploy fallback live in
-the private [`docs/deployment.md`](./deployment.md) - not duplicated here.
+the private ops runbook (`docs/runbook.md` in the private repo `winSC1ENCE/infra`) - not duplicated here.
 
 ---
 

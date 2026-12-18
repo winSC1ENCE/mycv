@@ -223,7 +223,7 @@ Radio performance and accessibility gates (frontend, `npm run test:perf`; not ye
 
 ## Deployment
 
-See [deployment.md](deployment.md) for the self-host deployment guide.
+Server operations (deploy, rollback, backup, restore) are in the private ops runbook (`docs/runbook.md` in the private repo `winSC1ENCE/infra`).
 
 ## Domain model
 

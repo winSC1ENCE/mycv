@@ -336,6 +336,19 @@ function enableDrag(list, arr, redraw) {
   });
 }
 
+/* ---------- Datum mit Genauigkeit (E4: Monat als Standard, Jahr/Tag per Umschalter) ---------- */
+const PREC = { year: "Jahr", month: "Monat", day: "Tag" };
+function dateField(c, k, label) {
+  const p = c[k + "_p"] || "month";
+  const v = c[k] || "";
+  const input =
+    p === "year"
+      ? `<input id="f-${k}" data-date="${k}" type="number" min="1950" max="2100" inputmode="numeric" placeholder="JJJJ" value="${esc(v.slice(0, 4))}" />`
+      : `<input id="f-${k}" data-date="${k}" type="${p === "day" ? "date" : "month"}" value="${esc(p === "day" ? (v.length === 7 ? v + "-01" : v) : v.slice(0, 7))}" />`;
+  return `<div class="field"><label for="f-${k}">${label}</label>${input}
+    <div class="seg mini" role="group" aria-label="Genauigkeit ${label}">${Object.entries(PREC).map(([x, l]) => `<button type="button" data-prec="${k}" data-p="${x}" aria-pressed="${p === x}">${l}</button>`).join("")}</div></div>`;
+}
+
 /* ---------- Kapitel: Detail ---------- */
 let showLang = "de";
 function viewChapter(v, id) {
@@ -369,8 +382,8 @@ function viewChapter(v, id) {
           <div class="chips" role="group" aria-labelledby="lbl-kind">${Object.entries(LANES).map(([k, l]) => `<button class="chip" type="button" data-kind="${k}" aria-pressed="${c.kind === k}"><span class="sw" style="background:${l.color}"></span>${l.de}</button>`).join("")}</div></div>
         <div class="row3">
           <div class="field"><label for="f-org">Organisation</label><input id="f-org" data-k="org" value="${esc(c.org)}" /></div>
-          <div class="field"><label for="f-start">Von</label><input id="f-start" data-k="start" type="month" value="${esc(c.start)}" /></div>
-          <div class="field"><label for="f-end">Bis (leer = heute)</label><input id="f-end" data-k="end" type="month" value="${esc(c.end)}" /></div>
+          ${dateField(c, "start", "Von")}
+          ${dateField(c, "end", "Bis (leer = heute)")}
         </div>
       </section>
 
@@ -420,6 +433,8 @@ function viewChapter(v, id) {
   v.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => { c.kind = b.dataset.kind; changed(); render(); }));
   v.querySelectorAll("[data-vis]").forEach((b) => b.addEventListener("click", () => { c.visibility = b.dataset.vis; changed(); render(); }));
   v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { showLang = b.dataset.show; render(); }));
+  v.querySelectorAll("[data-date]").forEach((el) => el.addEventListener("input", () => { c[el.dataset.date] = el.value; changed(); }));
+  v.querySelectorAll("[data-prec]").forEach((b) => b.addEventListener("click", () => { c[b.dataset.prec + "_p"] = b.dataset.p; changed(); render(); }));
   v.querySelectorAll("[data-cht]").forEach((b) => b.addEventListener("click", () => {
     const t = +b.dataset.cht;
     c.tech = (c.tech || []).includes(t) ? c.tech.filter((x) => x !== t) : [...(c.tech || []), t];

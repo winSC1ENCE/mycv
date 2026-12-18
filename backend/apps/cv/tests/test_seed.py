@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from django.core.management import call_command
@@ -13,78 +14,92 @@ from apps.cv import models
 
 pytestmark = pytest.mark.django_db
 
+PERSON = {
+    "slug": "test-person",
+    "first_name": "Test",
+    "last_name": "Person",
+    "title": "Engineer",
+    "email": "t@example.com",
+}
+
+
+def _payload(**extra: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "person": PERSON,
+        "social_links": [],
+        "technologies": [{"slug": "python", "name": "Python", "category": "Language"}],
+        "skill_categories": [],
+        "chapters": [],
+        "certificates": [],
+    }
+    return {**base, **extra}
+
+
+def _load(tmp_path: Path, payload: dict[str, Any]) -> None:
+    path = tmp_path / "seed.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    call_command("load_cv_seed", f"--path={path}")
+
 
 def test_load_cv_seed_creates_records() -> None:
     call_command("load_cv_seed")
     person = models.Person.objects.get(slug="nicolas-mischler")
-    assert person.experiences.exists()
-    assert person.educations.exists()
-    assert person.projects.exists()
+    kinds = set(person.chapters.values_list("kind", flat=True))
+    assert kinds == {"work", "education", "milestone", "project", "hobby"}
     assert person.social_links.exists()
-    assert person.timeline_entries.exists()
     assert models.Technology.objects.filter(slug="python").exists()
     assert models.SkillCategory.objects.exists()
     assert models.Skill.objects.exists()
 
 
-def test_load_cv_seed_links_certificate_to_experience_and_education(tmp_path: Path) -> None:
-    """A cert with experience_key + education_key gets both FKs wired by the loader."""
-    payload = {
-        "person": {
-            "slug": "linked-person",
-            "first_name": "L",
-            "last_name": "P",
-            "title": "Engineer",
-            "email": "lp@example.com",
-        },
-        "social_links": [],
-        "technologies": [],
-        "skill_categories": [],
-        "experiences": [
-            {"link_key": "job", "role": "Engineer", "company": "ACME", "start_date": "2020-01-01"}
-        ],
-        "educations": [
-            {
-                "link_key": "school",
-                "degree": "BSc",
-                "institution": "Uni",
-                "start_date": "2017-09-01",
-                "end_date": "2020-06-30",
-            }
-        ],
-        "certificates": [
-            {
-                "experience_key": "job",
-                "education_key": "school",
-                "name": "Linked Cert",
-                "issuer": "Body",
-                "issue_date": "2020-12-01",
-            }
-        ],
-        "projects": [],
-        "timeline_entries": [],
+def test_load_cv_seed_chapter_content() -> None:
+    call_command("load_cv_seed")
+    usz = models.Chapter.objects.get(organisation__startswith="Universitätsspital")
+    assert usz.kind == "work" and usz.end is None
+    assert usz.technologies.filter(slug="python").exists()
+    project = models.Chapter.objects.get(kind="project")
+    assert project.slug == "mycv" and project.visibility == "key"
+    assert models.Chapter.objects.filter(kind="hobby").count() == 4
+
+
+def test_load_cv_seed_links_certificate_to_chapter(tmp_path: Path) -> None:
+    """A cert with chapter_key gets its chapter wired by the loader."""
+    chapter = {
+        "key": "job",
+        "kind": "work",
+        "title": "Engineer",
+        "organisation": "ACME",
+        "start": "2020-01-01",
+        "technologies": ["python", "unknown"],
     }
-    path = tmp_path / "seed.json"
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    call_command("load_cv_seed", f"--path={path}")
-    cert = models.Certificate.objects.get(name="Linked Cert")
-    assert cert.experience is not None
-    assert cert.experience.role == "Engineer"
-    assert cert.education is not None
-    assert cert.education.degree == "BSc"
+    cert = {"chapter_key": "job", "name": "Linked", "issuer": "Body", "issue_date": "2020-12-01"}
+    _load(tmp_path, _payload(chapters=[chapter], certificates=[cert]))
+    linked = models.Certificate.objects.get(name="Linked")
+    assert linked.chapter is not None and linked.chapter.title == "Engineer"
+    assert [t.slug for t in linked.chapter.technologies.all()] == ["python"]
 
 
 def test_load_cv_seed_supports_unlinked_certificate() -> None:
-    """Certificates without experience_key / education_key stay unlinked."""
     call_command("load_cv_seed")
-    unlinked = models.Certificate.objects.filter(experience__isnull=True, education__isnull=True)
-    assert unlinked.exists()
+    assert models.Certificate.objects.filter(chapter__isnull=True).exists()
 
 
 def test_load_cv_seed_is_idempotent() -> None:
     call_command("load_cv_seed")
     call_command("load_cv_seed")
     assert models.Person.objects.filter(slug="nicolas-mischler").count() == 1
+    assert models.Chapter.objects.filter(kind="work").count() == 6
+    assert models.Chapter.objects.filter(kind="education").count() == 3
+
+
+def test_load_cv_seed_reload_replaces_chapters_with_media(tmp_path: Path) -> None:
+    call_command("load_cv_seed")
+    chapter = models.Chapter.objects.filter(kind="work").first()
+    asset = models.MediaAsset.objects.create(file="x.pdf", kind="document")
+    models.ChapterMedia.objects.create(chapter=chapter, media=asset)
+    call_command("load_cv_seed")
+    assert models.ChapterMedia.objects.count() == 0
+    assert models.Chapter.objects.filter(kind="work").count() == 6
 
 
 def test_load_cv_seed_flush() -> None:
@@ -99,58 +114,10 @@ def test_load_cv_seed_missing_file_raises(tmp_path: Path) -> None:
         call_command("load_cv_seed", f"--path={missing}")
 
 
-def test_load_cv_seed_custom_path(tmp_path: Path) -> None:
-    """A custom seed without link_keys still loads experiences, educations and certs."""
-    payload = {
-        "person": {
-            "slug": "test-person",
-            "first_name": "Test",
-            "last_name": "Person",
-            "title": "Engineer",
-            "email": "t@example.com",
-        },
-        "social_links": [],
-        "technologies": [],
-        "skill_categories": [],
-        "experiences": [
-            {
-                "role": "Engineer",
-                "company": "ACME",
-                "start_date": "2020-01-01",
-            }
-        ],
-        "educations": [
-            {
-                "degree": "BSc",
-                "institution": "Uni",
-                "start_date": "2017-09-01",
-                "end_date": "2020-06-30",
-            }
-        ],
-        "certificates": [
-            {
-                "name": "Standalone",
-                "issuer": "Body",
-                "issue_date": "2021-01-01",
-            }
-        ],
-        "projects": [],
-        "timeline_entries": [],
-    }
-    path = tmp_path / "seed.json"
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    call_command("load_cv_seed", f"--path={path}")
+def test_load_cv_seed_custom_path_without_keys(tmp_path: Path) -> None:
+    chapter = {"kind": "work", "title": "Engineer", "start": "2020-01-01"}
+    cert = {"name": "Standalone", "issuer": "Body", "issue_date": "2021-01-01"}
+    _load(tmp_path, _payload(chapters=[chapter], certificates=[cert]))
     person = models.Person.objects.get(slug="test-person")
-    assert person.experiences.count() == 1
-    assert person.educations.count() == 1
-    cert = person.certificates.get()
-    assert cert.experience is None
-    assert cert.education is None
-
-
-@pytest.mark.django_db
-def test_load_cv_seed_adopts_chapters() -> None:
-    call_command("load_cv_seed")
-    call_command("load_cv_seed")
-    assert models.Chapter.objects.filter(kind="work").count() == 6
-    assert models.Chapter.objects.filter(kind="education").count() == 3
+    assert person.chapters.count() == 1
+    assert person.certificates.get().chapter is None

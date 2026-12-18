@@ -1,6 +1,6 @@
 """Idempotently load the curated CV seed JSON into the database.
 
-Usage (also copies the loaded rows into chapters, see apps.cv.chapters)::
+Usage (the seed holds chapters: work, education, milestone, project, hobby)::
 
     python manage.py load_cv_seed
     python manage.py load_cv_seed --path /custom/path/seed.json
@@ -9,15 +9,15 @@ Usage (also copies the loaded rows into chapters, see apps.cv.chapters)::
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from pathlib import Path
 from typing import Any
 
-from django.apps import apps as django_apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.cv import chapters, models
+from apps.cv import models
 
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "fixtures" / "seed.json"
 
@@ -43,32 +43,22 @@ class Command(BaseCommand):
         if options["flush"]:
             self._flush()
 
-        # The legacy rows below are recreated with new ids, so drop adopted chapters first.
-        chapters.revert_legacy(django_apps)
         person = self._upsert_person(payload["person"])
         self._upsert_social_links(person, payload.get("social_links", []))
         tech_by_slug = self._upsert_technologies(payload.get("technologies", []))
         self._upsert_skills(payload.get("skill_categories", []), tech_by_slug)
-        exp_by_key = self._upsert_experiences(person, payload.get("experiences", []), tech_by_slug)
-        edu_by_key = self._upsert_educations(person, payload.get("educations", []))
-        self._upsert_certificates(person, payload.get("certificates", []), exp_by_key, edu_by_key)
-        self._upsert_projects(person, payload.get("projects", []), tech_by_slug)
-        self._upsert_timeline(person, payload.get("timeline_entries", []))
-        # Seed data only exists after the schema migrations ran, so copy it into chapters here.
-        chapters.adopt_legacy(django_apps)
+        chapter_by_key = self._upsert_chapters(person, payload.get("chapters", []), tech_by_slug)
+        self._upsert_certificates(person, payload.get("certificates", []), chapter_by_key)
 
         self.stdout.write(self.style.SUCCESS(f"Seeded CV for {person.full_name}."))
 
     @staticmethod
     def _flush() -> None:
         for model in (
+            models.ChapterMedia,
             models.Chapter,
-            models.TimelineEntry,
             models.SocialLink,
-            models.Project,
             models.Certificate,
-            models.Education,
-            models.Experience,
             models.Skill,
             models.SkillCategory,
             models.Technology,
@@ -120,68 +110,41 @@ class Command(BaseCommand):
                 skill.technologies.set([tech_by_slug[s] for s in tech_slugs if s in tech_by_slug])
 
     @staticmethod
-    def _upsert_experiences(
+    def _upsert_chapters(
         person: models.Person,
         entries: list[dict[str, Any]],
         tech_by_slug: dict[str, models.Technology],
-    ) -> dict[str, models.Experience]:
-        person.experiences.all().delete()
-        out: dict[str, models.Experience] = {}
-        for order, entry in enumerate(entries):
+    ) -> dict[str, models.Chapter]:
+        """Recreate the chapters of ``person``; ``key`` names a chapter for certificates."""
+        models.ChapterMedia.objects.filter(chapter__person=person).delete()
+        person.chapters.all().delete()
+        out: dict[str, models.Chapter] = {}
+        for order, raw in enumerate(entries):
+            entry = dict(raw)
             tech_slugs = entry.pop("technologies", [])
-            link_key = entry.pop("link_key", None)
-            exp = models.Experience.objects.create(person=person, order=order, **entry)
-            exp.technologies.set([tech_by_slug[s] for s in tech_slugs if s in tech_by_slug])
+            link_key = entry.pop("key", None)
+            for field in ("start", "end"):  # save() computes with dates, not ISO strings
+                if entry.get(field):
+                    entry[field] = dt.date.fromisoformat(entry[field])
+            chapter = models.Chapter.objects.create(person=person, order=order, **entry)
+            chapter.technologies.set([tech_by_slug[s] for s in tech_slugs if s in tech_by_slug])
             if link_key:
-                out[link_key] = exp
-        return out
-
-    @staticmethod
-    def _upsert_educations(
-        person: models.Person, entries: list[dict[str, Any]]
-    ) -> dict[str, models.Education]:
-        person.educations.all().delete()
-        out: dict[str, models.Education] = {}
-        for order, entry in enumerate(entries):
-            link_key = entry.pop("link_key", None)
-            edu = models.Education.objects.create(person=person, order=order, **entry)
-            if link_key:
-                out[link_key] = edu
+                out[link_key] = chapter
         return out
 
     @staticmethod
     def _upsert_certificates(
         person: models.Person,
         entries: list[dict[str, Any]],
-        exp_by_key: dict[str, models.Experience],
-        edu_by_key: dict[str, models.Education],
+        chapter_by_key: dict[str, models.Chapter],
     ) -> None:
         person.certificates.all().delete()
-        for order, entry in enumerate(entries):
-            exp_key = entry.pop("experience_key", None)
-            edu_key = entry.pop("education_key", None)
+        for order, raw in enumerate(entries):
+            entry = dict(raw)
+            chapter_key = entry.pop("chapter_key", None)
             models.Certificate.objects.create(
                 person=person,
                 order=order,
-                experience=exp_by_key.get(exp_key) if exp_key else None,
-                education=edu_by_key.get(edu_key) if edu_key else None,
+                chapter=chapter_by_key.get(chapter_key) if chapter_key else None,
                 **entry,
             )
-
-    @staticmethod
-    def _upsert_projects(
-        person: models.Person,
-        entries: list[dict[str, Any]],
-        tech_by_slug: dict[str, models.Technology],
-    ) -> None:
-        person.projects.all().delete()
-        for order, entry in enumerate(entries):
-            tech_slugs = entry.pop("technologies", [])
-            project = models.Project.objects.create(person=person, order=order, **entry)
-            project.technologies.set([tech_by_slug[s] for s in tech_slugs if s in tech_by_slug])
-
-    @staticmethod
-    def _upsert_timeline(person: models.Person, entries: list[dict[str, Any]]) -> None:
-        person.timeline_entries.all().delete()
-        for order, entry in enumerate(entries):
-            models.TimelineEntry.objects.create(person=person, order=order, **entry)

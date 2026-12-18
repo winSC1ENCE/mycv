@@ -31,17 +31,12 @@ export interface AdminChapter {
   show_in_pdf: boolean;
   order: number;
   is_published: boolean;
-  legacy_model: string | null;
-  legacy_id: number | null;
   /** Version token: send it back as `expected_updated_at` when saving (#162). */
   updated_at: string;
 }
 
 /** Writable subset (read-only fields excluded). */
-export type AdminChapterWrite = Omit<
-  AdminChapter,
-  "id" | "technologies" | "legacy_model" | "legacy_id" | "updated_at"
->;
+export type AdminChapterWrite = Omit<AdminChapter, "id" | "technologies" | "updated_at">;
 
 /** PATCH body: changed fields plus the `updated_at` the form loaded (409 if the record is newer). */
 export type AdminChapterPatch = Partial<AdminChapterWrite> & { expected_updated_at?: string };

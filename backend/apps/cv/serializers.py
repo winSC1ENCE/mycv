@@ -75,66 +75,6 @@ class SkillCategorySerializer(serializers.ModelSerializer[models.SkillCategory])
         fields = ["id", "name", "name_de", "slug", "skills", "order"]
 
 
-class ExperienceSerializer(serializers.ModelSerializer[models.Experience]):
-    technologies = TechnologySerializer(many=True, read_only=True)
-    media = MediaAssetSerializer(read_only=True)
-
-    class Meta:
-        model = models.Experience
-        fields = [
-            "id",
-            "role",
-            "role_de",
-            "company",
-            "location",
-            "start_date",
-            "end_date",
-            "description",
-            "description_de",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-        ]
-
-    def to_representation(self, instance: models.Experience) -> Any:
-        data = super().to_representation(instance)
-        granted: bool = self.context.get("access_granted", False)
-        if not granted and data.get("media"):
-            data["media"]["url"] = ""
-        return data
-
-
-class EducationSerializer(serializers.ModelSerializer[models.Education]):
-    technologies = TechnologySerializer(many=True, read_only=True)
-    media = MediaAssetSerializer(read_only=True)
-
-    class Meta:
-        model = models.Education
-        fields = [
-            "id",
-            "degree",
-            "degree_de",
-            "institution",
-            "location",
-            "start_date",
-            "end_date",
-            "description",
-            "description_de",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-        ]
-
-    def to_representation(self, instance: models.Education) -> Any:
-        data = super().to_representation(instance)
-        granted: bool = self.context.get("access_granted", False)
-        if not granted and data.get("media"):
-            data["media"]["url"] = ""
-        return data
-
-
 class CertificateSerializer(serializers.ModelSerializer[models.Certificate]):
     technologies = TechnologySerializer(many=True, read_only=True)
     media = MediaAssetSerializer(read_only=True)
@@ -143,8 +83,7 @@ class CertificateSerializer(serializers.ModelSerializer[models.Certificate]):
         model = models.Certificate
         fields = [
             "id",
-            "experience",
-            "education",
+            "chapter",
             "name",
             "name_de",
             "issuer",
@@ -165,51 +104,10 @@ class CertificateSerializer(serializers.ModelSerializer[models.Certificate]):
         return data
 
 
-class ProjectSerializer(serializers.ModelSerializer[models.Project]):
-    technologies = TechnologySerializer(many=True, read_only=True)
-    media = MediaAssetSerializer(many=True, read_only=True)
-
-    class Meta:
-        model = models.Project
-        fields = [
-            "id",
-            "name",
-            "name_de",
-            "slug",
-            "summary",
-            "summary_de",
-            "description",
-            "description_de",
-            "url",
-            "repo_url",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-            "show_in_pdf",
-        ]
-
-
 class SocialLinkSerializer(serializers.ModelSerializer[models.SocialLink]):
     class Meta:
         model = models.SocialLink
         fields = ["id", "platform", "label", "url", "order"]
-
-
-class TimelineEntrySerializer(serializers.ModelSerializer[models.TimelineEntry]):
-    class Meta:
-        model = models.TimelineEntry
-        fields = [
-            "id",
-            "date",
-            "kind",
-            "title",
-            "title_de",
-            "description",
-            "description_de",
-            "order",
-            "is_published",
-        ]
 
 
 _REDACTED: dict[str, Any] = {
@@ -228,12 +126,8 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     photo = MediaAssetSerializer(read_only=True)
     photo_funny = MediaAssetSerializer(read_only=True)
     full_name = serializers.CharField(read_only=True)
-    experiences = ExperienceSerializer(many=True, read_only=True)
-    educations = EducationSerializer(many=True, read_only=True)
     certificates = CertificateSerializer(many=True, read_only=True)
-    projects = ProjectSerializer(many=True, read_only=True)
     social_links = SocialLinkSerializer(many=True, read_only=True)
-    timeline_entries = TimelineEntrySerializer(many=True, read_only=True)
     skill_categories = serializers.SerializerMethodField()
     chapters = serializers.SerializerMethodField()
 
@@ -270,12 +164,8 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "pdf_variant",
             "pdf_palette",
             "updated_at",
-            "experiences",
-            "educations",
             "certificates",
-            "projects",
             "social_links",
-            "timeline_entries",
             "skill_categories",
             "chapters",
         ]
@@ -509,56 +399,6 @@ class SocialLinkWriteSerializer(serializers.ModelSerializer[models.SocialLink]):
         fields = ["id", "person", "platform", "label", "url", "order", "is_published"]
 
 
-class ExperienceWriteSerializer(serializers.ModelSerializer[models.Experience]):
-    person = serializers.PrimaryKeyRelatedField(
-        queryset=models.Person.objects.all(), required=False, allow_null=True
-    )
-
-    class Meta:
-        model = models.Experience
-        fields = [
-            "id",
-            "person",
-            "role",
-            "role_de",
-            "company",
-            "location",
-            "start_date",
-            "end_date",
-            "description",
-            "description_de",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-        ]
-
-
-class EducationWriteSerializer(serializers.ModelSerializer[models.Education]):
-    person = serializers.PrimaryKeyRelatedField(
-        queryset=models.Person.objects.all(), required=False, allow_null=True
-    )
-
-    class Meta:
-        model = models.Education
-        fields = [
-            "id",
-            "person",
-            "degree",
-            "degree_de",
-            "institution",
-            "location",
-            "start_date",
-            "end_date",
-            "description",
-            "description_de",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-        ]
-
-
 class CertificateWriteSerializer(serializers.ModelSerializer[models.Certificate]):
     person = serializers.PrimaryKeyRelatedField(
         queryset=models.Person.objects.all(), required=False, allow_null=True
@@ -569,8 +409,7 @@ class CertificateWriteSerializer(serializers.ModelSerializer[models.Certificate]
         fields = [
             "id",
             "person",
-            "experience",
-            "education",
+            "chapter",
             "name",
             "name_de",
             "issuer",
@@ -579,84 +418,6 @@ class CertificateWriteSerializer(serializers.ModelSerializer[models.Certificate]
             "description_de",
             "technologies",
             "media",
-            "order",
-            "is_published",
-        ]
-
-
-class ProjectWriteSerializer(serializers.ModelSerializer[models.Project]):
-    person = serializers.PrimaryKeyRelatedField(
-        queryset=models.Person.objects.all(), required=False, allow_null=True
-    )
-
-    class Meta:
-        model = models.Project
-        fields = [
-            "id",
-            "person",
-            "name",
-            "name_de",
-            "slug",
-            "summary",
-            "summary_de",
-            "description",
-            "description_de",
-            "url",
-            "repo_url",
-            "technologies",
-            "media",
-            "order",
-            "is_published",
-            "show_in_pdf",
-        ]
-
-    def validate_media(self, value: list[models.MediaAsset]) -> list[models.MediaAsset]:
-        if len(value) > 6:
-            raise serializers.ValidationError("Maximum 6 photos per project.")
-        return value
-
-    def _apply_media_order(self, media: list[models.MediaAsset]) -> None:
-        """Persist the submitted gallery order onto each asset's ``order``.
-
-        ``Project.media`` is a plain M2M, so ``.set()`` only stores membership.
-        The read path orders by ``MediaAsset.order``, so we mirror the submitted
-        positions there to make reordering visible.
-        """
-        for index, asset in enumerate(media):
-            if asset.order != index:
-                asset.order = index
-                asset.save(update_fields=["order"])
-
-    def create(self, validated_data: dict[str, Any]) -> models.Project:
-        media = list(validated_data.get("media", []))
-        instance = super().create(validated_data)
-        self._apply_media_order(media)
-        return instance
-
-    def update(self, instance: models.Project, validated_data: dict[str, Any]) -> models.Project:
-        media = validated_data.get("media")
-        instance = super().update(instance, validated_data)
-        if media is not None:  # PATCH may omit media → leave order untouched
-            self._apply_media_order(list(media))
-        return instance
-
-
-class TimelineEntryWriteSerializer(serializers.ModelSerializer[models.TimelineEntry]):
-    person = serializers.PrimaryKeyRelatedField(
-        queryset=models.Person.objects.all(), required=False, allow_null=True
-    )
-
-    class Meta:
-        model = models.TimelineEntry
-        fields = [
-            "id",
-            "person",
-            "date",
-            "kind",
-            "title",
-            "title_de",
-            "description",
-            "description_de",
             "order",
             "is_published",
         ]

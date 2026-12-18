@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import datetime as dt
-
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -15,16 +12,13 @@ from apps.cv import models
 
 from .factories import (
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
     MediaAssetFactory,
     PersonFactory,
-    ProjectFactory,
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
     TechnologyFactory,
-    TimelineEntryFactory,
 )
 
 User = get_user_model()
@@ -38,18 +32,9 @@ def _populated_person() -> models.Person:
     cat = SkillCategoryFactory(slug="backend", name="Backend")
     skill = SkillFactory(category=cat)
     skill.technologies.add(tech)
-    exp_media = MediaAssetFactory()
-    exp = ExperienceFactory(person=person, media=exp_media)
-    exp.technologies.add(tech)
-    edu_media = MediaAssetFactory()
-    EducationFactory(person=person, media=edu_media)
     media = MediaAssetFactory()
     CertificateFactory(person=person, media=media)
-    project = ProjectFactory(person=person)
-    project.technologies.add(tech)
-    project.media.add(media)
     SocialLinkFactory(person=person)
-    TimelineEntryFactory(person=person)
     return person
 
 
@@ -60,21 +45,13 @@ def test_cv_list_returns_primary_person(api_client: APIClient) -> None:
     body = resp.json()
     assert body["slug"] == person.slug
     assert body["full_name"] == person.full_name
-    assert len(body["experiences"]) == 1
-    assert len(body["educations"]) == 1
     assert len(body["certificates"]) == 1
-    assert len(body["projects"]) == 1
     assert len(body["social_links"]) == 1
-    assert len(body["timeline_entries"]) == 1
     assert len(body["skill_categories"]) == 1
     assert body["skill_categories"][0]["skills"][0]["technologies"][0]["slug"] == "python"
-    exp_payload = body["experiences"][0]
-    assert exp_payload["media"] is not None
-    assert exp_payload["media"]["kind"] == "image"
-    assert exp_payload["media"]["url"] == ""  # gated behind AccessKey for anonymous
-    edu_payload = body["educations"][0]
-    assert edu_payload["media"] is not None
-    assert edu_payload["media"]["url"] == ""  # gated behind AccessKey for anonymous
+    cert_media = body["certificates"][0]["media"]
+    assert cert_media["kind"] == "image"
+    assert cert_media["url"] == ""  # gated behind AccessKey for anonymous
 
 
 def test_cv_list_404_when_no_published_person(api_client: APIClient) -> None:
@@ -153,15 +130,11 @@ def test_admin_cannot_set_invalid_funny_theme(admin_client: APIClient) -> None:
 @pytest.mark.parametrize(
     "path,factory",
     [
-        ("/api/experiences/", ExperienceFactory),
-        ("/api/educations/", EducationFactory),
         ("/api/certificates/", CertificateFactory),
-        ("/api/projects/", ProjectFactory),
         ("/api/technologies/", TechnologyFactory),
         ("/api/skill-categories/", SkillCategoryFactory),
         ("/api/skills/", SkillFactory),
         ("/api/social-links/", SocialLinkFactory),
-        ("/api/timeline/", TimelineEntryFactory),
     ],
 )
 def test_list_endpoints_return_published_only(
@@ -172,13 +145,6 @@ def test_list_endpoints_return_published_only(
     resp = api_client.get(path)
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json()["count"] == 1
-
-
-def test_project_detail_by_slug(api_client: APIClient) -> None:
-    project = ProjectFactory(slug="mycv")
-    resp = api_client.get(f"/api/projects/{project.slug}/")
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["slug"] == "mycv"
 
 
 def test_technology_detail_by_slug(api_client: APIClient) -> None:
@@ -248,71 +214,15 @@ def admin_client(db):
 @pytest.mark.parametrize(
     "path",
     [
-        "/api/experiences/",
-        "/api/educations/",
         "/api/certificates/",
-        "/api/projects/",
         "/api/technologies/",
         "/api/skills/",
         "/api/social-links/",
-        "/api/timeline/",
     ],
 )
 def test_anon_cannot_post(api_client: APIClient, path: str) -> None:
     resp = api_client.post(path, {}, format="json")
     assert resp.status_code == status.HTTP_403_FORBIDDEN
-
-
-def test_admin_can_create_experience(admin_client: APIClient) -> None:
-    person = PersonFactory()
-    resp = admin_client.post(
-        "/api/experiences/",
-        {
-            "person": person.pk,
-            "role": "Engineer",
-            "company": "ACME",
-            "start_date": "2023-01-01",
-        },
-        format="json",
-    )
-    assert resp.status_code == status.HTTP_201_CREATED
-    assert models.Experience.objects.filter(role="Engineer").exists()
-
-
-def test_admin_create_experience_autofills_person_when_omitted(
-    admin_client: APIClient,
-) -> None:
-    """The admin form omits the FK; the server auto-fills from the first published person."""
-    person = PersonFactory(is_published=True)
-    resp = admin_client.post(
-        "/api/experiences/",
-        {"role": "Engineer", "company": "ACME", "start_date": "2023-01-01"},
-        format="json",
-    )
-    assert resp.status_code == status.HTTP_201_CREATED
-    exp = models.Experience.objects.get(role="Engineer")
-    assert exp.person_id == person.pk
-
-
-def test_admin_can_update_experience(admin_client: APIClient) -> None:
-    person = PersonFactory()
-    exp = ExperienceFactory(person=person, role="Old Role")
-    resp = admin_client.patch(
-        f"/api/experiences/{exp.pk}/",
-        {"role": "New Role"},
-        format="json",
-    )
-    assert resp.status_code == status.HTTP_200_OK
-    exp.refresh_from_db()
-    assert exp.role == "New Role"
-
-
-def test_admin_can_delete_experience(admin_client: APIClient) -> None:
-    person = PersonFactory()
-    exp = ExperienceFactory(person=person)
-    resp = admin_client.delete(f"/api/experiences/{exp.pk}/")
-    assert resp.status_code == status.HTTP_204_NO_CONTENT
-    assert not models.Experience.objects.filter(pk=exp.pk).exists()
 
 
 # ---------------------------------------------------------------------------
@@ -325,7 +235,6 @@ def test_admin_can_delete_experience(admin_client: APIClient) -> None:
     "path,factory",
     [
         ("/api/technologies/", TechnologyFactory),
-        ("/api/projects/", ProjectFactory),
         ("/api/skill-categories/", SkillCategoryFactory),
     ],
 )
@@ -343,7 +252,6 @@ def test_admin_can_update_slug_keyed_entity_by_id(
     "path,factory,model",
     [
         ("/api/technologies/", TechnologyFactory, models.Technology),
-        ("/api/projects/", ProjectFactory, models.Project),
         ("/api/skill-categories/", SkillCategoryFactory, models.SkillCategory),
     ],
 )
@@ -354,35 +262,6 @@ def test_admin_can_delete_slug_keyed_entity_by_id(
     resp = admin_client.delete(f"{path}{obj.pk}/")
     assert resp.status_code == status.HTTP_204_NO_CONTENT
     assert not model.objects.filter(pk=obj.pk).exists()
-
-
-def test_admin_create_project_applies_media_order(admin_client: APIClient) -> None:
-    person = PersonFactory()
-    # ``a`` already sits at its target index 0 (exercises the skip branch).
-    a, b, c = MediaAssetFactory(order=0), MediaAssetFactory(order=5), MediaAssetFactory(order=5)
-    resp = admin_client.post(
-        "/api/projects/",
-        {"person": person.pk, "name": "Gallery", "slug": "gallery", "media": [a.pk, b.pk, c.pk]},
-        format="json",
-    )
-    assert resp.status_code == status.HTTP_201_CREATED
-    detail = admin_client.get("/api/projects/gallery/")
-    assert [m["id"] for m in detail.json()["media"]] == [a.pk, b.pk, c.pk]
-    b.refresh_from_db()
-    assert b.order == 1
-
-
-def test_admin_reorder_project_media_persists(admin_client: APIClient) -> None:
-    project = ProjectFactory()
-    a, b, c = (MediaAssetFactory(order=i) for i in range(3))
-    project.media.set([a, b, c])
-
-    new_order = [c.pk, a.pk, b.pk]
-    resp = admin_client.patch(f"/api/projects/{project.pk}/", {"media": new_order}, format="json")
-    assert resp.status_code == status.HTTP_200_OK
-
-    detail = admin_client.get(f"/api/projects/{project.slug}/")
-    assert [m["id"] for m in detail.json()["media"]] == new_order
 
 
 # ---------------------------------------------------------------------------
@@ -440,64 +319,52 @@ def test_admin_cv_list_includes_unpublished(admin_client: APIClient) -> None:
     assert resp.status_code == status.HTTP_200_OK
 
 
-def test_certificate_exposes_experience_and_education_fks(api_client: APIClient) -> None:
+def test_certificate_exposes_chapter_fk(api_client: APIClient) -> None:
     person = PersonFactory()
-    exp = ExperienceFactory(person=person)
-    edu = EducationFactory(person=person)
-    CertificateFactory(person=person, experience=exp, education=edu)
+    chapter = ChapterFactory(person=person)
+    CertificateFactory(person=person, chapter=chapter)
     CertificateFactory(person=person)  # unlinked
-    resp = api_client.get("/api/cv/")
-    body = resp.json()
-    certs = sorted(body["certificates"], key=lambda c: c["experience"] or 0)
-    assert certs[0]["experience"] is None
-    assert certs[0]["education"] is None
-    assert certs[1]["experience"] == exp.pk
-    assert certs[1]["education"] == edu.pk
+    body = api_client.get("/api/cv/").json()
+    certs = sorted(body["certificates"], key=lambda c: c["chapter"] or 0)
+    assert certs[0]["chapter"] is None
+    assert certs[1]["chapter"] == chapter.pk
+    assert "experience" not in certs[1] and "education" not in certs[1]
 
 
-def test_certificate_fk_becomes_null_when_experience_deleted() -> None:
+def test_certificate_fk_becomes_null_when_chapter_deleted() -> None:
     person = PersonFactory()
-    exp = ExperienceFactory(person=person)
-    cert = CertificateFactory(person=person, experience=exp)
-    exp.delete()
+    chapter = ChapterFactory(person=person)
+    cert = CertificateFactory(person=person, chapter=chapter)
+    chapter.delete()
     cert.refresh_from_db()
-    assert cert.experience is None
-    assert models.Certificate.objects.filter(pk=cert.pk).exists()
+    assert cert.chapter is None
 
 
-def test_admin_can_create_certificate_with_links(admin_client: APIClient) -> None:
+def test_admin_can_create_certificate_with_chapter(admin_client: APIClient) -> None:
     person = PersonFactory()
-    exp = ExperienceFactory(person=person)
-    edu = EducationFactory(person=person)
+    chapter = ChapterFactory(person=person)
     resp = admin_client.post(
         "/api/certificates/",
         {
             "name": "Linked Cert",
             "issuer": "Authority",
             "issue_date": "2024-01-01",
-            "experience": exp.pk,
-            "education": edu.pk,
+            "chapter": chapter.pk,
         },
         format="json",
     )
     assert resp.status_code == status.HTTP_201_CREATED
-    cert = models.Certificate.objects.get(name="Linked Cert")
-    assert cert.experience_id == exp.pk
-    assert cert.education_id == edu.pk
+    assert models.Certificate.objects.get(name="Linked Cert").chapter_id == chapter.pk
 
 
 @pytest.mark.parametrize(
     "path,factory",
     [
-        ("/api/experiences/", ExperienceFactory),
-        ("/api/educations/", EducationFactory),
         ("/api/certificates/", CertificateFactory),
-        ("/api/projects/", ProjectFactory),
         ("/api/technologies/", TechnologyFactory),
         ("/api/skill-categories/", SkillCategoryFactory),
         ("/api/skills/", SkillFactory),
         ("/api/social-links/", SocialLinkFactory),
-        ("/api/timeline/", TimelineEntryFactory),
     ],
 )
 def test_admin_sees_unpublished_entities(admin_client: APIClient, path: str, factory: type) -> None:
@@ -596,39 +463,6 @@ def test_admin_can_delete_social_link(admin_client: APIClient) -> None:
     resp = admin_client.delete(f"/api/social-links/{link.pk}/")
     assert resp.status_code == status.HTTP_204_NO_CONTENT
     assert not models.SocialLink.objects.filter(pk=link.pk).exists()
-
-
-def test_admin_can_toggle_project_show_in_pdf(admin_client: APIClient) -> None:
-    project = ProjectFactory()
-    assert project.show_in_pdf is False  # model default: projects are opt-in
-    resp = admin_client.patch(f"/api/projects/{project.pk}/", {"show_in_pdf": True}, format="json")
-    assert resp.status_code == status.HTTP_200_OK
-    project.refresh_from_db()
-    assert project.show_in_pdf is True
-
-
-def test_project_read_payload_includes_show_in_pdf(api_client: APIClient) -> None:
-    project = ProjectFactory(show_in_pdf=True)
-    resp = api_client.get(f"/api/projects/{project.slug}/")
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["show_in_pdf"] is True
-
-
-def test_legacy_media_urls_follow_visibility(api_client: APIClient) -> None:
-    """Project media: no URL without key, signed URL with key, photo plain."""
-    person = PersonFactory(photo=MediaAssetFactory())
-    asset = MediaAssetFactory()
-    ProjectFactory(person=person).media.add(asset)
-    anon = api_client.get("/api/cv/").json()
-    assert all(m["url"] == "" for p in anon["projects"] for m in p["media"])
-    assert anon["photo"]["url"] and "?sig=" not in anon["photo"]["url"]
-    token = models.AccessKey.objects.create(
-        person=person, label="t", expires_at=timezone.now() + dt.timedelta(hours=1)
-    ).token
-    granted = api_client.get("/api/cv/", {"key": token}).json()
-    urls = [m["url"] for p in granted["projects"] for m in p["media"]]
-    assert urls and all("?sig=" in u and "key=" not in u for u in urls)
-    assert "?sig=" not in granted["photo"]["url"]
 
 
 def test_radio_summary_is_public_and_editable(

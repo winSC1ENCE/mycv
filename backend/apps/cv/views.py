@@ -81,14 +81,8 @@ class PersonViewSet(OptimisticLockMixin, viewsets.ModelViewSet[models.Person]):
     """
 
     queryset = models.Person.objects.prefetch_related(
-        "experiences__technologies",
-        "experiences__media",
-        "educations__media",
         "certificates__media",
-        "projects__technologies",
-        "projects__media",
         "social_links",
-        "timeline_entries",
     )
     serializer_class = serializers.PersonDetailSerializer
     permission_classes = [IsAdminOrReadOnly]
@@ -136,14 +130,8 @@ class AdminCvView(APIView):
     def get(self, request: Request) -> Response:
         person = (
             models.Person.objects.prefetch_related(
-                "experiences__technologies",
-                "experiences__media",
-                "educations",
                 "certificates__media",
-                "projects__technologies",
-                "projects__media",
                 "social_links",
-                "timeline_entries",
             )
             .order_by("order", "id")
             .first()
@@ -158,51 +146,6 @@ class AdminCvView(APIView):
         }
         data = serializers.PersonDetailSerializer(person, context=ctx).data
         return Response(data, status=status.HTTP_200_OK)
-
-
-class ExperienceViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Experience]):
-    queryset = models.Experience.objects.all()
-    permission_classes = [IsAdminOrReadOnly]
-    filterset_fields = ["company"]
-
-    def get_queryset(self) -> QuerySet[models.Experience]:
-        qs = super().get_queryset()
-        if not _is_staff(self.request):
-            qs = qs.filter(is_published=True)
-        return qs
-
-    def get_serializer_class(self) -> _SerializerClass:
-        if self.action in ("create", "update", "partial_update"):
-            return serializers.ExperienceWriteSerializer
-        return serializers.ExperienceSerializer
-
-    def get_serializer_context(self) -> dict[str, Any]:
-        return {
-            **super().get_serializer_context(),
-            "access_granted": _resolve_access(self.request) or _is_staff(self.request),
-        }
-
-
-class EducationViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Education]):
-    queryset = models.Education.objects.all()
-    permission_classes = [IsAdminOrReadOnly]
-
-    def get_queryset(self) -> QuerySet[models.Education]:
-        qs = super().get_queryset()
-        if not _is_staff(self.request):
-            qs = qs.filter(is_published=True)
-        return qs
-
-    def get_serializer_class(self) -> _SerializerClass:
-        if self.action in ("create", "update", "partial_update"):
-            return serializers.EducationWriteSerializer
-        return serializers.EducationSerializer
-
-    def get_serializer_context(self) -> dict[str, Any]:
-        return {
-            **super().get_serializer_context(),
-            "access_granted": _resolve_access(self.request) or _is_staff(self.request),
-        }
 
 
 class CertificateViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Certificate]):
@@ -225,25 +168,6 @@ class CertificateViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Ce
             **super().get_serializer_context(),
             "access_granted": _resolve_access(self.request) or _is_staff(self.request),
         }
-
-
-class ProjectViewSet(
-    IdOrSlugLookupMixin, PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Project]
-):
-    queryset = models.Project.objects.all()
-    permission_classes = [IsAdminOrReadOnly]
-    lookup_field = "slug"
-
-    def get_queryset(self) -> QuerySet[models.Project]:
-        qs = super().get_queryset()
-        if not _is_staff(self.request):
-            qs = qs.filter(is_published=True)
-        return qs
-
-    def get_serializer_class(self) -> _SerializerClass:
-        if self.action in ("create", "update", "partial_update"):
-            return serializers.ProjectWriteSerializer
-        return serializers.ProjectSerializer
 
 
 class TechnologyViewSet(IdOrSlugLookupMixin, viewsets.ModelViewSet[models.Technology]):
@@ -312,22 +236,6 @@ class SocialLinkViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Soc
         if self.action in ("create", "update", "partial_update"):
             return serializers.SocialLinkWriteSerializer
         return serializers.SocialLinkSerializer
-
-
-class TimelineEntryViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.TimelineEntry]):
-    queryset = models.TimelineEntry.objects.all()
-    permission_classes = [IsAdminOrReadOnly]
-
-    def get_queryset(self) -> QuerySet[models.TimelineEntry]:
-        qs = super().get_queryset()
-        if not _is_staff(self.request):
-            qs = qs.filter(is_published=True)
-        return qs
-
-    def get_serializer_class(self) -> _SerializerClass:
-        if self.action in ("create", "update", "partial_update"):
-            return serializers.TimelineEntryWriteSerializer
-        return serializers.TimelineEntrySerializer
 
 
 class MediaAssetViewSet(viewsets.ModelViewSet[models.MediaAsset]):

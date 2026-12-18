@@ -1,25 +1,22 @@
 # Entity-Relationship Diagram
 
-The CV domain has one root entity (`Person`) with several owned collections and two pure lookup tables (`Technology`, `SkillCategory`).
+The CV domain has one root entity (`Person`) with several owned collections and two pure lookup tables (`Technology`, `SkillCategory`). Work, education, milestones, projects and hobbies are all `Chapter` rows (see "Zielmodell Kapitel" below); the former tables `Experience`, `Education`, `TimelineEntry` and `Project` were dropped by migration `0030_drop_legacy_tables` (story #174).
 
 ```mermaid
 erDiagram
-    Person ||--o{ Experience      : has
-    Person ||--o{ Education       : has
-    Person ||--o{ Project         : owns
+    Person ||--o{ Chapter         : has
     Person ||--o{ Certificate     : holds
     Person ||--o{ SocialLink      : has
-    Person ||--o{ TimelineEntry   : anchors
     Person  }o--o| MediaAsset     : "photo (FK, nullable)"
 
-    Experience  }o--o{ Technology : "uses (M2M)"
-    Project     }o--o{ Technology : "uses (M2M)"
-    Project     }o--o{ MediaAsset : "shows (M2M)"
+    Chapter     }o--o{ Technology : "uses (M2M)"
+    Chapter     ||--o{ ChapterMedia : "shows"
+    ChapterMedia }o--|| MediaAsset  : "points to"
+    Certificate }o--o| Chapter      : "belongs to"
 
     Skill       }o--|| SkillCategory : "in"
     Skill       }o--o{ Technology    : "implies (M2M)"
     Certificate ||--o| MediaAsset    : "attaches"
-    Experience  }o--o| MediaAsset    : "attaches"
     Person      ||--o{ AccessKey     : "issues"
 
     Person {
@@ -38,38 +35,10 @@ erDiagram
         string summary_de
     }
 
-    Experience {
-        int id PK
-        string person FK
-        string role
-        string role_de
-        string company
-        string location
-        date start_date
-        date end_date
-        string description
-        string description_de
-        int media FK
-    }
-
-    Education {
-        int id PK
-        string person FK
-        string degree
-        string degree_de
-        string institution
-        string location
-        date start_date
-        date end_date
-        string description
-        string description_de
-    }
-
     Certificate {
         int id PK
         string person FK
-        int experience FK
-        int education FK
+        int chapter FK
         string name
         string name_de
         string issuer
@@ -79,17 +48,20 @@ erDiagram
         int media FK
     }
 
-    Project {
-        string slug PK
+    Chapter {
+        int id PK
         string person FK
-        string name
-        string name_de
-        string summary
-        string summary_de
-        string description
-        string description_de
-        string url
-        string repo_url
+        string kind "work, education, hobby, milestone, project"
+        string title
+        date start
+        date end
+    }
+
+    ChapterMedia {
+        int id PK
+        int chapter FK
+        int media FK
+        string role
     }
 
     Technology {
@@ -128,14 +100,6 @@ erDiagram
         string url
     }
 
-    TimelineEntry {
-        int id PK
-        string person FK
-        date date
-        string kind
-        string title
-    }
-
     MediaAsset {
         int id PK
         string file
@@ -151,8 +115,8 @@ erDiagram
 | Foreign keys | `on_delete=PROTECT` | Prevent accidental cascading wipes; an admin must explicitly clear children before deleting a parent. |
 | Mixin | `Orderable` ABC supplies `order`, `is_published`, `created_at`, `updated_at`; `Meta.ordering = ["order", "id"]` | One place to change publication and ordering semantics. |
 | Bilingual fields | `field` (EN, canonical) + `field_de` (DE, optional) | Avoids the migration friction of `django-modeltranslation`; frontend picks via `pickLocalized()`. |
-| Indexed lookups | `slug` columns indexed + unique on `Person`, `Project`, `Technology`, `SkillCategory` | URL-friendly identifiers stable across migrations. |
-| Date ordering | `Experience.Meta.ordering = ["-start_date", "order"]` (newest first) | Most recent role surfaces top of the CV. |
+| Indexed lookups | `slug` columns indexed + unique on `Person`, `Technology`, `SkillCategory` (`Chapter.slug` unique per person) | URL-friendly identifiers stable across migrations. |
+| Date ordering | `Chapter.Meta.ordering = ["order", "-start"]` | Admin order first, then newest. |
 
 ## Why the `Person` root
 
@@ -160,11 +124,11 @@ This is a single-person CV. The data model is deliberately Person-rooted rather 
 
 ## Migration churn warning
 
-The `Orderable` mixin + bilingual field pattern means every schema migration touches many rows. Migrations are designed to be additive: prefer adding nullable columns over reshaping existing ones. Look at the existing chain in `backend/apps/cv/migrations/` for the established pattern (initial → AccessKey + sensitive person fields → Technology icon removal → Experience media FK).
+The `Orderable` mixin + bilingual field pattern means every schema migration touches many rows. Migrations are designed to be additive: prefer adding nullable columns over reshaping existing ones. Look at the existing chain in `backend/apps/cv/migrations/` for the established pattern (initial → AccessKey + sensitive person fields → Technology icon removal → Experience media FK, later the chapter tables and the removal of the old ones in 0030).
 
 ## Zielmodell Kapitel (Entwurf, wartet auf Abnahme, Story #34)
 
-Entwurf zu O2 in `docs/concept/antworten.md`. Das Kapitel ist die gemeinsame Quelle fuer Web, PDF und Audio. Heute heissen die Quellen `Experience`, `Education` und `TimelineEntry`, dazu kommen Hobbys (bisher nur Text in `cv_extras.toml`).
+Entwurf zu O2 in `docs/concept/antworten.md`. Das Kapitel ist die gemeinsame Quelle fuer Web, PDF und Audio. Die frueheren Quellen `Experience`, `Education`, `TimelineEntry` und `Project` sind seit Migration 0030 (#174) entfernt; Hobbys sind Kapitel (`kind=hobby`).
 
 ```mermaid
 erDiagram
@@ -253,7 +217,9 @@ erDiagram
     }
 ```
 
-### Zuordnung alt zu neu
+### Zuordnung alt zu neu (abgeschlossen)
+
+Die alten Tabellen existieren nicht mehr; die Spalte "Heute" nennt den frueheren Stand.
 
 | Heute | Neu | Hinweis |
 |---|---|---|
@@ -262,15 +228,15 @@ erDiagram
 | `TimelineEntry` | `Chapter` mit `kind=milestone` | nur Beginn, kein Ende |
 | Hobbys in `cv_extras.toml` | `Chapter` mit `kind=hobby` | Zeitraum optional, Ende leer = bis heute (Vorgabe 2026-12-04) |
 | `Certificate.experience` / `.education` | `Certificate.chapter` | ein Fremdschluessel statt zwei |
-| `Project` | `Chapter` mit `kind=project` | Entscheid 17: `subtype` `code` oder `woodwork`, `repo_url`, `url`, `show_in_pdf`, Sichtbarkeit `key`. Die Tabelle `Project` bleibt bis zum Abbau als Rueckfall |
+| `Project` | `Chapter` mit `kind=project` | Entscheid 17: `subtype` `code` oder `woodwork`, `repo_url`, `url`, `show_in_pdf`, Sichtbarkeit `key`. Die Tabelle `Project` ist entfernt (0030) |
 | `Skill`, `SkillCategory`, `Technology`, `SocialLink`, `AccessKey` | unveraendert | |
 | `Person.photo`, `Person.photo_funny` | unveraendert | |
 | neu | `SpokenText`, `ChapterMedia`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill` | Sprechtext getrennt vom Anzeigetext |
 
 ### Vorschlag zur Umsetzung
 
-- Die Datenmigration (U1-2) kopiert die Altdaten und ist umkehrbar. Die alten Tabellen bleiben, bis API und Admin umgestellt sind, danach werden sie entfernt.
-- Die API (U1-3) liefert `experiences`, `educations` und `timeline` weiterhin in der heutigen Form, abgeleitet aus den Kapiteln. Frontend laeuft so unveraendert weiter. Das PDF (U1-5, #172) liest nur noch aus den Kapiteln: `work` als Berufserfahrung, `education` als Ausbildung, `project` als Projekte, `hobby` als Hobbys; Meilensteine kommen nicht ins PDF. Der Export ist nur fuer Staff und ruft daher auch `key`-Kapitel ab, `private` und unveroeffentlichte Kapitel nie. `apps/exports` liest die alten Tabellen nicht mehr (auch Zeugnisse und Sitemap nicht).
+- Die Datenmigration (U1-2) hat die Altdaten kopiert (Migration 0019, umkehrbar). Die alten Tabellen sind mit Migration 0030 (U1-7, #174) entfernt; vorher uebertraegt 0030 `Certificate.experience`/`.education` auf `Certificate.chapter` (nur wo noch kein Kapitel gesetzt ist). 0030 ist nicht umkehrbar fuer Daten: rueckwaerts entstehen leere Tabellen. Vor dem Deploy ist die Live-Datenbank zu sichern (Dump).
+- Die API liefert nur noch `chapters` (`experiences`, `educations`, `projects`, `timeline_entries` und ihre Endpunkte `/api/experiences/`, `/api/educations/`, `/api/projects/`, `/api/timeline/` sind entfernt, #174). Das PDF (U1-5, #172) liest nur noch aus den Kapiteln: `work` als Berufserfahrung, `education` als Ausbildung, `project` als Projekte, `hobby` als Hobbys; Meilensteine kommen nicht ins PDF. Der Export ist nur fuer Staff und ruft daher auch `key`-Kapitel ab, `private` und unveroeffentlichte Kapitel nie. `apps/exports` liest die alten Tabellen nicht mehr (auch Zeugnisse und Sitemap nicht).
 - Schutz bleibt wie heute: Felder der `Person` werden ohne Schluessel geschwaerzt. Neu steuert `Chapter.visibility`, ob ein ganzes Kapitel oeffentlich, nur mit Schluessel oder privat ist. PDF und Audio geben nur `public` aus, ausser das Profil hat einen Schluessel (Schutztest je Ausgabekanal, siehe #33).
 - Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte sind Kapitel (`kind=project`) und werden im Profil wie andere Kapitel gewaehlt; bis dahin gilt `projects=` beim Export (liest aus den Kapiteln).
 
@@ -296,8 +262,8 @@ Offen ist nur noch die Abnahme des ERD.
 
 ### Ist-Stand Kapitelmodell (Stufe 1, Story #35)
 
-Umgesetzt: `Chapter`, `ChapterMedia` und `Certificate.chapter` (Migration 0018), Datenuebernahme (Migration 0019, `apps/cv/chapters.py`), Admin-Registrierung. Noch nicht umgesetzt: `SpokenText`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill`, API und Serializer.
+Umgesetzt: `Chapter`, `ChapterMedia` und `Certificate.chapter` (Migration 0018), Datenuebernahme (Migration 0019; der Code liegt eingefroren in `apps/cv/migrations/_legacy_chapters.py`, damit eine leere Datenbank weiter von null migriert), Admin-Registrierung, Abbau der alten Tabellen samt `Chapter.legacy_model`/`legacy_id` (Migration 0030). Noch nicht umgesetzt: `SpokenText`, `ApplicationProfile`, `ProfileChapter`, `ProfileSkill`, API und Serializer.
 
 - `Chapter.person` ist Pflicht-FK; `start` ist per Check-Constraint nur bei `kind=hobby` leer.
 - `end` wird beim Speichern nach `end_precision` normalisiert (year: 31.12., month: letzter Tag).
-- Uebernahme: Experience -> work (month), Education -> education (year), TimelineEntry -> milestone (day), Project -> project (key; `code` nur mit `repo_url`, sonst leerer Untertyp; `start` = Anlagedatum, da Projekte kein Datum haben; `Project.media` -> ChapterMedia gallery), Hobbys aus `cv_extras.toml` (start leer).
+- Uebernahme (Migration 0019, historisch): Experience -> work (month), Education -> education (year), TimelineEntry -> milestone (day), Project -> project (key; `code` nur mit `repo_url`, sonst leerer Untertyp; `start` = Anlagedatum, da Projekte kein Datum haben; `Project.media` -> ChapterMedia gallery), Hobbys aus `cv_extras.toml` (start leer).

@@ -86,8 +86,12 @@ function setSave(state, text) {
     el.querySelector(".txt").textContent = text;
   });
 }
+// State as of the last change: changed("label") is called after the mutation, so undo must
+// restore this earlier state, not the current one.
+let lastState = JSON.stringify(db);
 function changed(undoLabel) {
-  if (undoLabel) snapshotForUndo(undoLabel);
+  if (undoLabel) snapshotForUndo(undoLabel, lastState);
+  lastState = JSON.stringify(db);
   setSave("saving", "Speichert ...");
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -96,8 +100,17 @@ function changed(undoLabel) {
     setSave("saved", "Gespeichert " + t);
   }, 700);
 }
-function snapshotForUndo(label) {
-  undoSnap = JSON.stringify(db);
+function notify(label) {
+  undoSnap = null;
+  $("#toast-undo").hidden = true;
+  $("#toast-text").textContent = label;
+  $("#toast").hidden = false;
+  clearTimeout(snapshotForUndo.t);
+  snapshotForUndo.t = setTimeout(() => ($("#toast").hidden = true), 3000);
+}
+function snapshotForUndo(label, state = JSON.stringify(db)) {
+  undoSnap = state;
+  $("#toast-undo").hidden = false;
   $("#toast-text").textContent = label;
   $("#toast").hidden = false;
   clearTimeout(snapshotForUndo.t);
@@ -424,7 +437,7 @@ function viewChapter(v, id) {
       </section>
 
       <section class="card"><h2>Medien</h2>
-        <div class="media"><div class="thumb">Foto.jpg</div><div class="thumb">Zeugnis.pdf</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Medium hinzufuegen</span></button></div>
+        ${thumbs(c, "media", ["Foto.jpg", "Zeugnis.pdf"], "Medium hinzufuegen")}
         <p class="pilot-note">Medienbibliothek folgt in U3-4 (#40).</p>
       </section>
 
@@ -455,10 +468,14 @@ function viewChapter(v, id) {
   }));
   openCert = null;
   bindCertSection(c);
+  bindThumbs(v, c, "media", "Bild.jpg");
   $("#f-pdf").addEventListener("change", (e) => { c.pdf = e.target.checked; changed(); });
   $("#del").addEventListener("click", () => {
+    const n = certsOf(c.id).length;
+    snapshotForUndo(`Kapitel geloescht${n ? `, ${n} Zertifikat${n > 1 ? "e" : ""} jetzt ohne Kapitel` : ""}`);
     db.chapters = db.chapters.filter((x) => x !== c);
-    changed("Kapitel geloescht");
+    db.apps.forEach((a) => (a.pdf.chapters = a.pdf.chapters.filter((x) => x !== c.id)));
+    changed();
     location.hash = "#/kapitel";
   });
   return c.title_de || c.title || "Neues Kapitel";
@@ -478,8 +495,11 @@ function viewStack(v) {
         </div>
         <div class="list" id="tlist"></div>
         <section class="card" style="margin-top:18px"><h2>Sprachen</h2>
-          <div class="list">${db.langs.map((l) => `<div class="row key-row lang-row"><div class="main"><b>${esc(l.de)} / ${esc(l.en)}</b></div>
-            <div class="seg" role="group" aria-label="Niveau ${esc(l.de)}">${["A2", "B1", "B2", "C1", "C2"].map((x) => `<button type="button" data-lang="${l.id}" data-cefr="${x}" aria-pressed="${l.cefr === x}">${x}</button>`).join("")}</div></div>`).join("")}</div>
+          <div class="list">${db.langs.map((l) => `<div class="row lang-row" data-id="${l.id}">
+            <div class="lang-names"><input aria-label="Sprache Deutsch" placeholder="Deutsch" data-lname="${l.id}" data-f="de" value="${esc(l.de)}" /><input aria-label="Sprache Englisch" placeholder="English" data-lname="${l.id}" data-f="en" value="${esc(l.en)}" /></div>
+            <div class="seg" role="group" aria-label="Niveau ${esc(l.de)}">${["A1", "A2", "B1", "B2", "C1", "C2"].map((x) => `<button type="button" data-lang="${l.id}" data-cefr="${x}" aria-pressed="${l.cefr === x}">${x}</button>`).join("")}</div>
+            <button class="btn ghost del" type="button" data-ldel="${l.id}" aria-label="${esc(l.de)} loeschen">&times;</button></div>`).join("")}</div>
+          <p><button class="btn" type="button" id="l-new">${icon.plus}Sprache hinzufuegen</button></p>
         </section>
       </div>
       <aside class="preview" aria-label="Vorschau Radio-Station">
@@ -495,6 +515,15 @@ function viewStack(v) {
     changed("Technologie hinzugefuegt");
     render();
   });
+  v.querySelectorAll("[data-lname]").forEach((el) => el.addEventListener("input", () => { db.langs.find((l) => l.id === +el.dataset.lname)[el.dataset.f] = el.value; changed(); }));
+  v.querySelectorAll("[data-ldel]").forEach((b) => b.addEventListener("click", () => {
+    const l = db.langs.find((x) => x.id === +b.dataset.ldel);
+    snapshotForUndo(`"${l.de || l.en || "Sprache"}" geloescht`);
+    db.langs = db.langs.filter((x) => x !== l);
+    changed();
+    render();
+  }));
+  $("#l-new").addEventListener("click", () => { db.langs.push({ id: nextId(db.langs), de: "", en: "", cefr: "B1" }); changed(); render(); });
   v.querySelectorAll("[data-cefr]").forEach((b) =>
     b.addEventListener("click", () => { db.langs.find((l) => l.id === +b.dataset.lang).cefr = b.dataset.cefr; changed(); render(); }),
   );
@@ -509,9 +538,10 @@ function drawTech() {
         .map(
           (t) => `<div class="row stack-row" data-id="${t.id}">
         <button class="handle" type="button" aria-label="${esc(t.name)} verschieben">${icon.grip}</button>
-        <div class="main"><b>${esc(t.name)}</b></div>
+        <div class="main"><input class="inline-name" aria-label="Name" data-tname="${t.id}" value="${esc(t.name)}" /></div>
         <div class="level" role="group" aria-label="Stufe ${esc(t.name)}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-t="${t.id}" data-n="${n}" data-on="${n <= t.level}" aria-label="Stufe ${n}" aria-pressed="${n === t.level}"><span></span></button>`).join("")}</div>
         <label class="switch"><input type="checkbox" data-radio="${t.id}" ${t.radio ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">${esc(t.name)} </span>Radio</label>
+        <button class="btn ghost del" type="button" data-tdel="${t.id}" aria-label="${esc(t.name)} loeschen">&times;</button>
       </div>`,
         )
         .join("")
@@ -519,10 +549,31 @@ function drawTech() {
   document.querySelectorAll("[data-n]").forEach((b) =>
     b.addEventListener("click", () => { db.tech.find((t) => t.id === +b.dataset.t).level = +b.dataset.n; changed(); drawTech(); }),
   );
+  document.querySelectorAll("[data-tname]").forEach((el) =>
+    el.addEventListener("input", () => { db.tech.find((t) => t.id === +el.dataset.tname).name = el.value; changed(); drawPreview(); }),
+  );
+  document.querySelectorAll("[data-tdel]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const id = +b.dataset.tdel;
+      const t = db.tech.find((x) => x.id === id);
+      const used = db.chapters.filter((c) => (c.tech || []).includes(id)).length + db.certs.filter((c) => c.tech.includes(id)).length;
+      snapshotForUndo(`"${t.name}" geloescht${used ? `, war ${used}x zugeordnet` : ""}`);
+      db.tech = db.tech.filter((x) => x.id !== id);
+      db.chapters.forEach((c) => (c.tech = (c.tech || []).filter((x) => x !== id)));
+      db.certs.forEach((c) => (c.tech = c.tech.filter((x) => x !== id)));
+      changed();
+      renderNav(location.hash);
+      drawTech();
+    }),
+  );
   document.querySelectorAll("[data-radio]").forEach((b) =>
     b.addEventListener("change", () => { db.tech.find((t) => t.id === +b.dataset.radio).radio = b.checked; changed(); renderNav(location.hash); drawTech(); }),
   );
   enableDrag($("#tlist"), db.tech, drawTech);
+  drawPreview();
+}
+
+function drawPreview() {
   const on = db.tech.filter((t) => t.radio);
   $("#prev").innerHTML = on.length
     ? `<div class="kick">Station Stack</div>` +
@@ -555,7 +606,7 @@ function viewPerson(v) {
         <div class="bilingual" data-show="${personLang}">${col("de", texts.map((t) => t[0][1]).join(""))}${col("en", texts.map((t) => t[1][1]).join(""))}</div>
       </section>
       <section class="card"><h2>Fotos</h2>
-        <div class="media"><div class="thumb">Portrait</div><div class="thumb">KI-Avatar</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Foto hinzufuegen</span></button></div>
+        ${thumbs(p, "photos", ["Portrait", "KI-Avatar"], "Foto hinzufuegen")}
         <p class="pilot-note">Portrait erscheint im Radio und im PDF. Der KI-Avatar wird nur gepflegt, das Radio zeigt ihn nicht.</p>
       </section>
       <section class="card"><h2>Links</h2>
@@ -583,6 +634,7 @@ function viewPerson(v) {
   $("#pp").addEventListener("change", (e) => { p.pdf_palette = e.target.value; changed(); });
   $("#l-add").addEventListener("click", () => { db.links.push({ id: nextId(db.links), platform: "", url: "", published: false }); changed(); drawLinks(); });
   drawLinks();
+  bindThumbs(v, p, "photos", "Foto.jpg");
   return "Person";
 }
 function drawLinks() {
@@ -590,9 +642,17 @@ function drawLinks() {
       <button class="handle" type="button" aria-label="${esc(l.platform || "Link")} verschieben">${icon.grip}</button>
       <div class="link-fields"><input aria-label="Plattform" placeholder="Plattform" data-l="${l.id}" data-f="platform" value="${esc(l.platform)}" /><input aria-label="Adresse" placeholder="https://" type="url" data-l="${l.id}" data-f="url" value="${esc(l.url)}" /></div>
       <label class="switch"><input type="checkbox" data-lp="${l.id}" ${l.published ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">${esc(l.platform)} </span>Sichtbar</label>
+      <button class="btn ghost del" type="button" data-ldx="${l.id}" aria-label="${esc(l.platform || "Link")} loeschen">&times;</button>
     </div>`).join("");
   document.querySelectorAll("[data-l]").forEach((el) => el.addEventListener("input", () => { db.links.find((x) => x.id === +el.dataset.l)[el.dataset.f] = el.value; changed(); }));
   document.querySelectorAll("[data-lp]").forEach((el) => el.addEventListener("change", () => { db.links.find((x) => x.id === +el.dataset.lp).published = el.checked; changed(); }));
+  document.querySelectorAll("[data-ldx]").forEach((b) => b.addEventListener("click", () => {
+    const l = db.links.find((x) => x.id === +b.dataset.ldx);
+    snapshotForUndo(`"${l.platform || "Link"}" geloescht`);
+    db.links = db.links.filter((x) => x !== l);
+    changed();
+    drawLinks();
+  }));
   enableDrag($("#llist"), db.links, drawLinks);
 }
 
@@ -669,15 +729,42 @@ function drawKeys() {
         <div class="acts">
           <button class="btn ghost" type="button" data-copy="${k.token}" aria-label="Link ${esc(k.label)} kopieren">${icon.copy}</button>
           <label class="switch"><input type="checkbox" data-key="${k.id}" ${k.active ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">${esc(k.label)} aktiv</span></label>
+          ${k.active && !expired ? "" : `<button class="btn ghost del" type="button" data-kdel="${k.id}" aria-label="${esc(k.label)} loeschen">&times;</button>`}
         </div></div>`;
     })
     .join("");
-  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => { copy(link(b.dataset.copy)); snapshotForUndo("Link kopiert"); }));
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => { copy(link(b.dataset.copy)); notify("Link kopiert"); }));
+  document.querySelectorAll("[data-kdel]").forEach((b) => b.addEventListener("click", () => {
+    const k = db.keys.find((x) => x.id === +b.dataset.kdel);
+    snapshotForUndo(`Link "${k.label}" geloescht`);
+    db.keys = db.keys.filter((x) => x !== k);
+    db.apps.forEach((a) => { if (a.keyId === k.id) a.keyId = null; });
+    changed();
+    drawKeys();
+    renderNav(location.hash);
+  }));
   document.querySelectorAll("[data-key]").forEach((b) =>
     b.addEventListener("change", () => { db.keys.find((k) => k.id === +b.dataset.key).active = b.checked; changed(b.checked ? "Link aktiviert" : "Link gesperrt"); drawKeys(); renderNav(location.hash); }),
   );
 }
 
+
+/* ---------- Shared: removable media thumbs (pilot placeholders until the media library, #40) ---------- */
+function thumbs(owner, key, defaults, addLabel) {
+  if (!Array.isArray(owner[key])) owner[key] = [...defaults];
+  return `<div class="media" data-thumbs="${key}">${owner[key].map((n, i) => `<div class="thumb">${esc(n)}<button class="x" type="button" data-tx="${i}" aria-label="${esc(n)} entfernen">&times;</button></div>`).join("")}<button class="thumb add" type="button" data-tadd>${icon.plus}<span class="sr">${addLabel}</span></button></div>`;
+}
+function bindThumbs(root, owner, key, newName) {
+  const box = root.querySelector(`[data-thumbs="${key}"]`);
+  box.querySelectorAll("[data-tx]").forEach((b) => b.addEventListener("click", () => {
+    const name = owner[key][+b.dataset.tx];
+    snapshotForUndo(`"${name}" entfernt`);
+    owner[key].splice(+b.dataset.tx, 1);
+    changed();
+    render();
+  }));
+  box.querySelector("[data-tadd]").addEventListener("click", () => { owner[key].push(newName); changed("Hinzugefuegt (Pilot)"); render(); });
+}
 
 /* ---------- Shared: bilingual text block with character counter ---------- */
 function biText(obj, base, label, rows, lang) {
@@ -827,10 +914,10 @@ function viewApp(v, id) {
     changed("Link erstellt und kopiert");
     render();
   });
-  $("#a-copy")?.addEventListener("click", () => { copy(link(k.token)); snapshotForUndo("Link kopiert"); });
+  $("#a-copy")?.addEventListener("click", () => { copy(link(k.token)); notify("Link kopiert"); });
   $("#a-key-on")?.addEventListener("change", (e) => { k.active = e.target.checked; changed(k.active ? "Link aktiviert" : "Link gesperrt"); render(); });
   $("#a-pdf").addEventListener("click", () => snapshotForUndo("Pilot: PDF-Export ist nur angedeutet"));
-  $("#a-del").addEventListener("click", () => { db.apps = db.apps.filter((x) => x !== a); changed("Bewerbung geloescht"); location.hash = "#/bewerbungen"; });
+  $("#a-del").addEventListener("click", () => { snapshotForUndo(keyOf(a) ? "Bewerbung geloescht, Zugangslink bleibt (unter Zugangslinks sperren)" : "Bewerbung geloescht"); db.apps = db.apps.filter((x) => x !== a); changed(); location.hash = "#/bewerbungen"; });
   return a.company || "Neue Bewerbung";
 }
 
@@ -888,7 +975,7 @@ function drawCerts(chap) {
                 <div class="field"><label for="c${c.id}-date">Datum</label><input id="c${c.id}-date" data-cf="date" type="date" value="${esc(c.date)}" /></div>
               </div>
               <div class="field"><span class="lbl">Datei</span>
-                <div class="media">${c.file ? `<div class="thumb">${esc(c.file)}</div>` : ""}<button class="thumb add" type="button" data-cfile="${c.id}">${icon.plus}<span class="sr">Datei waehlen</span></button></div></div>
+                <div class="media">${c.file ? `<div class="thumb">${esc(c.file)}<button class="x" type="button" data-cfx="${c.id}" aria-label="Datei entfernen">&times;</button></div>` : ""}<button class="thumb add" type="button" data-cfile="${c.id}">${icon.plus}<span class="sr">Datei waehlen</span></button></div></div>
               <div class="field"><span class="lbl">Technologien</span>
                 <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-ctech="${t.id}" aria-pressed="${c.tech.includes(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>
               ${certRadioHint(c, chap)}
@@ -922,7 +1009,10 @@ function drawCerts(chap) {
     b.addEventListener("click", () => { cur().file = "Zertifikat.pdf"; changed("Datei zugeordnet (Pilot)"); drawCerts(chap); renderNav(location.hash); }),
   );
   list.querySelectorAll("[data-cdel]").forEach((b) =>
-    b.addEventListener("click", () => { db.certs = db.certs.filter((x) => x.id !== +b.dataset.cdel); changed("Zertifikat geloescht"); drawCerts(chap); }),
+    b.addEventListener("click", () => { db.certs = db.certs.filter((x) => x.id !== +b.dataset.cdel); changed("Zertifikat geloescht"); drawCerts(chap); renderNav(location.hash); }),
+  );
+  list.querySelectorAll("[data-cfx]").forEach((b) =>
+    b.addEventListener("click", () => { cur().file = ""; changed("Datei entfernt"); drawCerts(chap); renderNav(location.hash); }),
   );
   // Reorder within the chapter; the first certificate with a file is the one in the radio.
   enableDrag(list, arr, () => {

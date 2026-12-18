@@ -23,6 +23,7 @@ Legende: **Behalten** (Funktion bleibt, neue Bedienung), **Zusammengelegt** (in 
 
 - Uebersicht mit offenen Punkten: fehlende Uebersetzungen, leerer Radio-Stack, Bewerbung ohne Schreiben, Zertifikat ohne Datei.
 - Autosave ueberall mit sichtbarem Status, "Rueckgaengig" statt Bestaetigungsdialog.
+- Loeschen ueberall mit Rueckgaengig: Kapitel, Zertifikat und Datei, Medien, Fotos, Technologie, Sprache, Link, Bewerbung, Zugangslink. Abhaengige Zuordnungen werden mitgeraeumt (Technologie aus Kapiteln/Zertifikaten, Kapitel aus Bewerbungs-PDFs, Link aus Bewerbung). Zugangslinks erst nach Sperren oder Ablauf loeschbar; Bewerbung loeschen laesst den Zugangslink bestehen (Hinweis).
 - DE und EN nebeneinander (Handy: Umschalter), fehlende Sprache mit Vorlage aus der anderen.
 - Bewerbung als ein Buendel: README, Motivationsschreiben, Zugangslink, PDF-Export mit Kapitelauswahl.
 - Duplizieren von Kapiteln (Kopie startet privat).

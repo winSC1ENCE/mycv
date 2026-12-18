@@ -7,6 +7,7 @@ ORM into plain frozen dataclasses, the SVG helpers draw signal bars and the time
 
 from __future__ import annotations
 
+import html as html_lib
 import itertools
 import math
 import re
@@ -20,6 +21,7 @@ from typing import Any
 
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils.html import escape, format_html, strip_tags
 from django.utils.safestring import SafeString, mark_safe
 
 from apps.cv import models
@@ -30,6 +32,13 @@ DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
 DEFAULT_PALETTE = "Aqua Rosa"
 MAX_POINTS = 2
+# Fitting steps (bullet lines per job, compact entries) tried in this order. Design b has narrow
+# columns where the compact entry (organisation on the title line) does not fit, so it only
+# lowers the number of bullet lines.
+ONEPAGER_STEPS: dict[str, tuple[tuple[int, bool], ...]] = {
+    "a": ((2, False), (1, False), (2, True), (1, True), (0, False), (0, True)),
+    "b": ((2, False), (1, False), (0, False)),
+}
 MIN_JOB_GAP_MM = 1.0  # entries closer than this look cramped
 TITLE_MM_PER_CHAR = 1.75  # bold 8.8 pt Inter, average
 ORG_MM_PER_CHAR = 1.32  # 7.2 pt Inter, average
@@ -362,7 +371,6 @@ class CvDesign:
     claims: tuple[str, ...]
     hashtags: tuple[str, ...]
     interests: tuple[str, ...]
-    other_education: str
     experience: tuple[Job, ...]
     education: tuple[Job, ...]
     skills: tuple[SkillGroup, ...]
@@ -388,9 +396,51 @@ def _claims(person: models.Person, lang: str, extras: dict[str, Any]) -> tuple[s
     return parts or tuple(extras["claims"])
 
 
-def _plain(text: str) -> str:
+_LINK = re.compile(r"\[([^\]]+)\]\(([^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\)")
+_SAFE_LINKS = ("http://", "https://", "mailto:")
+_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+\.)\s+")
+Segment = tuple[str, str | None]  # (text, url or None)
+
+
+def _marks(text: str) -> str:
     """Drop markdown emphasis markers so a clipped text never starts or ends with ``_``."""
     return re.sub(r"[*_`]", "", text)
+
+
+def _segments(text: str) -> list[Segment]:
+    """Split markdown into text and link parts; only http(s) and mailto links keep their URL.
+
+    A link with another scheme (``javascript:``, relative paths) is reduced to its text. Emphasis
+    markers are removed from the text but never from a URL.
+    """
+    segs: list[Segment] = []
+    pos = 0
+    for m in _LINK.finditer(text):
+        segs.append((_marks(text[pos : m.start()]), None))
+        label, url = m.groups()
+        segs.append((_marks(label), url if url.lower().startswith(_SAFE_LINKS) else None))
+        pos = m.end()
+    segs.append((_marks(text[pos:]), None))
+    return [seg for seg in segs if seg[0]]
+
+
+def _plain(text: str) -> str:
+    """Markdown to plain text: emphasis markers dropped, ``[text](url)`` reduced to ``text``."""
+    return "".join(label for label, _ in _segments(text))
+
+
+def _rich(segs: list[Segment]) -> SafeString:
+    """Escape the segments and wrap linked ones in ``<a href>`` (clickable in the PDF)."""
+    out = "".join(
+        format_html('<a href="{}">{}</a>', url, label) if url else escape(label)
+        for label, url in segs
+    )
+    return mark_safe(out)  # nosec B308 B703 # noqa: S308  (every part is escaped)
+
+
+def text_of(markup: str) -> str:
+    """Return the visible text of a point (its ``<a>`` tags removed, entities decoded)."""
+    return html_lib.unescape(strip_tags(markup))
 
 
 def _clip(text: str, limit: int) -> str:
@@ -404,19 +454,65 @@ def _clip(text: str, limit: int) -> str:
     return cut.rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
-def _points(text: str, *, full: bool = False, limit: int = MAX_POINTS) -> tuple[str, ...]:
-    """Turn a markdown description into plain bullet lines.
+def _clip_segments(segs: list[Segment], limit: int) -> list[Segment]:
+    """Clip the visible text like :func:`_clip`; links inside the kept part stay links."""
+    plain = "".join(label for label, _ in segs)
+    clipped = _clip(plain, limit)
+    if clipped == plain:
+        return segs
+    ellipsis = not plain.startswith(clipped)
+    keep = len(clipped) - (1 if ellipsis else 0)
+    out: list[Segment] = []
+    for label, url in segs:
+        if keep <= 0:
+            break
+        out.append((label[:keep], url))
+        keep -= len(label)
+    return out + [("…", None)] * ellipsis
 
-    A single paragraph is split into sentences, so a long description still yields bullets.
-    The one-pager keeps at most ``limit`` short lines, the full version keeps everything.
+
+def _group_nested(lines: list[str]) -> list[str]:
+    """Fold a line ending in ``:`` and its sub list into one line ``Heading: a; b; c``.
+
+    The sub items are the lines indented deeper than the heading or, for a heading that is not
+    itself a list item (``Modules:`` above ``- a``), the list items that follow it. A heading
+    without items stays as it is.
     """
-    lines = [re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", ln).strip() for ln in text.splitlines()]
-    lines = [re.sub(r"[*_`]", "", ln) for ln in lines if ln]
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        indent = len(line) - len(line.lstrip())
+        is_item = bool(_ITEM.match(line))
+        if line.rstrip().endswith(":"):
+            subs: list[str] = []
+            while i < len(lines):
+                nxt = lines[i]
+                deeper = len(nxt) - len(nxt.lstrip()) > indent
+                if not (deeper or (not is_item and _ITEM.match(nxt))):
+                    break
+                subs.append(_ITEM.sub("", nxt).strip().rstrip(";"))
+                i += 1
+            if subs:
+                line = f"{_ITEM.sub('', line).strip()} " + "; ".join(subs)
+        out.append(_ITEM.sub("", line).strip())
+    return [ln for ln in out if ln]
+
+
+def _points(text: str, *, full: bool = False, limit: int = MAX_POINTS) -> tuple[str, ...]:
+    """Turn a markdown description into bullet lines (HTML-safe, links as ``<a>``).
+
+    A single paragraph is split into sentences, so a long description still yields bullets. A
+    line ending in ``:`` with a sub list becomes one line ``Heading: a; b; c``. The one-pager
+    keeps at most ``limit`` short lines, the full version keeps everything.
+    """
+    lines = _group_nested([ln for ln in text.splitlines() if ln.strip()])
     if len(lines) == 1:
         lines = re.split(r"(?<=[.!?])\s+", lines[0])
     if full:
-        return tuple(lines)
-    return tuple(_clip(ln, MAX_POINT_CHARS) for ln in lines[:limit])
+        return tuple(_rich(_segments(ln)) for ln in lines)
+    return tuple(_rich(_clip_segments(_segments(ln), MAX_POINT_CHARS)) for ln in lines[:limit])
 
 
 def _frac(d: date, end: bool) -> float:
@@ -578,7 +674,7 @@ def _projects(
     return tuple(
         _project_entry(
             _text(c, "title", lang),
-            _text(c, "summary", lang),
+            _plain(_text(c, "summary", lang)),
             _text(c, "details", lang),
             tuple(t.name for t in c.technologies.all()),
             c.repo_url,
@@ -729,7 +825,6 @@ def build(
         claims=_claims(person, lang, ex),
         hashtags=tuple(ex["hashtags"]),
         interests=interests,
-        other_education=ex["other_education"],
         experience=tuple(jobs),
         education=tuple(edus),
         skills=tuple(groups),
@@ -814,7 +909,22 @@ def _asides(box: Any) -> Iterator[Any]:
         yield from _asides(child)
 
 
-def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
+def expected_texts(data: CvDesign) -> tuple[str, ...]:
+    """Texts of the one-pager that must appear on the page: entries, skills and certificate."""
+    texts: list[str] = []
+    for job in (*data.experience, *data.education):
+        texts += [job.title, job.org, *(text_of(p) for p in job.points), text_of(job.note)]
+    texts += [row.name for group in data.skills for row in group.rows]
+    texts.append(data.certificate)
+    return tuple(t for t in texts if t)
+
+
+def layout_ok(
+    html: str,
+    base_url: str,
+    font_config: Any | None = None,
+    expected: tuple[str, ...] = (),
+) -> bool:
     """True if the one-pager renders on one page with its text inside the sheet and not overlapping.
 
     Measures WeasyPrint's boxes (px, 96 dpi): the fixed-height columns overflow into each other
@@ -824,6 +934,8 @@ def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
         html: Rendered one-pager HTML.
         base_url: Base for relative URLs (fonts, photo).
         font_config: Shared WeasyPrint ``FontConfiguration``, so the fonts are decompressed once.
+        expected: Texts that must all be laid out on the page. WeasyPrint silently drops what
+            does not fit into an absolutely positioned column, so a missing text means a cut.
     """
     from weasyprint import HTML
 
@@ -838,6 +950,9 @@ def layout_ok(html: str, base_url: str, font_config: Any | None = None) -> bool:
     ]
     if any(y1 > limit for _, _, _, y1 in rects):
         return False
+    shown = "".join("".join(b.text.split()) for b in _text_boxes(doc.pages[0]._page_box))
+    if any("".join(text.split()) not in shown for text in expected):
+        return False  # something was cut off the column
     for aside in list(_asides(doc.pages[0]._page_box))[:1]:
         edge = aside.border_box_x()
         for x0, y0, x1, _ in rects:
@@ -886,11 +1001,10 @@ def fit_onepager(
         The rendered HTML.
     """
     html = ""
-    steps = [(2, False), (1, False), (2, True), (1, True), (0, False), (0, True)]
+    steps = ONEPAGER_STEPS[design]
     for points, tight in steps:
-        html = render_html(
-            design, make(points), colors, today=today, variant="onepager", tight=tight
-        )
-        if layout_ok(html, base_url, font_config):
+        data = make(points)
+        html = render_html(design, data, colors, today=today, variant="onepager", tight=tight)
+        if layout_ok(html, base_url, font_config, expected_texts(data)):
             break
     return html

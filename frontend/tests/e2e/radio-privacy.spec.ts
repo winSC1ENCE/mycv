@@ -26,6 +26,34 @@ async function open(page: import("@playwright/test").Page, locale: "de" | "en", 
       },
     }),
   );
+  // Sections of the admin (#176): the e2e keeps the nine default blocks via the API payload.
+  await page.route("**/api/privacy-sections/", (route) =>
+    route.fulfill({
+      json: [
+        {
+          key: "overview",
+          title: "In short",
+          title_de: "Kurzfassung",
+          body: "No cookies.",
+          body_de: "Keine Cookies.",
+        },
+        {
+          key: "hosting",
+          title: "Hosting",
+          title_de: "Hosting",
+          body: "Hetzner Online GmbH",
+          body_de: "Hetzner Online GmbH",
+        },
+        {
+          key: "credits",
+          title: "Image credits",
+          title_de: "Bildnachweise",
+          body: "",
+          body_de: "",
+        },
+      ],
+    }),
+  );
   await page.route("**/api/media-credits/", (route) =>
     route.fulfill({
       json: [
@@ -51,7 +79,7 @@ test.describe("radio privacy page", () => {
   test("renders in German", async ({ page }) => {
     await open(page, "de");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Datenschutz");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(4);
     // #153: image credits with links to source and licence
     const credits = page.getByTestId("radio-privacy-credits");
     await expect(credits).toContainText("Geboren");

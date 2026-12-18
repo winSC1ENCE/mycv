@@ -7,6 +7,7 @@ export * from "./machine";
 export * from "./mapping";
 export * from "./pick";
 export * from "./profile";
+export * from "./palette";
 export * from "./roll";
 export * from "./speakable";
 export * from "./text";

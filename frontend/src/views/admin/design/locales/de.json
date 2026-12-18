@@ -1,0 +1,44 @@
+{
+  "adminDesign": {
+    "title": "Design",
+    "kicker": "Erscheinungsbild",
+    "loading": "Lädt …",
+    "loadError": "Design konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "paletteTitle": "Farbpalette Radio und Web",
+    "paletteLabel": "Farbpalette",
+    "paletteHint": "Gilt für das Radio und die Website. Der Admin übernimmt die Palette sofort. Im Dunkelmodus leitet das Radio die dunklen Töne aus der Palette ab.",
+    "paletteChanged": "Palette «{name}» gewählt",
+    "previewTitle": "Vorschau",
+    "previewBrand": "CV Radio",
+    "previewLive": "LIVE",
+    "previewName": "Vorname Nachname",
+    "previewTitleFallback": "Titel",
+    "previewPlay": "Abspielen",
+    "lanes": {
+      "work": "Beruf",
+      "school": "Ausbildung",
+      "life": "Hobby"
+    },
+    "pdfTitle": "PDF-Standards",
+    "pdfHint": "Gilt, wenn eine Bewerbung nichts anderes wählt.",
+    "format": "Format",
+    "formats": {
+      "a-full": "Lebenslauf",
+      "a-onepager": "Einseiter klassisch",
+      "b-onepager": "Einseiter zweispaltig"
+    },
+    "pdfPalette": "Farbpalette",
+    "sameAsRadio": "Wie Radio",
+    "own": "Eigene",
+    "pdfPaletteSelect": "PDF-Farbpalette",
+    "pdfChanged": "PDF-Standard geändert",
+    "previewPdf": "PDF-Vorschau",
+    "previewPdfLang": "PDF-Vorschau {lang}",
+    "previewPdfHint": "Öffnet den Lebenslauf mit diesen Standards in einem neuen Tab.",
+    "popupBlocked": "Der Browser hat das neue Fenster blockiert.",
+    "previewFailed": "Die PDF-Vorschau ist fehlgeschlagen.",
+    "previewEmpty": "Es gibt noch keinen veröffentlichten Lebenslauf.",
+    "previewBusy": "PDF wird erstellt …"
+  }
+}

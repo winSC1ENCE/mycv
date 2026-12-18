@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -121,3 +122,13 @@ def test_load_cv_seed_custom_path_without_keys(tmp_path: Path) -> None:
     person = models.Person.objects.get(slug="test-person")
     assert person.chapters.count() == 1
     assert person.certificates.get().chapter is None
+
+
+def test_load_cv_seed_fills_radio_stack_and_languages() -> None:
+    """A fresh seed has a radio stack and languages derived from the skills (E1)."""
+    call_command("load_cv_seed", "--flush", stdout=StringIO())
+    assert models.Technology.objects.filter(show_in_radio=True).exists()
+    codes = list(models.Language.objects.values_list("code", flat=True))
+    assert codes == ["DE", "EN", "FR"]
+    call_command("load_cv_seed", stdout=StringIO())
+    assert models.Language.objects.count() == 3

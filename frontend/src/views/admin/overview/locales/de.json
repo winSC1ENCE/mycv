@@ -1,0 +1,67 @@
+{
+  "adminOverview": {
+    "title": "Übersicht",
+    "kicker": "Admin",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "loading": "Lädt ...",
+    "open": {
+      "title": "Offene Punkte",
+      "allDone": "Alles vollständig",
+      "allDoneText": "Keine offenen Punkte.",
+      "missingEn": "EN fehlt",
+      "missingEnText": "{n} Kapitel ohne englischen Text | {n} Kapitel ohne englischen Text",
+      "missingDe": "DE fehlt",
+      "missingDeText": "{n} Kapitel ohne deutschen Text | {n} Kapitel ohne deutschen Text",
+      "complete": "Ergänzen",
+      "radioEmpty": "Nichts im Radio",
+      "radioEmptyText": "Kein Stack-Eintrag ist \"im Radio\" markiert, die Station bleibt leer.",
+      "choose": "Wählen",
+      "noLetter": "Schreiben fehlt",
+      "noLetterText": "{n} offene Bewerbung ohne Motivationsschreiben | {n} offene Bewerbungen ohne Motivationsschreiben",
+      "write": "Schreiben",
+      "noFile": "Datei fehlt",
+      "noFileText": "{n} Zertifikat ohne Datei | {n} Zertifikate ohne Datei",
+      "upload": "Hochladen",
+      "deadLinks": "Zugangslinks abgelaufen oder gesperrt",
+      "deadLinksText": "{n} Link, der nicht mehr funktioniert | {n} Links, die nicht mehr funktionieren",
+      "review": "Prüfen"
+    },
+    "content": {
+      "title": "Inhalt",
+      "chapters": "Kapitel",
+      "inRadio": "Im Radio",
+      "activeLinks": "Aktive Links",
+      "applications": "Bewerbungen",
+      "certificates": "Zertifikate",
+      "newChapter": "Neues Kapitel"
+    },
+    "export": {
+      "title": "Export",
+      "hint": "Mit den PDF-Standards aus \"Design\". Optionen für eine Bewerbung stehen im Bewerbungs-Detail.",
+      "defaults": "Standards: {variant}, Design {design}, Palette {palette}",
+      "variantOnepager": "Einseiter",
+      "variantFull": "Vollversion",
+      "cvDe": "Lebenslauf DE",
+      "cvEn": "CV EN",
+      "certsDe": "Zertifikate DE (ein PDF)",
+      "certsEn": "Zertifikate EN (ein PDF)",
+      "previewDe": "Vorschau DE",
+      "previewEn": "Vorschau EN",
+      "busy": "PDF wird erstellt ...",
+      "failed": "Export fehlgeschlagen.",
+      "emptyCv": "Es gibt noch nichts zu exportieren.",
+      "emptyCerts": "Keine Dokumente an Zertifikaten angehängt.",
+      "popupBlocked": "Das Vorschau-Fenster wurde blockiert.",
+      "designPage": "PDF-Standards ändern"
+    },
+    "orphans": {
+      "title": "Zertifikate ohne Kapitel",
+      "hint": "Ordne jedes Zertifikat einem Kapitel zu.",
+      "chapterFor": "Kapitel für {name}",
+      "choose": "Kapitel wählen ...",
+      "assigned": "\"{name}\" zugeordnet.",
+      "assignFailed": "Zuordnung fehlgeschlagen."
+    }
+  }
+}

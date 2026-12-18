@@ -61,6 +61,20 @@ class TestReadmeCrud:
         assert resp.status_code == 201
         assert models.Readme.objects.get(pk=resp.data["id"]).access_key == key
 
+    def test_status_defaults_to_draft_is_editable_and_filterable(
+        self, admin_client: APIClient
+    ) -> None:
+        PersonFactory(is_published=True)
+        made = admin_client.post("/api/admin/readmes/", {"name": "ACME"}, format="json")
+        assert made.status_code == 201 and made.json()["status"] == "draft"
+        other = ReadmeFactory(name="Other")
+        url = f"/api/admin/readmes/{made.json()['id']}/"
+        assert admin_client.patch(url, {"status": "sent"}, format="json").json()["status"] == "sent"
+        assert admin_client.patch(url, {"status": "nope"}, format="json").status_code == 400
+        sent = admin_client.get("/api/admin/readmes/", {"status": "sent"}).json()
+        assert [r["name"] for r in sent["results"]] == ["ACME"]
+        assert other.status == "draft"
+
     def test_admin_updates(self, admin_client: APIClient) -> None:
         readme = ReadmeFactory()
         resp = admin_client.patch(

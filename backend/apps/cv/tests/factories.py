@@ -57,6 +57,10 @@ class CertificateFactory(DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Cert {n}")
     issuer = "Authority"
     issue_date = dt.date(2024, 1, 1)
+    # Public chapter of the same person (certificates inherit the visibility of the chapter).
+    chapter = factory.SubFactory(
+        "apps.cv.tests.factories.ChapterFactory", person=factory.SelfAttribute("..person")
+    )
 
 
 class SocialLinkFactory(DjangoModelFactory):

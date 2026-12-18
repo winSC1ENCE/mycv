@@ -17,7 +17,7 @@ import uuid
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -54,6 +54,10 @@ TAGLINE_MAX_CHARS = 70
 RADIO_SUMMARY_MAX_CHARS = 400
 # Imprint text on the privacy page, plain text with line breaks (#161).
 IMPRINT_MAX_CHARS = 1000
+# One section of the privacy page (#176).
+PRIVACY_BODY_MAX_CHARS = 4000
+# Palette of the radio when none is chosen (name from ``apps/exports/palettes.toml``).
+DEFAULT_RADIO_PALETTE = "Salbei"
 
 
 class Orderable(models.Model):
@@ -161,12 +165,79 @@ class Technology(Orderable):
         default=False,
         help_text="List this technology in the Stack station of the radio player.",
     )
+    level = models.PositiveSmallIntegerField(
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        help_text="1-5 proficiency.",
+    )
 
     class Meta(Orderable.Meta):
         verbose_name_plural = "technologies"
 
     def __str__(self) -> str:
         return self.name
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save; an empty slug is generated from the name (unique, not client-writable)."""
+        if not self.slug:
+            taken = Technology.objects.exclude(pk=self.pk).values_list("slug", flat=True)
+            self.slug = unique_slug(self.name, set(taken), fallback="technology", max_length=80)
+        super().save(*args, **kwargs)
+
+
+class Language(models.Model):
+    """A spoken language with its CEFR level, shown in the Languages station and the PDF."""
+
+    class Cefr(models.TextChoices):
+        A1 = "A1", "A1"
+        A2 = "A2", "A2"
+        B1 = "B1", "B1"
+        B2 = "B2", "B2"
+        C1 = "C1", "C1"
+        C2 = "C2", "C2"
+
+    name = models.CharField(max_length=80, help_text="English name.")
+    name_de = models.CharField(max_length=80, blank=True)
+    code = models.CharField(
+        max_length=3,
+        validators=[RegexValidator(r"^[A-Za-z]{2,3}$", "Two or three letters.")],
+        help_text="Short code shown in the radio, e.g. DE.",
+    )
+    cefr = models.CharField(max_length=2, choices=Cefr.choices, default=Cefr.B1)
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.cefr})"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Save with an upper-case code."""
+        self.code = self.code.upper()
+        super().save(*args, **kwargs)
+
+
+class PrivacySection(models.Model):
+    """One section of the privacy page (#176); the imprint and image credits stay dynamic."""
+
+    key = models.SlugField(max_length=40, unique=True)
+    title = models.CharField(max_length=120, help_text="English title.")
+    title_de = models.CharField(max_length=120, blank=True)
+    body = models.TextField(blank=True, max_length=PRIVACY_BODY_MAX_CHARS)
+    body_de = models.TextField(blank=True, max_length=PRIVACY_BODY_MAX_CHARS)
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    is_visible = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self) -> str:
+        return self.key
 
 
 class Person(Orderable):
@@ -235,10 +306,15 @@ class Person(Orderable):
         default="onepager",
         help_text="Default PDF variant; the full version only exists as design a.",
     )
+    radio_palette = models.CharField(
+        max_length=40,
+        default=DEFAULT_RADIO_PALETTE,
+        help_text="Colour palette of the radio and web (name from palettes.toml).",
+    )
     pdf_palette = models.CharField(
         max_length=40,
         blank=True,
-        help_text="Default PDF palette (name from palettes.toml); empty uses the default.",
+        help_text="Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
     )
 
     def __str__(self) -> str:
@@ -249,8 +325,11 @@ class Person(Orderable):
         from apps.exports import cv_design  # lazy: cv_design imports this module
 
         errors = cv_design.check_choice(self.pdf_design, self.pdf_variant, self.pdf_palette)
-        if errors:
-            raise ValidationError({f"pdf_{k}": v for k, v in errors.items()})
+        problems: dict[str, str] = {f"pdf_{k}": v for k, v in errors.items()}
+        if self.radio_palette not in cv_design.palettes():
+            problems["radio_palette"] = f"Must be one of {sorted(cv_design.palettes())}."
+        if problems:
+            raise ValidationError(problems)
 
     @property
     def full_name(self) -> str:
@@ -296,8 +375,21 @@ class Readme(Orderable):
     mirroring the dual-field strategy used across the CV models.
     """
 
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Sent"
+        INTERVIEW = "interview", "Interview"
+        CLOSED = "closed", "Closed"
+
     person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="readmes")
     name = models.CharField(max_length=160, help_text="Application/company label.")
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+        help_text="Progress of the application (draft, sent, interview, closed).",
+    )
     content = models.TextField(blank=True)
     content_de = models.TextField(blank=True)
     version = models.CharField(max_length=40, default="v1.0.0")
@@ -433,7 +525,7 @@ class Chapter(Orderable):
     slug = models.SlugField(
         max_length=160,
         blank=True,
-        help_text="Unique per person. Projects: generated from the title if empty.",
+        help_text="Unique per person; generated from the title if empty (not client-writable).",
     )
     title = models.CharField(max_length=160)
     title_de = models.CharField(max_length=160, blank=True)
@@ -486,9 +578,11 @@ class Chapter(Orderable):
             self.end_precision = self.Precision.MONTH
         else:
             self.end = end_for_precision(self.end, self.end_precision)
-        if self.kind == self.Kind.PROJECT and not self.slug:
+        if not self.slug:
             taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)
-            self.slug = unique_slug(self.title, set(taken.values_list("slug", flat=True)))
+            self.slug = unique_slug(
+                self.title, set(taken.values_list("slug", flat=True)), fallback=str(self.kind)
+            )
         super().save(*args, **kwargs)
 
     def clean(self) -> None:

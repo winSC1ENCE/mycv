@@ -1,0 +1,36 @@
+{
+  "adminLegal": {
+    "title": "Rechtliches",
+    "kicker": "Website",
+    "loading": "Wird geladen ...",
+    "loadFailed": "Rechtliches konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "imprint": {
+      "title": "Impressum",
+      "label": "Impressum",
+      "hint": "Zusätzlich zu Name, Ort und E-Mail der Person. Links als [Text](https://...) oder mailto:."
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "intro": "Abschnitte der Datenschutzseite. Bildnachweise und Impressum werden automatisch ergänzt: Bildnachweise unter dem Abschnitt «credits», das Impressum am Ende.",
+      "add": "Abschnitt hinzufügen",
+      "empty": "Noch keine Abschnitte. Ohne Abschnitte zeigt die Datenschutzseite nur das Impressum.",
+      "sectionTitle": "Titel",
+      "sectionBody": "Text",
+      "visible": "Sichtbar",
+      "visibleOf": "Abschnitt «{name}» sichtbar",
+      "hidden": "Ausgeblendet",
+      "credits": "Bildnachweise folgen automatisch",
+      "untitled": "Ohne Titel",
+      "titleRequired": "Der englische Titel ist ein Pflichtfeld (bei Bedarf den deutschen Titel übernehmen).",
+      "remove": "Abschnitt «{name}» löschen",
+      "removed": "Abschnitt «{name}» gelöscht",
+      "markdownHint": "Absätze durch Leerzeilen trennen. Links nur als http(s) oder mailto."
+    },
+    "errors": {
+      "add": "Abschnitt konnte nicht angelegt werden.",
+      "remove": "Abschnitt konnte nicht gelöscht werden.",
+      "reorder": "Reihenfolge konnte nicht gespeichert werden."
+    }
+  }
+}

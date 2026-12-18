@@ -90,21 +90,29 @@ def clear_milestone_ends(apps: Any) -> int:
 SLUG_MAX_LENGTH = 160
 
 
-def unique_slug(title: str, taken: set[str]) -> str:
+def unique_slug(
+    title: str,
+    taken: set[str],
+    *,
+    fallback: str = "project",
+    max_length: int = SLUG_MAX_LENGTH,
+) -> str:
     """Slug from ``title`` that is not in ``taken`` (``-2``, ``-3`` ... appended).
 
     Args:
-        title: Text to slugify; an empty result becomes ``project``.
-        taken: Slugs already used by the same person (compared as is).
+        title: Text to slugify; an empty result becomes ``fallback``.
+        taken: Slugs already used in the same scope (compared as is).
+        fallback: Slug used when ``title`` has no usable characters.
+        max_length: Longest slug allowed [characters].
 
     Returns:
-        A slug of at most 160 characters that is not in ``taken``.
+        A slug of at most ``max_length`` characters that is not in ``taken``.
     """
-    base = slugify(title)[:SLUG_MAX_LENGTH].strip("-") or "project"
+    base = slugify(title)[:max_length].strip("-") or fallback
     candidate = base
     number = 2
     while candidate in taken:
         suffix = f"-{number}"
-        candidate = f"{base[: SLUG_MAX_LENGTH - len(suffix)]}{suffix}"
+        candidate = f"{base[: max_length - len(suffix)]}{suffix}"
         number += 1
     return candidate

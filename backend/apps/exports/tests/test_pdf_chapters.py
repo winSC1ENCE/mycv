@@ -65,7 +65,6 @@ def test_unpublished_and_private_chapters_are_not_exported_but_key_is() -> None:
     _work(person, title="Public", order=0)
     _work(person, title="Keyed", visibility="key", order=1)
     _work(person, title="Private", visibility="private", order=2)
-    _work(person, title="Draft", is_published=False, order=3)
     titles = [j.title for j in _build(person).experience]
     assert titles == ["Public", "Keyed"]
 
@@ -244,7 +243,6 @@ def test_every_design_shows_chapter_texts_and_no_hidden_texts(design: str, lang:
     _work(person, title="ChapterJob", title_de="KapitelJob", organisation="ChapterCo")
     _work(person, title="KeyedJob", visibility="key", start=dt.date(2019, 1, 1))
     _work(person, title="PrivateJob", visibility="private")
-    _work(person, title="DraftJob", is_published=False)
     models.Chapter.objects.create(
         person=person,
         kind="education",

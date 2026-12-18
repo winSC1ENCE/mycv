@@ -19,8 +19,7 @@ from apps.cv.tests.factories import (
     ChapterFactory,
     EducationChapterFactory,
     PersonFactory,
-    SkillCategoryFactory,
-    SkillFactory,
+    TechnologyFactory,
 )
 from apps.exports import cv_design
 
@@ -76,9 +75,8 @@ def _render(
     fit: bool = False,
 ) -> Any:
     person = PersonFactory()
-    cat = SkillCategoryFactory(slug="backend", name="Backend")
     for level in (1, 3, 5):
-        SkillFactory(category=cat, level=level)
+        TechnologyFactory(category="Backend", show_in_radio=True, level=level)
     for n in range(jobs):
         role, company = REAL_JOBS[n % len(REAL_JOBS)]
         ChapterFactory(
@@ -237,8 +235,7 @@ class TestLayoutOk:
         EducationChapterFactory(
             person=person, title="Uni", organisation="ETH", details="Modules:\n- Alpha"
         )
-        cat = SkillCategoryFactory(slug="backend", name="Backend")
-        SkillFactory(category=cat, name="Rust")
+        TechnologyFactory(category="Backend", name="Rust", show_in_radio=True)
         data = cv_design.build(
             person,
             "en",

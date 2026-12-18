@@ -19,6 +19,7 @@ from rest_framework import serializers
 
 from . import media_access, models
 from .chapters_api import ChapterSerializer, serialize_chapters
+from .licenses import credit_errors
 
 
 class MediaAssetSerializer(serializers.ModelSerializer[models.MediaAsset]):
@@ -48,15 +49,96 @@ class MediaAssetWriteSerializer(serializers.ModelSerializer[models.MediaAsset]):
             "fit",
             "focal_x",
             "focal_y",
+            "license",
+            "credit_author",
+            "credit_source_url",
+            "license_name",
+            "license_url",
+            "credit_modified",
             "order",
             "is_published",
         ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Require author and source for third-party images (merged with the stored values)."""
+        current = self.instance
+
+        def value(name: str, default: str) -> str:
+            return str(attrs.get(name, getattr(current, name, default)))
+
+        errors = credit_errors(
+            value("license", "own"),
+            value("credit_author", ""),
+            value("credit_source_url", ""),
+            value("license_name", ""),
+            value("license_url", ""),
+        )
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+class MediaUsageSerializer(serializers.Serializer[Any]):
+    """Where a media file is used (chapter, certificate or person)."""
+
+    type = serializers.ChoiceField(choices=["chapter", "certificate", "person"])
+    id = serializers.IntegerField()
+    label = serializers.CharField()  # type: ignore[assignment]
+    chapter_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Certificates only: the chapter they belong to."
+    )
+
+
+class MediaAssetAdminSerializer(MediaAssetSerializer):
+    """Admin read payload of the media library: details plus where the file is used (#40)."""
+
+    usage = serializers.SerializerMethodField()
+
+    class Meta(MediaAssetSerializer.Meta):
+        fields = [
+            *MediaAssetSerializer.Meta.fields,
+            "is_published",
+            "fit",
+            "focal_x",
+            "focal_y",
+            "width",
+            "height",
+            "license",
+            "credit_author",
+            "credit_source_url",
+            "license_name",
+            "license_url",
+            "credit_modified",
+            "usage",
+            "created_at",
+            "updated_at",
+        ]
+
+    @extend_schema_field(MediaUsageSerializer(many=True))
+    def get_usage(self, obj: models.MediaAsset) -> list[dict[str, Any]]:
+        """Chapters, certificates and people that use the file (one entry per link)."""
+        usage: list[dict[str, Any]] = [
+            {"type": "chapter", "id": link.chapter_id, "label": link.chapter.title}
+            for link in obj.chapter_media.all()
+        ]
+        usage += [
+            {
+                "type": "certificate",
+                "id": cert.pk,
+                "label": cert.name,
+                "chapter_id": cert.chapter_id,
+            }
+            for cert in obj.certificates.all()
+        ]
+        people = [*obj.people.all(), *obj.people_funny.all()]
+        usage += [{"type": "person", "id": p.pk, "label": p.full_name} for p in people]
+        return usage
 
 
 class TechnologySerializer(serializers.ModelSerializer[models.Technology]):
     class Meta:
         model = models.Technology
-        fields = ["id", "name", "slug", "category", "order", "show_in_radio"]
+        fields = ["id", "name", "slug", "category", "level", "order", "show_in_radio"]
 
 
 class SkillSerializer(serializers.ModelSerializer[models.Skill]):
@@ -120,16 +202,50 @@ _REDACTED: dict[str, Any] = {
 }
 
 
+PALETTE_TOKENS = ("accent", "work", "school", "life", "bg", "surface", "ink", "muted")
+
+
+class StackEntrySerializer(serializers.ModelSerializer[models.Technology]):
+    """A technology of the radio Stack station."""
+
+    class Meta:
+        model = models.Technology
+        fields = ["name", "level", "category"]
+
+
+class PublicLanguageSerializer(serializers.ModelSerializer[models.Language]):
+    class Meta:
+        model = models.Language
+        fields = ["code", "name", "name_de", "cefr"]
+
+
+class RadioPaletteSerializer(serializers.Serializer[Any]):
+    """Colour tokens of the radio palette."""
+
+    name = serializers.CharField()
+    accent = serializers.CharField()
+    work = serializers.CharField()
+    school = serializers.CharField()
+    life = serializers.CharField()
+    bg = serializers.CharField()
+    surface = serializers.CharField()
+    ink = serializers.CharField()
+    muted = serializers.CharField()
+
+
 class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     """Full CV payload returned by ``GET /api/cv/``."""
 
     photo = MediaAssetSerializer(read_only=True)
     photo_funny = MediaAssetSerializer(read_only=True)
     full_name = serializers.CharField(read_only=True)
-    certificates = CertificateSerializer(many=True, read_only=True)
+    certificates = serializers.SerializerMethodField()
     social_links = SocialLinkSerializer(many=True, read_only=True)
     skill_categories = serializers.SerializerMethodField()
     chapters = serializers.SerializerMethodField()
+    stack = serializers.SerializerMethodField()
+    languages = serializers.SerializerMethodField()
+    palette = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Person
@@ -162,13 +278,57 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "active_funny_theme",
             "pdf_design",
             "pdf_variant",
+            "radio_palette",
             "pdf_palette",
             "updated_at",
             "certificates",
             "social_links",
             "skill_categories",
             "chapters",
+            "stack",
+            "languages",
+            "palette",
         ]
+
+    @extend_schema_field(CertificateSerializer(many=True))
+    def get_certificates(self, obj: models.Person) -> list[Any]:
+        """Published certificates of chapters the caller may see (visibility of the chapter).
+
+        Orphans (no chapter) and certificates of ``private`` chapters stay hidden, except for
+        the admin endpoint (``include_private``); ``key`` chapters need a valid access key.
+        """
+        granted = bool(self.context.get("access_granted", False))
+        include_private = bool(self.context.get("include_private", False))
+        allowed = {models.Chapter.Visibility.PUBLIC}
+        if granted:
+            allowed.add(models.Chapter.Visibility.KEY)
+        if include_private:
+            allowed.add(models.Chapter.Visibility.PRIVATE)
+        certificates = [
+            c
+            for c in obj.certificates.all()
+            if c.is_published and c.chapter is not None and c.chapter.visibility in allowed
+        ]
+        return list(CertificateSerializer(certificates, many=True, context=self.context).data)
+
+    @extend_schema_field(StackEntrySerializer(many=True))
+    def get_stack(self, _obj: models.Person) -> list[Any]:
+        """Technologies flagged for the radio, in admin order."""
+        qs = models.Technology.objects.filter(show_in_radio=True, is_published=True)
+        return StackEntrySerializer(qs.order_by("order", "id"), many=True).data  # type: ignore[return-value]
+
+    @extend_schema_field(PublicLanguageSerializer(many=True))
+    def get_languages(self, _obj: models.Person) -> list[Any]:
+        return PublicLanguageSerializer(models.Language.objects.all(), many=True).data  # type: ignore[return-value]
+
+    @extend_schema_field(RadioPaletteSerializer())
+    def get_palette(self, obj: models.Person) -> dict[str, str]:
+        """Colour tokens of the radio palette (falls back to the default palette)."""
+        from apps.exports import cv_design  # lazy: cv_design imports the models
+
+        name = obj.radio_palette if obj.radio_palette in cv_design.palettes() else None
+        name = name or cv_design.DEFAULT_PALETTE
+        return {"name": name, **{k: cv_design.palettes()[name][k] for k in PALETTE_TOKENS}}
 
     @extend_schema_field(ChapterSerializer(many=True))
     def get_chapters(self, obj: models.Person) -> list[Any]:
@@ -236,12 +396,21 @@ class PersonWriteSerializer(serializers.ModelSerializer[models.Person]):
             "active_funny_theme",
             "pdf_design",
             "pdf_variant",
+            "radio_palette",
             "pdf_palette",
             "order",
             "is_published",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]
+
+    def validate_radio_palette(self, value: str) -> str:
+        """The radio palette must be one of ``palettes.toml``."""
+        from apps.exports import cv_design  # lazy: cv_design imports the models
+
+        if value not in cv_design.palettes():
+            raise serializers.ValidationError(f"Must be one of {sorted(cv_design.palettes())}.")
+        return value
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         """Check the PDF defaults as a whole (partial updates merge with the stored values)."""
@@ -287,6 +456,7 @@ class AccessKeyWriteSerializer(serializers.ModelSerializer[models.AccessKey]):
         model = models.AccessKey
         fields = ["id", "person", "token", "label", "expires_at", "is_active"]
         read_only_fields = ["token"]
+        extra_kwargs = {"label": {"required": True, "allow_blank": False}}
 
 
 class ReadmeSerializer(serializers.ModelSerializer[models.Readme]):
@@ -306,6 +476,7 @@ class ReadmeSerializer(serializers.ModelSerializer[models.Readme]):
         fields = [
             "id",
             "name",
+            "status",
             "content",
             "content_de",
             "version",
@@ -349,6 +520,7 @@ class ReadmeWriteSerializer(serializers.ModelSerializer[models.Readme]):
             "id",
             "person",
             "name",
+            "status",
             "content",
             "content_de",
             "version",
@@ -364,7 +536,17 @@ class ReadmeWriteSerializer(serializers.ModelSerializer[models.Readme]):
 class TechnologyWriteSerializer(serializers.ModelSerializer[models.Technology]):
     class Meta:
         model = models.Technology
-        fields = ["id", "name", "slug", "category", "order", "is_published", "show_in_radio"]
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "category",
+            "level",
+            "order",
+            "is_published",
+            "show_in_radio",
+        ]
+        read_only_fields = ["slug"]
 
 
 class SkillCategoryWriteSerializer(serializers.ModelSerializer[models.SkillCategory]):
@@ -421,3 +603,66 @@ class CertificateWriteSerializer(serializers.ModelSerializer[models.Certificate]
             "order",
             "is_published",
         ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Every certificate belongs to a chapter (E6); orphans may be edited without one."""
+        if self.instance is not None and "chapter" not in attrs:
+            return attrs  # partial edit of an orphan (e.g. unpublish, reorder) stays possible
+        if attrs.get("chapter") is None:
+            raise serializers.ValidationError(
+                {"chapter": "A certificate needs a chapter: send the chapter id."}
+            )
+        return attrs
+
+
+class ExpectedUpdatedAtMixin(serializers.Serializer[Any]):
+    """Declares the optimistic-lock token in the schema; the viewset checks it, not the model."""
+
+    expected_updated_at = serializers.CharField(
+        write_only=True,
+        required=False,
+        help_text="``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale.",
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Drop the token: it is no model field."""
+        attrs.pop("expected_updated_at", None)
+        return attrs
+
+
+class LanguageSerializer(ExpectedUpdatedAtMixin, serializers.ModelSerializer[models.Language]):
+    """Read and write serializer of ``/api/languages/``."""
+
+    class Meta:
+        model = models.Language
+        fields = ["id", "name", "name_de", "code", "cefr", "order", "updated_at"]
+        read_only_fields = ["updated_at"]
+
+
+class PrivacySectionSerializer(
+    ExpectedUpdatedAtMixin, serializers.ModelSerializer[models.PrivacySection]
+):
+    """Admin read and write serializer of ``/api/admin/privacy-sections/``."""
+
+    class Meta:
+        model = models.PrivacySection
+        fields = [
+            "id",
+            "key",
+            "title",
+            "title_de",
+            "body",
+            "body_de",
+            "order",
+            "is_visible",
+            "updated_at",
+        ]
+        read_only_fields = ["updated_at"]
+
+
+class PublicPrivacySectionSerializer(serializers.ModelSerializer[models.PrivacySection]):
+    """Public payload of ``/api/privacy-sections/`` (visible sections only)."""
+
+    class Meta:
+        model = models.PrivacySection
+        fields = ["key", "title", "title_de", "body", "body_de", "order"]

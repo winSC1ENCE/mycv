@@ -132,32 +132,32 @@ async function doUpload(file: File): Promise<void> {
 .file-upload__trigger {
   display: inline-block;
   padding: var(--space-2) var(--space-4);
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--line);
   border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 0.875rem;
-  color: var(--color-fg-muted);
+  color: var(--muted);
   transition: border-color 0.15s;
 }
 
 .file-upload__trigger:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
 }
 
 .file-upload__error {
   font-size: 0.75rem;
-  color: var(--color-error, #dc2626);
+  color: var(--err);
 }
 
 .file-upload__status {
   font-size: 0.875rem;
-  color: var(--color-fg-muted);
+  color: var(--muted);
 }
 
 .file-upload__preview {
   font-size: 0.875rem;
-  color: var(--color-fg-muted);
+  color: var(--muted);
 }
 
 .crop-modal {
@@ -171,7 +171,8 @@ async function doUpload(file: File): Promise<void> {
 }
 
 .crop-modal__inner {
-  background: var(--color-surface);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   display: flex;
@@ -196,17 +197,17 @@ async function doUpload(file: File): Promise<void> {
 
 .btn {
   padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 0.9rem;
-  background: var(--color-surface);
-  color: var(--color-fg);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .btn--primary {
-  background: var(--color-accent);
-  color: #fff;
-  border-color: var(--color-accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 </style>

@@ -64,6 +64,34 @@ export function pocCvBody(withKey: boolean): Record<string, unknown> {
     certificates: [],
     social_links: [],
     skill_categories: [],
+    // Stack, languages and palette of the POC (Salbei), so the POC baselines still hold.
+    stack: [
+      ["Python", 5],
+      ["PySpark", 5],
+      ["T-SQL", 5],
+      ["Airflow", 5],
+      ["NiFi", 5],
+      ["Spark", 5],
+      [".NET / C#", 4],
+      ["Docker", 4],
+      ["Kubernetes", 3],
+    ].map(([name, level]) => ({ name, level, category: "" })),
+    languages: [
+      { code: "DE", name: "German", name_de: "Deutsch", cefr: "C2" },
+      { code: "EN", name: "English", name_de: "Englisch", cefr: "B2" },
+      { code: "FR", name: "French", name_de: "Franzoesisch", cefr: "B1" },
+    ],
+    palette: {
+      name: "Salbei",
+      accent: "#6b8f71",
+      work: "#5d7f98",
+      school: "#6b8f71",
+      life: "#c79563",
+      bg: "#f4f6f1",
+      surface: "#fdfefb",
+      ink: "#1f2a22",
+      muted: "#627066",
+    },
     chapters,
   };
 }

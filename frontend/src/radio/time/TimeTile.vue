@@ -159,7 +159,7 @@ function onError(): void {
         @error="onError"
       />
     </button>
-    <CreditLine v-if="item.credit" :credit="item.credit" :n="n" />
+    <CreditLine v-if="item.credit" :credit="item.credit" :n="n" compact />
     <template v-if="browse && browse.count > 1">
       <button
         type="button"

@@ -1,0 +1,56 @@
+{
+  "adminShell": {
+    "brand": "CV Radio",
+    "admin": "Admin",
+    "navLabel": "Admin navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "darkMode": "Dark theme",
+    "radioLink": "Open radio",
+    "logout": "Log out",
+    "skipToContent": "Skip to content",
+    "nav": {
+      "overview": "Overview",
+      "chapters": "Chapters",
+      "stack": "Stack",
+      "person": "Person",
+      "design": "Design",
+      "applications": "Applications",
+      "media": "Media",
+      "legal": "Legal",
+      "access": "Access links"
+    }
+  },
+  "adminUi": {
+    "saveStatus": {
+      "idle": "Ready",
+      "saving": "Saving ...",
+      "saved": "Saved",
+      "savedAt": "Saved {time}",
+      "error": "Saving failed",
+      "conflict": "Changed in the meantime",
+      "reload": "Reload"
+    },
+    "undo": "Undo",
+    "undoFailed": "Undo not possible",
+    "dismiss": "Close",
+    "levels": {
+      "1": "Awareness",
+      "2": "Basics",
+      "3": "First practice",
+      "4": "Solid practice",
+      "5": "Expert"
+    },
+    "levelGroup": "Level",
+    "levelOption": "Level {n}: {name}",
+    "langDe": "Deutsch",
+    "langEn": "English",
+    "langSwitch": "Language",
+    "missing": "missing",
+    "missingLang": "{lang} missing",
+    "counter": "{count} / {limit}",
+    "dragHandle": "Move (Alt + arrow up/down)",
+    "movedTo": "Position {pos} of {total}",
+    "stub": "Work in progress"
+  }
+}

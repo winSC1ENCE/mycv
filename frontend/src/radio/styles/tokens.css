@@ -1,5 +1,7 @@
-/* Radio design tokens: palette "Salbei" of the POC (design/poc/shared/themes.js, row 1,
-   design/poc/shared/base.css). Scoped to .radio-root so /classic and the admin stay untouched.
+/* Radio design tokens: default palette "Salbei" (backend/apps/exports/palettes.toml). At runtime
+   core/palette.ts overrides accent, k-work, k-school, k-life, bg, surface, ink and muted as inline
+   custom properties on .radio-root from the CV payload; these static values are the fallback
+   (loading, no palette) and must equal the default palette. Scoped to .radio-root so /classic and the admin stay untouched.
    Dark mode follows the attribute data-radio-theme (store radioTheme), not the site-wide data-theme. */
 .radio-root {
   --accent: #6b8f71;
@@ -34,7 +36,7 @@
   /* Text colour for accent text on light tints (WCAG AA: the raw accent has 3.1:1). */
   --accent-text: color-mix(in srgb, var(--accent) 68%, #000);
   /* Active language button: near the POC accent, still 4.5:1 on its tint. */
-  --accent-lang: color-mix(in srgb, var(--accent) 78%, #000);
+  --accent-lang: color-mix(in srgb, var(--accent) 68%, #000);
   --err: #b02a1c;
   --onair: #c2412f;
 }

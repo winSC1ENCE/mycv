@@ -23,7 +23,7 @@ from .media_credits import CreditSerializer, credit_of
 def visible_chapters(
     person: models.Person, *, access_granted: bool, include_private: bool = False
 ) -> QuerySet[models.Chapter]:
-    """Published chapters of a person that the caller may see, prefetched.
+    """Chapters of a person that the caller may see (by visibility only), prefetched.
 
     Args:
         person: Owner of the chapters.
@@ -41,7 +41,7 @@ def visible_chapters(
         allowed.append(models.Chapter.Visibility.PRIVATE)
     media = models.ChapterMedia.objects.filter(is_published=True, media__is_published=True)
     return (
-        models.Chapter.objects.filter(person=person, is_published=True, visibility__in=allowed)
+        models.Chapter.objects.filter(person=person, visibility__in=allowed)
         .order_by("order", F("start").desc(nulls_last=True), "id")
         .prefetch_related(
             "technologies",

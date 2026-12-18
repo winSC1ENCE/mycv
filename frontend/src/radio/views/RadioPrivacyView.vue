@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
@@ -7,6 +8,14 @@ import { useLocaleStore } from "@/stores/locale";
 import PrivacyCredits from "../privacy/PrivacyCredits.vue";
 import PrivacyImprint from "../privacy/PrivacyImprint.vue";
 import PrivacyHeader from "../privacy/PrivacyHeader.vue";
+import RichText from "../time/RichText.vue";
+import {
+  blocksFromApi,
+  fetchPrivacySections,
+  STATIC_SECTION_KEYS,
+  type PrivacyBlock,
+  type PublicPrivacySection,
+} from "../privacy/sections";
 import { registerMediaMessages } from "../i18n";
 import { registerPrivacyMessages } from "../privacy/i18n";
 import { useRadioThemeStore } from "../stores/theme";
@@ -24,17 +33,28 @@ registerMediaMessages(i18n);
 const { locale } = storeToRefs(useLocaleStore());
 const { theme } = storeToRefs(useRadioThemeStore());
 
-const SECTIONS = [
-  "overview",
-  "key",
-  "logs",
-  "hosting",
-  "links",
-  "credits",
-  "contact",
-  "legal",
-  "imprint",
-] as const;
+// The sections come from the admin (#176). When the API fails, the static texts of the locale
+// files are shown instead. The image credits (key "credits") and the imprint stay dynamic.
+const apiRows = ref<PublicPrivacySection[] | null>(null);
+const ready = ref(false);
+
+onMounted(async () => {
+  try {
+    apiRows.value = await fetchPrivacySections();
+  } catch {
+    apiRows.value = null;
+  }
+  ready.value = true;
+});
+
+const blocks = computed<PrivacyBlock[]>(() => {
+  if (apiRows.value) return blocksFromApi(apiRows.value, locale.value);
+  return STATIC_SECTION_KEYS.map((id) => ({
+    key: id,
+    title: t(`radioprivacy.sections.${id}.title`),
+    paragraphs: [t(`radioprivacy.sections.${id}.body`)],
+  }));
+});
 
 usePageMeta({
   title: () => `${t("radioprivacy.title")} - ${t("radioprivacy.brand")}`,
@@ -53,12 +73,25 @@ useHead({
         <PrivacyHeader />
         <main class="pv-main">
           <h1 class="pv-title">{{ t("radioprivacy.title") }}</h1>
-          <section v-for="id in SECTIONS" :key="id" class="pv-sec" :aria-labelledby="`pv-${id}`">
-            <h2 :id="`pv-${id}`">{{ t(`radioprivacy.sections.${id}.title`) }}</h2>
-            <p v-if="id !== 'imprint'">{{ t(`radioprivacy.sections.${id}.body`) }}</p>
-            <PrivacyCredits v-if="id === 'credits'" :locale="locale" />
-            <PrivacyImprint v-if="id === 'imprint'" :locale="locale" />
-          </section>
+          <template v-if="ready">
+            <section
+              v-for="block in blocks"
+              :key="block.key"
+              class="pv-sec"
+              :aria-labelledby="`pv-${block.key}`"
+              :data-testid="`radio-privacy-sec-${block.key}`"
+            >
+              <h2 :id="`pv-${block.key}`">{{ block.title }}</h2>
+              <p v-for="(para, i) in block.paragraphs" :key="i" class="pv-para">
+                <RichText :text="para" />
+              </p>
+              <PrivacyCredits v-if="block.key === 'credits'" :locale="locale" />
+            </section>
+            <section class="pv-sec" aria-labelledby="pv-imprint">
+              <h2 id="pv-imprint">{{ t("radioprivacy.sections.imprint.title") }}</h2>
+              <PrivacyImprint :locale="locale" />
+            </section>
+          </template>
         </main>
       </div>
     </div>

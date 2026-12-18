@@ -30,7 +30,7 @@ DESIGNS = ("a", "b")
 VARIANTS = ("onepager", "full")
 DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
-DEFAULT_PALETTE = "Aqua Rosa"
+DEFAULT_PALETTE = "Salbei"
 MAX_POINTS = 2
 # Fitting steps (bullet lines per job, compact entries) tried in this order. Design b has narrow
 # columns where the compact entry (organisation on the title line) does not fit, so it only
@@ -92,6 +92,20 @@ def extras() -> dict[str, Any]:
     with (_HERE / "cv_extras.toml").open("rb") as fh:
         data: dict[str, Any] = tomllib.load(fh)
     return data
+
+
+def pdf_palette_name(person: models.Person) -> str:
+    """Name of the PDF palette stored for a person.
+
+    Args:
+        person: The CV owner.
+
+    Returns:
+        ``pdf_palette``; if empty, the ``radio_palette`` ("same as radio"); an unknown
+        name falls back to :data:`DEFAULT_PALETTE`.
+    """
+    name = person.pdf_palette or person.radio_palette
+    return name if name in palettes() else DEFAULT_PALETTE
 
 
 def check_choice(design: str, variant: str, palette: str) -> dict[str, str]:
@@ -566,8 +580,7 @@ def exported_chapters(person: models.Person) -> list[models.Chapter]:
         kinds in admin order.
     """
     chapters = list(
-        person.chapters.filter(is_published=True)
-        .exclude(visibility=models.Chapter.Visibility.PRIVATE)
+        person.chapters.exclude(visibility=models.Chapter.Visibility.PRIVATE)
         .order_by("order", "id")
         .prefetch_related("technologies", "chapter_media__media")
     )
@@ -696,10 +709,52 @@ def project_choices(person: models.Person) -> list[tuple[str, str, bool]]:
     ]
 
 
-def _skill_name(skill: models.Skill, lang: str) -> str:
-    """Technologies of a tier skill on one row, else the skill's own (localised) name."""
-    techs = [t.name for t in skill.technologies.all()]
-    return ", ".join(techs) if techs else _text(skill, "name", lang).split(" — ")[0]
+# Group name of technologies without a category, per language.
+OTHER_GROUP = {"de": "Weitere", "en": "Other"}
+# Signal bars (1 to 5) per CEFR level; C1 and C2 both fill all five bars.
+CEFR_BARS = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 5}
+
+
+def _skill_groups(lang: str, colors: dict[str, str]) -> tuple[list[SkillGroup], list[SkillRow]]:
+    """Skill groups from the Technology table and language rows from Language.
+
+    Technologies flagged ``show_in_radio`` (the Stack of the admin) and published make the skill
+    list. The group is ``Technology.category`` (empty: "Weitere" / "Other", listed last), the
+    groups appear in the order of their first technology, the rows keep the admin order
+    (``order``, ``id``) and the bars show ``Technology.level``. Languages come from ``Language``
+    in admin order; the bars follow the CEFR level (``CEFR_BARS``).
+
+    Args:
+        lang: ``de`` or ``en``.
+        colors: Colour tokens (see :func:`tokens`).
+
+    Returns:
+        The skill groups and the language rows.
+    """
+    by_category: dict[str, list[SkillRow]] = {}
+    for tech in models.Technology.objects.filter(show_in_radio=True, is_published=True).order_by(
+        "order", "id"
+    ):
+        by_category.setdefault(tech.category.strip(), []).append(
+            SkillRow(
+                tech.name,
+                signal(tech.level, colors["accent"], colors["line"]),
+                signal(tech.level, "#ffffff", colors["accent_deep"]),
+            )
+        )
+    other = by_category.pop("", None)
+    groups = [SkillGroup(name, tuple(rows)) for name, rows in by_category.items()]
+    if other:
+        groups.append(SkillGroup(OTHER_GROUP[lang], tuple(other)))
+    langs = [
+        SkillRow(
+            _text(language, "name", lang),
+            signal(CEFR_BARS[language.cefr], colors["accent"], colors["line"]),
+            signal(CEFR_BARS[language.cefr], "#ffffff", colors["accent_deep"]),
+        )
+        for language in models.Language.objects.all()
+    ]
+    return groups, langs
 
 
 def _short(name: str, shorts: dict[str, str]) -> str:
@@ -772,25 +827,7 @@ def build(
             )
         )
 
-    groups: list[SkillGroup] = []
-    langs: list[SkillRow] = []
-    categories = models.SkillCategory.objects.filter(is_published=True).prefetch_related(
-        "skills__technologies"
-    )
-    for cat in categories.order_by("order", "id"):
-        rows = tuple(
-            SkillRow(
-                _skill_name(s, lang),
-                signal(s.level, colors["accent"], colors["line"]),
-                signal(s.level, "#ffffff", colors["accent_deep"]),
-            )
-            for s in cat.skills.all()
-            if s.show_in_pdf and s.is_published
-        )
-        if cat.slug == "languages":
-            langs = list(rows)
-        elif rows:
-            groups.append(SkillGroup(_text(cat, "name", lang), rows))
+    groups, langs = _skill_groups(lang, colors)
 
     github = next(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),

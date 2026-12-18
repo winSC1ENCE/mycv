@@ -51,6 +51,27 @@ describe("RadioPrivacyView", () => {
     expect(w.text()).toContain("Hetzner");
   });
 
+  it("labels credit lines without a prior radio visit", async () => {
+    credits.mockResolvedValue([
+      {
+        credit: {
+          author: "Lucide Icons",
+          source_url: "https://lucide.dev/",
+          license: "other",
+          license_label: "ISC License",
+          license_url: "https://lucide.dev/license",
+          modified: true,
+        },
+        chapters: [{ title: "METAS", title_de: "METAS" }],
+      },
+    ]);
+    const w = await render("de");
+    await flushPromises();
+    expect(w.text()).toContain("Bild:");
+    expect(w.text()).toContain("bearbeitet");
+    expect(w.text()).not.toContain("radiomedia.");
+  });
+
   it("renders English text", async () => {
     const w = await render("en");
     expect(w.find("h1").text()).toBe("Privacy");

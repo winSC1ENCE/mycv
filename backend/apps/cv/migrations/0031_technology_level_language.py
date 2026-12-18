@@ -10,6 +10,8 @@ from apps.cv.chapters import unique_slug
 
 # CEFR label per 1..5 skill level, as in frontend/src/radio/core/profile.ts.
 CEFR_BY_LEVEL = {1: "A1", 2: "A2", 3: "B1", 4: "B2", 5: "C2"}
+# Separator before a description ("German - native", also with an en or em dash) or "(C2)".
+NAME_SUFFIX = re.compile("\\s+[-\u2013\u2014]\\s+|\\s*\\(")
 CEFR_IN_NAME = re.compile(r"\(\s*([ABC][12])\s*\)", re.IGNORECASE)
 # Language codes by lower-cased name, as in profile.ts; others use the first two letters.
 LANGUAGE_CODES = {
@@ -78,12 +80,12 @@ def technology_levels_from_skills(apps: Any, schema_editor: Any) -> None:
 
 
 def _language_parts(skill: Any) -> tuple[str, str, str | None]:
-    """Split "German - native (C2)" into the bare name, the German name and the CEFR level."""
+    """Split "German - native (C2)" (any dash) into the bare name, the German name and the CEFR level."""
     match = CEFR_IN_NAME.search(skill.name)
     cefr = match.group(1).upper() if match else None
 
     def bare(text: str) -> str:
-        return re.split(r"\s+-\s+|\s*\(", text.strip(), maxsplit=1)[0].strip()
+        return NAME_SUFFIX.split(text.strip(), maxsplit=1)[0].strip()
 
     name = bare(skill.name)
     return name, bare(skill.name_de) or name, cefr

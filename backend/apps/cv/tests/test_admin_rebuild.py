@@ -356,6 +356,39 @@ def test_migration_technology_levels_and_languages(db: None) -> None:
     assert plain.level == 3
 
 
+@pytest.mark.parametrize("dash", ["-", "\u2013", "\u2014"])
+def test_migration_languages_split_at_any_dash(db: None, dash: str) -> None:
+    mod = _migration("0031_technology_level_language")
+    category = SkillCategoryFactory(name="Languages", slug="languages")
+    SkillFactory(
+        category=category,
+        name=f"German {dash} native",
+        name_de=f"Deutsch {dash} Muttersprache",
+        level=5,
+    )
+    mod.languages_from_skills(django_apps, None)
+    langs = list(models.Language.objects.values_list("name", "name_de", "code"))
+    assert langs == [("German", "Deutsch", "DE")]
+
+
+def test_migration_repairs_dash_language_names(db: None) -> None:
+    """0036 fixes rows 0031 created from em-dash names; admin-chosen codes stay."""
+    mod = _migration("0036_language_dash_names")
+    em = "\u2014"
+    models.Language.objects.create(
+        name=f"German {em} native", name_de=f"Deutsch {em} Muttersprache", code="GE", cefr="C2"
+    )
+    models.Language.objects.create(name=f"English {em} good", name_de="", code="UK", cefr="B2")
+    models.Language.objects.create(name="French", name_de="Franzoesisch", code="FR", cefr="B1")
+    mod.repair_language_names(django_apps, None)
+    langs = list(models.Language.objects.order_by("id").values_list("name", "name_de", "code"))
+    assert langs == [
+        ("German", "Deutsch", "DE"),
+        ("English", "English", "UK"),
+        ("French", "Franzoesisch", "FR"),
+    ]
+
+
 def test_migration_keeps_existing_radio_selection(db: None) -> None:
     """A curated radio selection (production) is not widened by the skill carry-over."""
     mod = _migration("0031_technology_level_language")

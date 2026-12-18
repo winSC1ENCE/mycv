@@ -852,7 +852,7 @@ function certRadioHint(c) {
   const name = esc(chap.title_de || chap.title);
   if (!c.file) return `<div class="radio-hint warn"><b>Noch nicht sichtbar.</b> Im Radio erscheint es bei "${name}" erst mit einer Datei.</div>`;
   if (first && first.id !== c.id) return `<div class="radio-hint"><b>Bei "${name}", aber nicht in der Kachel:</b> dort steht schon "${esc(first.name_de || first.name)}" (pro Kapitel zeigt das Radio ein Zertifikat).</div>`;
-  return `<div class="radio-hint"><b>Zeitreise, Folge "${name}", Kachel 2 (${LANES[chap.kind].de === "Beruf" ? "Referenz" : "Zeugnis"}).</b> Ohne Zugangslink gesperrt (Rauschen mit Schloss), mit Link oeffnet es die Datei. Hat das Kapitel ein eigenes Dokument, steht dieses vorne.</div>`;
+  return `<div class="radio-hint"><b>Zeitreise, Folge "${name}", Kachel 2 "${chap.kind === "work" ? "Arbeitszeugnis" : chap.kind === "education" ? "Zertifikat" : "Foto 2"}".</b> Ohne Zugangslink gesperrt (Rauschen mit Schloss), mit Link oeffnet es die Datei. Hat das Kapitel ein eigenes Dokument, steht dieses vorne.</div>`;
 }
 function viewCert(v, id) {
   let c;

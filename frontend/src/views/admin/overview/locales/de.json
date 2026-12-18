@@ -62,10 +62,6 @@
       "choose": "Kapitel wählen ...",
       "assigned": "\"{name}\" zugeordnet.",
       "assignFailed": "Zuordnung fehlgeschlagen."
-    },
-    "links": {
-      "title": "Seiten",
-      "back": "Zum Radio"
     }
   }
 }

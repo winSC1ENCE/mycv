@@ -117,23 +117,6 @@
             {{ t("adminOverview.export.designPage") }}
           </RouterLink>
         </AdminCard>
-
-        <AdminCard :title="t('adminOverview.links.title')">
-          <nav class="counts" :aria-label="t('adminOverview.links.title')" data-testid="page-links">
-            <RouterLink
-              v-for="p in pages"
-              :key="p.name"
-              class="btn count"
-              :to="{ name: p.name }"
-              :data-testid="`link-${p.name}`"
-            >
-              {{ t(`adminShell.nav.${p.nav}`) }}
-            </RouterLink>
-            <RouterLink class="btn ghost count" to="/">
-              {{ t("adminOverview.links.back") }}
-            </RouterLink>
-          </nav>
-        </AdminCard>
       </div>
 
       <AdminCard
@@ -341,17 +324,6 @@ const counts = computed(() => [
     to: { name: "admin-chapters" },
   },
 ]);
-
-const pages = [
-  { name: "admin-chapters", nav: "chapters" },
-  { name: "admin-stack", nav: "stack" },
-  { name: "admin-person", nav: "person" },
-  { name: "admin-design", nav: "design" },
-  { name: "admin-applications", nav: "applications" },
-  { name: "admin-media", nav: "media" },
-  { name: "admin-legal", nav: "legal" },
-  { name: "admin-access", nav: "access" },
-];
 
 // --- Export: always the person's PDF defaults (changed on the Design page) ---
 

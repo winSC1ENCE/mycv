@@ -130,14 +130,6 @@ describe("AdminOverviewView open points", () => {
     await flushPromises();
     expect(w.find('[data-testid="load-error"]').exists()).toBe(false);
   });
-
-  it("links to every admin page", async () => {
-    const w = await mountView("de");
-    const links = w.findAll('[data-testid^="link-"]').map((l) => l.attributes("href"));
-    expect(links).toContain("/admin-design");
-    expect(links).toContain("/admin-access");
-    expect(links).toHaveLength(8);
-  });
 });
 
 describe("AdminOverviewView export", () => {

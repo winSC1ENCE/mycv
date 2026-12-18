@@ -165,12 +165,17 @@ function onRemove(): void {
 }
 @media (max-width: 720px) {
   .stack-row {
+    /* Name and category get the full width; level and radio switch share the second row. */
     grid-template-columns: 44px minmax(0, 1fr) auto 44px;
-    grid-template-areas: "h n r d" "h l l l";
-    row-gap: 0;
+    grid-template-areas: "h n n d" "h l r r";
+    row-gap: 6px;
+    align-items: center;
   }
   .stack-row .level-bars {
     justify-self: start;
+  }
+  .stack-row .radio-switch {
+    justify-self: end;
   }
   .inline-name,
   .inline-cat {

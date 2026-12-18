@@ -10,10 +10,10 @@ import pytest
 from apps.cv import models
 from apps.cv.tests.factories import (
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
+    EducationChapterFactory,
     PersonFactory,
-    ProjectFactory,
+    ProjectChapterFactory,
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
@@ -148,8 +148,8 @@ class TestBuild:
 
     def test_experience_numbered_and_ongoing_marked_present(self) -> None:
         person = PersonFactory()
-        ExperienceFactory(person=person, start_date=date(2025, 3, 1), end_date=None)
-        ExperienceFactory(person=person, start_date=date(2021, 9, 1), end_date=date(2023, 10, 1))
+        ChapterFactory(person=person, start=date(2025, 3, 1), end=None)
+        ChapterFactory(person=person, start=date(2021, 9, 1), end=date(2023, 10, 1))
         data = self._build(person)
         assert [j.tag for j in data.experience] == ["1", "2"]
         assert data.experience[0].period == "03/2025 - heute"
@@ -158,23 +158,23 @@ class TestBuild:
 
     def test_english_labels(self) -> None:
         person = PersonFactory()
-        ExperienceFactory(person=person, end_date=None)
+        ChapterFactory(person=person, end=None)
         data = self._build(person, "en")
         assert data.experience[0].period.endswith("present")
         assert data.labels["experience"] == "Experience"
 
     def test_education_lettered_with_year_periods(self) -> None:
         person = PersonFactory()
-        EducationFactory(person=person, start_date=date(2018, 9, 1), end_date=date(2021, 6, 1))
-        EducationFactory(person=person, start_date=date(2022, 9, 1), end_date=None)
+        EducationChapterFactory(person=person, start=date(2018, 9, 1), end=date(2021, 6, 1))
+        EducationChapterFactory(person=person, start=date(2022, 9, 1), end=None)
         data = self._build(person)
         assert [j.tag for j in data.education] == ["a", "b"]
         assert [j.period for j in data.education] == ["2022 - heute", "2018 - 2021"]
 
     def test_unpublished_entries_are_dropped(self) -> None:
         person = PersonFactory()
-        ExperienceFactory(person=person, is_published=False)
-        EducationFactory(person=person, is_published=False)
+        ChapterFactory(person=person, is_published=False)
+        EducationChapterFactory(person=person, is_published=False)
         data = self._build(person)
         assert data.experience == ()
         assert data.education == ()
@@ -215,8 +215,8 @@ class TestRenderHtml:
     def test_every_design_renders_name_and_all_jobs(self, design: str, jobs: int) -> None:
         person = PersonFactory()
         for n in range(jobs):
-            ExperienceFactory(person=person, role=f"Role{n}", start_date=date(2000 + n, 1, 1))
-        EducationFactory(person=person)
+            ChapterFactory(person=person, title=f"Role{n}", start=date(2000 + n, 1, 1))
+        EducationChapterFactory(person=person)
         data = cv_design.build(
             person,
             "de",
@@ -236,9 +236,9 @@ class TestRenderHtml:
 class TestFullVariant:
     def test_full_keeps_long_text_and_technologies(self) -> None:
         person = PersonFactory(summary="Satz eins. " * 40)
-        exp = ExperienceFactory(person=person, description="Eins. Zwei. Drei. Vier.")
+        exp = ChapterFactory(person=person, details="Eins. Zwei. Drei. Vier.")
         exp.technologies.add(TechnologyFactory(slug="duckdb", name="DuckDB"))
-        EducationFactory(person=person, description="- Thema A\n- Thema B\n- Thema C")
+        EducationChapterFactory(person=person, details="- Thema A\n- Thema B\n- Thema C")
         kwargs = {
             "colors": COLORS,
             "public_url": "https://cv.example.test/",
@@ -256,8 +256,8 @@ class TestFullVariant:
 
     def test_full_html_has_sections_and_footer_string(self) -> None:
         person = PersonFactory()
-        ExperienceFactory(person=person, role="RoleX")
-        EducationFactory(person=person)
+        ChapterFactory(person=person, title="RoleX")
+        EducationChapterFactory(person=person)
         data = cv_design.build(
             person,
             "en",
@@ -322,20 +322,23 @@ class TestProjects:
             full=full,
         )
 
-    def test_only_selected_published_projects_in_admin_order(self) -> None:
+    def test_only_selected_exported_projects_in_admin_order(self) -> None:
         person = PersonFactory()
-        ProjectFactory(person=person, name="Zweites", order=2, show_in_pdf=True)
-        ProjectFactory(person=person, name="Erstes", order=1, show_in_pdf=True)
-        ProjectFactory(person=person, name="Nicht gewaehlt", show_in_pdf=False)
-        ProjectFactory(person=person, name="Versteckt", show_in_pdf=True, is_published=False)
+        ProjectChapterFactory(person=person, title="Zweites", order=2, show_in_pdf=True)
+        ProjectChapterFactory(person=person, title="Erstes", order=1, show_in_pdf=True)
+        ProjectChapterFactory(person=person, title="Nicht gewaehlt", show_in_pdf=False)
+        ProjectChapterFactory(
+            person=person, title="Versteckt", show_in_pdf=True, is_published=False
+        )
+        ProjectChapterFactory(person=person, title="Privat", show_in_pdf=True, visibility="private")
         names = [p.name for p in self._build(person, full=True).projects]
         assert names == ["Erstes", "Zweites"]
 
     def test_explicit_slugs_override_flag_and_keep_given_order(self) -> None:
         person = PersonFactory()
-        ProjectFactory(person=person, name="A", slug="a", show_in_pdf=True)
-        ProjectFactory(person=person, name="B", slug="b", show_in_pdf=False)
-        ProjectFactory(person=person, name="C", slug="c", is_published=False)
+        ProjectChapterFactory(person=person, title="A", slug="a", show_in_pdf=True)
+        ProjectChapterFactory(person=person, title="B", slug="b", show_in_pdf=False)
+        ProjectChapterFactory(person=person, title="C", slug="c", is_published=False)
         data = cv_design.build(
             person,
             "de",
@@ -350,11 +353,11 @@ class TestProjects:
 
     def test_github_repo_is_shown_as_path_with_technologies_and_points(self) -> None:
         person = PersonFactory()
-        project = ProjectFactory(
+        project = ProjectChapterFactory(
             person=person,
             show_in_pdf=True,
             repo_url="https://github.com/someone/repo/",
-            description="- Eins\n- Zwei\n- Drei",
+            details="- Eins\n- Zwei\n- Drei",
         )
         project.technologies.add(TechnologyFactory(slug="duckdb", name="DuckDB"))
         entry = self._build(person, full=True).projects[0]
@@ -364,8 +367,17 @@ class TestProjects:
 
     def test_web_link_and_no_link(self) -> None:
         person = PersonFactory()
-        ProjectFactory(person=person, show_in_pdf=True, url="https://example.test/x", repo_url="")
-        ProjectFactory(person=person, show_in_pdf=True, url="", repo_url="", name_de="Deutsch")
+        ProjectChapterFactory(
+            person=person, show_in_pdf=True, url="https://example.test/x", repo_url="", order=1
+        )
+        ProjectChapterFactory(
+            person=person,
+            show_in_pdf=True,
+            url="",
+            repo_url="",
+            title_de="Deutsch",
+            order=2,
+        )
         web, plain = self._build(person, full=True).projects
         assert (web.host, web.repo) == ("Web", "example.test/x")
         assert (plain.host, plain.repo) == ("", "")
@@ -373,7 +385,7 @@ class TestProjects:
 
     def test_onepager_has_no_projects_and_full_html_lists_them(self) -> None:
         person = PersonFactory()
-        ProjectFactory(person=person, name="Mein Repo", show_in_pdf=True)
+        ProjectChapterFactory(person=person, title="Mein Repo", show_in_pdf=True)
         assert self._build(person, full=False).projects == ()
         html = cv_design.render_html(
             "a", self._build(person, full=True), COLORS, today=TODAY, variant="full"

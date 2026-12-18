@@ -270,9 +270,9 @@ erDiagram
 ### Vorschlag zur Umsetzung
 
 - Die Datenmigration (U1-2) kopiert die Altdaten und ist umkehrbar. Die alten Tabellen bleiben, bis API und Admin umgestellt sind, danach werden sie entfernt.
-- Die API (U1-3) liefert `experiences`, `educations` und `timeline` weiterhin in der heutigen Form, abgeleitet aus den Kapiteln. Frontend und PDF laufen so unveraendert weiter und werden nur bei Bedarf umgestellt.
+- Die API (U1-3) liefert `experiences`, `educations` und `timeline` weiterhin in der heutigen Form, abgeleitet aus den Kapiteln. Frontend laeuft so unveraendert weiter. Das PDF (U1-5, #172) liest nur noch aus den Kapiteln: `work` als Berufserfahrung, `education` als Ausbildung, `project` als Projekte, `hobby` als Hobbys; Meilensteine kommen nicht ins PDF. Der Export ist nur fuer Staff und ruft daher auch `key`-Kapitel ab, `private` und unveroeffentlichte Kapitel nie. `apps/exports` liest die alten Tabellen nicht mehr (auch Zeugnisse und Sitemap nicht).
 - Schutz bleibt wie heute: Felder der `Person` werden ohne Schluessel geschwaerzt. Neu steuert `Chapter.visibility`, ob ein ganzes Kapitel oeffentlich, nur mit Schluessel oder privat ist. PDF und Audio geben nur `public` aus, ausser das Profil hat einen Schluessel (Schutztest je Ausgabekanal, siehe #33).
-- Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte sind Kapitel (`kind=project`) und werden im Profil wie andere Kapitel gewaehlt; bis dahin gilt `projects=` beim Export (liest ab Schritt 8 aus den Kapiteln).
+- Der Umfang der Profile folgt O5: zuerst Auswahl und Reihenfolge von Kapiteln und Faehigkeiten. Projekte sind Kapitel (`kind=project`) und werden im Profil wie andere Kapitel gewaehlt; bis dahin gilt `projects=` beim Export (liest aus den Kapiteln).
 
 ### Entschieden (Nicolas, 2026-12-05)
 

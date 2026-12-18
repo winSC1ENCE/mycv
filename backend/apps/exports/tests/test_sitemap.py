@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from rest_framework.test import APIClient
 
-from apps.cv.tests.factories import ProjectFactory
+from apps.cv.tests.factories import ProjectChapterFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -19,20 +19,11 @@ def test_sitemap_xml_includes_home(api_client: APIClient) -> None:
     assert body.count("<loc>") >= 1
 
 
-def test_sitemap_includes_published_projects(api_client: APIClient) -> None:
-    ProjectFactory(slug="alpha", is_published=True)
-    ProjectFactory(slug="beta", is_published=True)
-    resp = api_client.get("/sitemap.xml")
-    body = resp.content.decode()
-    assert "/projects/alpha" in body
-    assert "/projects/beta" in body
-
-
-def test_sitemap_excludes_unpublished_projects(api_client: APIClient) -> None:
-    ProjectFactory(slug="hidden", is_published=False)
-    resp = api_client.get("/sitemap.xml")
-    body = resp.content.decode()
-    assert "/projects/hidden" not in body
+def test_sitemap_lists_only_the_start_page() -> None:
+    ProjectChapterFactory(slug="alpha")
+    body = APIClient().get("/sitemap.xml").content.decode()
+    assert body.count("<loc>") == 1
+    assert "/projects/" not in body
 
 
 def test_robots_txt_served(api_client: APIClient) -> None:

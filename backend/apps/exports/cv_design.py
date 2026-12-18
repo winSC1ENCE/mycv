@@ -428,7 +428,7 @@ YEAR_END_SHARE = 0.95  # a year-precise end is drawn at 95 % of that year (stati
 
 @dataclass(frozen=True)
 class Entry:
-    """A work or education entry from either source (chapter or legacy table).
+    """A work or education entry taken from a chapter.
 
     ``end`` is the last day of the period named by ``end_precision`` (as chapters store it);
     ``None`` means ongoing.
@@ -447,41 +447,38 @@ class Entry:
 
 @dataclass(frozen=True)
 class Source:
-    """The CV rows the PDF reads: work, education, projects and hobbies as plain entries."""
+    """The CV rows the PDF reads: work and education as plain entries, all exported chapters."""
 
     work: tuple[Entry, ...]
     education: tuple[Entry, ...]
     chapters: tuple[models.Chapter, ...] = ()
-    migrated: bool = False
 
 
-def exported_chapters(person: models.Person) -> tuple[bool, list[models.Chapter]]:
-    """Return whether the person has chapters and the ones the PDF may show.
+def exported_chapters(person: models.Person) -> list[models.Chapter]:
+    """Return the chapters the PDF may show.
 
-    The export is staff-only, so visibility ``key`` is allowed; unpublished and ``private``
-    chapters are never exported. A person counts as migrated once it has a work or education
-    chapter, even an unpublished one (the legacy tables are then no longer read).
+    The export is staff-only, so visibility ``key`` is allowed (the staff user holds every
+    key); unpublished and ``private`` chapters are never exported. Milestones are not part of
+    the PDF (the timeline of the CV shows work and education only) and are skipped by the
+    callers.
 
     Args:
         person: Owner of the chapters.
 
     Returns:
-        Tuple of the migrated flag and the exported chapters: work and education newest first,
-        all other kinds in admin order.
+        The exported chapters: work and education newest first (ties by admin order), all other
+        kinds in admin order.
     """
     chapters = list(
-        person.chapters.order_by("order", "id").prefetch_related(
-            "technologies", "chapter_media__media"
-        )
+        person.chapters.filter(is_published=True)
+        .exclude(visibility=models.Chapter.Visibility.PRIVATE)
+        .order_by("order", "id")
+        .prefetch_related("technologies", "chapter_media__media")
     )
-    # Work and education run newest first like the old tables (the CV numbers them that way),
-    # ties by admin order; the stable sort keeps the admin order for all other kinds.
+    # Work and education run newest first (the CV numbers them that way), ties by admin
+    # order; the stable sort keeps the admin order for all other kinds.
     chapters.sort(key=lambda c: -c.start.toordinal() if c.kind in CORE_KINDS and c.start else 0)
-    migrated = any(c.kind in CORE_KINDS for c in chapters)
-    shown = [
-        c for c in chapters if c.is_published and c.visibility != models.Chapter.Visibility.PRIVATE
-    ]
-    return migrated, shown
+    return chapters
 
 
 def _fmt_date(d: date, precision: str) -> str:
@@ -520,44 +517,8 @@ def _chapter_entry(ch: models.Chapter, lang: str, shorts: dict[str, str]) -> Ent
     )
 
 
-def _legacy_work(person: models.Person, lang: str) -> tuple[Entry, ...]:
-    return tuple(
-        Entry(
-            title=_text(e, "role", lang),
-            org=e.company,
-            start=e.start_date,
-            start_precision="month",
-            end=e.end_date,
-            end_precision="month",
-            description=_text(e, "description", lang),
-            techs=tuple(t.name for t in e.technologies.all()),
-            short_title="",
-        )
-        for e in person.experiences.all()
-        if e.is_published
-    )
-
-
-def _legacy_education(person: models.Person, lang: str) -> tuple[Entry, ...]:
-    return tuple(
-        Entry(
-            title=_text(e, "degree", lang),
-            org=e.institution,
-            start=e.start_date,
-            start_precision="year",
-            end=e.end_date,
-            end_precision="year",
-            description=_text(e, "description", lang),
-            techs=(),
-            short_title="",
-        )
-        for e in person.educations.all()
-        if e.is_published
-    )
-
-
 def load_source(person: models.Person, lang: str, shorts: dict[str, str]) -> Source:
-    """Collect work and education entries from chapters, else from the legacy tables.
+    """Collect the work and education entries from the exported chapters.
 
     Args:
         person: Owner of the entries.
@@ -565,12 +526,9 @@ def load_source(person: models.Person, lang: str, shorts: dict[str, str]) -> Sou
         shorts: Short labels by organisation (``cv_extras.toml``), the fallback of ``short_title``.
 
     Returns:
-        The entries in admin order. Chapters win as soon as the person has a work or education
-        chapter; until then the old tables are read (transition until the data is migrated).
+        The entries (work and education newest first) and all exported chapters.
     """
-    migrated, shown = exported_chapters(person)
-    if not migrated:
-        return Source(_legacy_work(person, lang), _legacy_education(person, lang), tuple(shown))
+    shown = exported_chapters(person)
     return Source(
         tuple(_chapter_entry(c, lang, shorts) for c in shown if c.kind == models.Chapter.Kind.WORK),
         tuple(
@@ -579,7 +537,6 @@ def load_source(person: models.Person, lang: str, shorts: dict[str, str]) -> Sou
             if c.kind == models.Chapter.Kind.EDUCATION
         ),
         tuple(shown),
-        migrated=True,
     )
 
 
@@ -599,7 +556,6 @@ def _project_entry(
 
 
 def _projects(
-    person: models.Person,
     lang: str,
     source: Source,
     slugs: tuple[str, ...] | None = None,
@@ -607,66 +563,41 @@ def _projects(
     """Projects for the full CV, with the repository shown as a path.
 
     Args:
-        person: Owner of the projects.
         lang: ``de`` or ``en``.
-        source: Entries of :func:`load_source`; project chapters are used if the person is migrated,
-            else the legacy ``Project`` rows.
-        slugs: Explicit selection (published projects, in the given order). ``None`` uses the
+        source: Entries of :func:`load_source`; its project chapters are used.
+        slugs: Explicit selection (exported projects, in the given order). ``None`` uses the
             projects flagged ``show_in_pdf`` in admin order. Chapters are matched by their own
             ``Chapter.slug``.
     """
-    if source.migrated:
-        found = [c for c in source.chapters if c.kind == models.Chapter.Kind.PROJECT]
-        if slugs is None:
-            chosen = [c for c in found if c.show_in_pdf]
-        else:
-            chapter_by_slug = {c.slug: c for c in found if c.slug}
-            chosen = [chapter_by_slug[s] for s in slugs if s in chapter_by_slug]
-        return tuple(
-            _project_entry(
-                _text(c, "title", lang),
-                _text(c, "summary", lang),
-                _text(c, "details", lang),
-                tuple(t.name for t in c.technologies.all()),
-                c.repo_url,
-                c.url,
-            )
-            for c in chosen
-        )
-    published = person.projects.filter(is_published=True).prefetch_related("technologies")
+    found = [c for c in source.chapters if c.kind == models.Chapter.Kind.PROJECT]
     if slugs is None:
-        ordered = list(published.filter(show_in_pdf=True).order_by("order", "id"))
+        chosen = [c for c in found if c.show_in_pdf]
     else:
-        by_slug = {pr.slug: pr for pr in published.filter(slug__in=slugs)}
-        ordered = [by_slug[slug] for slug in slugs if slug in by_slug]
+        chapter_by_slug = {c.slug: c for c in found if c.slug}
+        chosen = [chapter_by_slug[s] for s in slugs if s in chapter_by_slug]
     return tuple(
         _project_entry(
-            _text(pr, "name", lang),
-            _text(pr, "summary", lang),
-            _text(pr, "description", lang),
-            tuple(t.name for t in pr.technologies.all()),
-            pr.repo_url,
-            pr.url,
+            _text(c, "title", lang),
+            _text(c, "summary", lang),
+            _text(c, "details", lang),
+            tuple(t.name for t in c.technologies.all()),
+            c.repo_url,
+            c.url,
         )
-        for pr in ordered
+        for c in chosen
     )
 
 
 def project_choices(person: models.Person) -> list[tuple[str, str, bool]]:
     """Projects the PDF can select by slug: ``(slug, name, show_in_pdf)`` in admin order.
 
-    Chapters (kind ``project``, exported ones, with a slug) once the person is migrated, else
-    the published legacy ``Project`` rows (transition fallback).
+    Exported project chapters with a slug.
     """
-    migrated, shown = exported_chapters(person)
-    if migrated:
-        return [
-            (c.slug, c.title, c.show_in_pdf)
-            for c in shown
-            if c.kind == models.Chapter.Kind.PROJECT and c.slug
-        ]
-    legacy = person.projects.filter(is_published=True).order_by("order", "id")
-    return [(pr.slug, pr.name, pr.show_in_pdf) for pr in legacy]
+    return [
+        (c.slug, c.title, c.show_in_pdf)
+        for c in exported_chapters(person)
+        if c.kind == models.Chapter.Kind.PROJECT and c.slug
+    ]
 
 
 def _skill_name(skill: models.Skill, lang: str) -> str:
@@ -691,7 +622,7 @@ def build(
     project_slugs: tuple[str, ...] | None = None,
     max_points: int = MAX_POINTS,
 ) -> CvDesign:
-    """Assemble the design data from the ORM.
+    """Assemble the design data from the chapters, skills and person.
 
     Args:
         person: The published person with prefetched relations.
@@ -769,7 +700,7 @@ def build(
         (ln.url.split("//", 1)[-1] for ln in person.social_links.all() if ln.platform == "github"),
         "",
     )
-    projects = _projects(person, lang, source, project_slugs) if full else ()
+    projects = _projects(lang, source, project_slugs) if full else ()
     certs = [c for c in person.certificates.all() if c.is_published]
     certificate = (
         f"{_text(certs[0], 'name', lang)}, {certs[0].issuer} ({certs[0].issue_date:%Y})"

@@ -1,4 +1,4 @@
-"""PDF export from chapters: same output as the legacy tables, fallback, filters, precision."""
+"""PDF export from chapters: visibility, precision, projects, hobbies, certificates, designs."""
 
 from __future__ import annotations
 
@@ -6,14 +6,11 @@ import datetime as dt
 from typing import Any
 
 import pytest
-from django.apps import apps
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.cv import models
-from apps.cv.chapters import adopt_legacy
 from apps.cv.tests.factories import (
-    CertificateFactory,
     EducationFactory,
     ExperienceFactory,
     MediaAssetFactory,
@@ -40,59 +37,6 @@ def _build(person: models.Person, lang: str = "en", **kw: Any) -> cv_design.CvDe
         today=TODAY,
         **kw,
     )
-
-
-def _legacy_person() -> models.Person:
-    person = PersonFactory()
-    tech = TechnologyFactory(name="Python")
-    for n in range(3):
-        exp = ExperienceFactory(
-            person=person,
-            role=f"Role {n}",
-            role_de=f"Rolle {n}",
-            company=f"Company {n}",
-            start_date=dt.date(2015 + 2 * n, 3 + n, 1),
-            end_date=None if n == 2 else dt.date(2016 + 2 * n, 8, 15),
-            description="- First point.\n- Second point.\n- Third point.",
-        )
-        exp.technologies.add(tech)
-    for n in range(2):
-        EducationFactory(
-            person=person,
-            degree=f"Degree {n}",
-            institution=f"School {n}",
-            start_date=dt.date(2000 + 4 * n, 9, 1),
-            end_date=None if n == 1 else dt.date(2003, 6, 30),
-            description="Studied hard. Passed.",
-        )
-    ProjectFactory(person=person, name="Shown", slug="shown", repo_url="https://github.com/x/y")
-    models.Project.objects.filter(slug="shown").update(show_in_pdf=True, description="Does it.")
-    ProjectFactory(person=person, name="Hidden", slug="hidden", url="https://example.test/p/")
-    ProjectFactory(person=person, name="Offline", slug="offline", is_published=False)
-    return person
-
-
-@pytest.mark.parametrize("lang", ["de", "en"])
-@pytest.mark.parametrize("full", [False, True])
-def test_chapters_give_the_same_design_data_as_the_legacy_tables(lang: str, full: bool) -> None:
-    person = _legacy_person()
-    legacy = _build(person, lang, full=full)
-    adopt_legacy(apps)
-    assert cv_design.load_source(person, lang, {}).migrated
-    chapters = _build(person, lang, full=full)
-    assert chapters == legacy
-    slugs = ("hidden", "shown", "offline")
-    picked = _build(person, lang, full=True, project_slugs=slugs)
-    assert [p.name for p in picked.projects] == ["Hidden", "Shown"]
-
-
-def test_without_chapters_the_legacy_tables_are_read() -> None:
-    person = _legacy_person()
-    source = cv_design.load_source(person, "en", {})
-    assert not source.migrated
-    assert [e.title for e in source.work] == ["Role 2", "Role 1", "Role 0"]
-    assert len(source.education) == 2
-    assert _build(person).experience[0].title == "Role 2"
 
 
 def test_hobby_chapters_replace_the_extras_interests() -> None:
@@ -129,11 +73,21 @@ def test_unpublished_and_private_chapters_are_not_exported_but_key_is() -> None:
     assert titles == ["Public", "Keyed"]
 
 
-def test_unpublished_chapters_alone_do_not_bring_the_legacy_rows_back() -> None:
+def test_old_tables_are_not_read() -> None:
     person = PersonFactory()
     ExperienceFactory(person=person, role="Old")
-    _work(person, is_published=False)
     assert _build(person).experience == ()
+    assert [p.name for p in _build(person, full=True).projects] == []
+
+
+def test_milestones_are_not_exported() -> None:
+    person = PersonFactory()
+    models.Chapter.objects.create(
+        person=person, kind="milestone", title="Prize", start=dt.date(2020, 5, 1)
+    )
+    design = _build(person, full=True)
+    assert (design.experience, design.education, design.projects) == ((), (), ())
+    assert "Prize" not in cv_design.render_html("a", design, COLORS, today=TODAY, variant="full")
 
 
 def test_precision_decides_the_period_and_the_timeline_position() -> None:
@@ -197,16 +151,10 @@ def test_details_fall_back_to_the_summary_and_techs_show_in_full() -> None:
 
 def test_project_chapters_follow_show_in_pdf_and_slugs() -> None:
     person = PersonFactory()
-    a = ProjectFactory(person=person, name="A", slug="a")
-    b = ProjectFactory(person=person, name="B", slug="b")
     _work(person)
     kw: dict[str, Any] = {"person": person, "kind": "project", "start": dt.date(2024, 1, 1)}
-    models.Chapter.objects.create(
-        title="A", show_in_pdf=True, legacy_model="project", legacy_id=a.pk, order=0, **kw
-    )
-    models.Chapter.objects.create(
-        title="B", legacy_model="project", legacy_id=b.pk, order=1, url="https://x.test/", **kw
-    )
+    models.Chapter.objects.create(title="A", slug="a", show_in_pdf=True, order=0, **kw)
+    models.Chapter.objects.create(title="B", slug="b", order=1, url="https://x.test/", **kw)
     models.Chapter.objects.create(title="Private", show_in_pdf=True, visibility="private", **kw)
     models.Chapter.objects.create(title="Own", show_in_pdf=True, order=5, **kw)
     assert [p.name for p in _build(person, full=True).projects] == ["A", "Own"]
@@ -264,7 +212,7 @@ def _cert_person() -> models.Person:
 
 def test_certificate_bundle_uses_attachments_of_chapters() -> None:
     person = _cert_person()
-    # Legacy rows with a scan are ignored once chapters exist.
+    # Legacy rows with a scan are ignored.
     ExperienceFactory(person=person, role="Legacy", media=MediaAssetFactory())
     entries = _cert_entries(person, "en")
     assert [(e.kicker, e.title, e.dates, e.is_education) for e in entries] == [
@@ -279,18 +227,18 @@ def test_certificate_bundle_uses_attachments_of_chapters() -> None:
     assert _cert_entries(person, "de")[2].kicker == "Ausbildung"
 
 
-def test_certificate_bundle_falls_back_to_the_legacy_media() -> None:
-    person = PersonFactory()
-    ExperienceFactory(person=person, role="Legacy", media=MediaAssetFactory())
-    assert [e.title for e in _cert_entries(person, "en")] == ["Legacy"]
-    CertificateFactory(person=person)
-
-
 @pytest.mark.parametrize("variant", ["onepager", "full"])
 def test_pdf_endpoint_renders_from_chapters(variant: str) -> None:
-    person = _legacy_person()
-    models.Person.objects.filter(pk=person.pk).update(is_published=True)
-    adopt_legacy(apps)
+    person = PersonFactory()
+    _work(person)
+    models.Chapter.objects.create(
+        person=person,
+        kind="project",
+        title="Shown",
+        slug="shown",
+        show_in_pdf=True,
+        start=dt.date(2024, 1, 1),
+    )
     user = get_user_model().objects.create_user(username="staff", password="x", is_staff=True)
     client = APIClient()
     client.force_authenticate(user=user)
@@ -299,6 +247,55 @@ def test_pdf_endpoint_renders_from_chapters(variant: str) -> None:
     )
     assert resp.status_code == 200
     assert resp.content.startswith(b"%PDF")
+
+
+@pytest.mark.parametrize("design", ["a", "b", "full"])
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_every_design_shows_chapter_texts_and_no_old_table_texts(design: str, lang: str) -> None:
+    person = PersonFactory()
+    ExperienceFactory(person=person, role="OLDTABLEJOB", company="OLDTABLECO")
+    EducationFactory(person=person, degree="OLDTABLEDEGREE")
+    ProjectFactory(person=person, name="OLDTABLEPROJECT", show_in_pdf=True)
+    _work(person, title="ChapterJob", title_de="KapitelJob", organisation="ChapterCo")
+    _work(person, title="KeyedJob", visibility="key", start=dt.date(2019, 1, 1))
+    _work(person, title="PrivateJob", visibility="private")
+    _work(person, title="DraftJob", is_published=False)
+    models.Chapter.objects.create(
+        person=person,
+        kind="education",
+        title="ChapterDegree",
+        organisation="ChapterUni",
+        start=dt.date(2010, 1, 1),
+        start_precision="year",
+    )
+    models.Chapter.objects.create(
+        person=person,
+        kind="project",
+        title="ChapterProject",
+        slug="cp",
+        show_in_pdf=True,
+        start=dt.date(2024, 1, 1),
+    )
+    models.Chapter.objects.create(person=person, kind="hobby", title="ChapterHobby", start=None)
+    models.Chapter.objects.create(
+        person=person, kind="milestone", title="ChapterMilestone", start=dt.date(2020, 1, 1)
+    )
+    full = design == "full"
+    data = _build(person, lang, full=full)
+    html = cv_design.render_html(
+        "a" if full else design, data, COLORS, today=TODAY, variant="full" if full else "onepager"
+    )
+    job = "KapitelJob" if lang == "de" else "ChapterJob"
+    expected = [job, "KeyedJob", "ChapterCo", "ChapterDegree", "ChapterUni", "ChapterHobby"]
+    if full:
+        expected.append("ChapterProject")
+    for text in expected:
+        assert text in html
+    absent = ["OLDTABLE", "PrivateJob", "DraftJob", "ChapterMilestone"]
+    if not full:
+        absent.append("ChapterProject")
+    for text in absent:
+        assert text not in html
 
 
 def test_work_runs_newest_first_whatever_the_admin_order() -> None:

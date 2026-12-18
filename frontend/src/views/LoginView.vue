@@ -50,26 +50,43 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { reactive, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useForm, useField } from "vee-validate";
-import { toTypedSchema } from "@vee-validate/zod";
 import { z } from "zod";
 import { useAuthStore } from "@/stores/auth";
 import { useAdminTheme } from "@/composables/useAdminTheme";
 import "@/views/admin/admin-tokens.css";
 import "@/views/admin/admin-base.css";
 
-const schema = toTypedSchema(
-  z.object({
-    username: z.string().min(1, "Username is required"),
-    password: z.string().min(1, "Password is required"),
-  }),
-);
+const schema = z.object({
+  username: z.string().min(1, { error: "Username is required" }),
+  password: z.string().min(1, { error: "Password is required" }),
+});
+type LoginValues = z.infer<typeof schema>;
 
-const { handleSubmit, errors } = useForm({ validationSchema: schema });
-const { value: username } = useField<string>("username");
-const { value: password } = useField<string>("password");
+const username = ref("");
+const password = ref("");
+const errors = reactive<Partial<Record<keyof LoginValues, string>>>({});
+// A field error disappears as soon as the field is edited again.
+watch(username, () => delete errors.username);
+watch(password, () => delete errors.password);
+
+/** Validate with zod; on success call `onValid`, else fill `errors` (first message per field). */
+function handleSubmit(onValid: (values: LoginValues) => Promise<void>) {
+  return async () => {
+    const result = schema.safeParse({ username: username.value, password: password.value });
+    delete errors.username;
+    delete errors.password;
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        const field = issue.path[0] as keyof LoginValues;
+        errors[field] ??= issue.message;
+      }
+      return;
+    }
+    await onValid(result.data);
+  };
+}
 
 const auth = useAuthStore();
 const router = useRouter();

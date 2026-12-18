@@ -43,7 +43,7 @@ All containers join one Docker network. Postgres is **never** bound to a host po
 | Frontend framework | **Vue 3** (Composition API + `<script setup>`) | Reactive, ergonomic, strong TS support |
 | Build | **Vite 6** | Sub-second HMR; ESM-native |
 | State | **Pinia** | Replaces Vuex; first-class TS types |
-| Forms | **vee-validate + zod** | Schema-driven validation that mirrors the DRF serializer |
+| Forms | **zod 4** | Schema validation of the login form (`safeParse`), the admin saves through the DRF serializers |
 | i18n | **vue-i18n** | DE / EN; locale persisted to localStorage |
 | SEO | **`@unhead/vue`** | Reactive `<head>` injection per route |
 | Drag-and-drop | **vue-draggable-plus** | Active Vue-3-first port of Sortable.js |

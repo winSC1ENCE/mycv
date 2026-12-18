@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
             model_name="person",
             name="radio_palette",
             field=models.CharField(
-                default="Aqua Rosa",
+                default="Salbei",
                 help_text="Colour palette of the radio and web (name from palettes.toml).",
                 max_length=40,
             ),

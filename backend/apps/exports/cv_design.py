@@ -30,7 +30,7 @@ DESIGNS = ("a", "b")
 VARIANTS = ("onepager", "full")
 DEFAULT_VARIANT = "onepager"
 DEFAULT_DESIGN = "a"
-DEFAULT_PALETTE = "Aqua Rosa"
+DEFAULT_PALETTE = "Salbei"
 MAX_POINTS = 2
 # Fitting steps (bullet lines per job, compact entries) tried in this order. Design b has narrow
 # columns where the compact entry (organisation on the title line) does not fit, so it only

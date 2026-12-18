@@ -1,6 +1,6 @@
 /* Admin design tokens (U3, #38). Derived from src/radio/styles/tokens.css, scoped to .admin-root.
    Palette inputs: --accent, --work, --school, --life, --bg, --surface, --ink, --muted.
-   A palette (e.g. "Aqua Rosa" from the API) is applied at runtime by setting exactly these
+   A palette (e.g. "Salbei" from the API) is applied at runtime by setting exactly these
    variables on the .admin-root element (see composables/useAdminPalette.ts); everything below
    is derived from them. The theme is the admin's own attribute data-admin-theme, independent
    of the radio theme and the site-wide data-theme. */

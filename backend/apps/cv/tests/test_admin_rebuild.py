@@ -110,7 +110,7 @@ def test_public_payload_stack_languages_palette(person: models.Person) -> None:
     assert data["languages"] == [
         {"code": "FR", "name": "French", "name_de": "Franzoesisch", "cefr": "B1"}
     ]
-    assert data["radio_palette"] == "Aqua Rosa"
+    assert data["radio_palette"] == "Salbei"
     assert set(data["palette"]) == {
         "name",
         "accent",
@@ -122,8 +122,8 @@ def test_public_payload_stack_languages_palette(person: models.Person) -> None:
         "ink",
         "muted",
     }
-    assert data["palette"]["name"] == "Aqua Rosa"
-    assert data["palette"]["accent"] == cv_design.palettes()["Aqua Rosa"]["accent"]
+    assert data["palette"]["name"] == "Salbei"
+    assert data["palette"]["accent"] == cv_design.palettes()["Salbei"]["accent"]
     assert "skill_categories" in data
 
 

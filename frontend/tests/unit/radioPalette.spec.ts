@@ -61,7 +61,10 @@ describe("radio palette", () => {
   });
 
   it("uses the palette ink on light accents", () => {
-    expect(accentInk(DEFAULT_RADIO_PALETTE)).toBe(DEFAULT_RADIO_PALETTE.ink);
+    // "Aqua Rosa" (palettes.toml): white has less than 3:1 on its light accent.
+    const aquaRosa = { ...salbei, name: "Aqua Rosa", accent: "#3fa7a3", ink: "#162426" };
+    expect(accentInk(aquaRosa)).toBe("#162426");
+    expect(accentInk(DEFAULT_RADIO_PALETTE)).toBe("#ffffff");
     expect(accentInk(salbei)).toBe("#ffffff");
   });
 

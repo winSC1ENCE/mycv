@@ -153,7 +153,7 @@ erDiagram
 
 - `Technology.level` (1-5): replaces the skill level; migration 0031 sets it to the highest level of the linked skills. `Technology.slug` is generated from `name` (unique, not client-writable).
 - `Language`: migrated from the skill category "languages" (0031, level to CEFR as in `radio/core/profile.ts`). `Skill` and `SkillCategory` stay in the database but are no longer used by admin, PDF or radio.
-- `Person.radio_palette` (0032, default "Aqua Rosa"); an empty `pdf_palette` resolves to `radio_palette` (`cv_design.pdf_palette_name`).
+- `Person.radio_palette` (0032, default "Salbei"); an empty `pdf_palette` resolves to `radio_palette` (`cv_design.pdf_palette_name`).
 - `Chapter`: 0033 turns `is_published=False` into `visibility=private`, then sets `is_published=True`; the API no longer has `is_published` for chapters and public filters use `visibility` only. 0033 also fills empty slugs; `save()` now generates the slug for every kind.
 - `Readme.status` (0035): progress of an application (`draft` default, `sent`, `interview`, `closed`), indexed; no data migration needed, existing rows become `draft`.
 - `PrivacySection` (0034): seeded from the radio privacy texts (frozen copy in the migration); imprint and image credits stay dynamic.

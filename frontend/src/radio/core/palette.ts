@@ -22,7 +22,7 @@
  * the accent (WCAG 2.1 SC 1.4.11 / large text); then the palette `ink` is used.
  *
  * Without palette (loading, API without `palette`, invalid tokens) nothing is set and the static
- * tokens of `tokens.css` apply; they equal the default palette "Aqua Rosa".
+ * tokens of `tokens.css` apply; they equal the default palette "Salbei".
  *
  * References:
  *   W3C, WCAG 2.1, relative luminance and contrast ratio (SC 1.4.3 definitions).
@@ -32,17 +32,17 @@ import type { components } from "@/api/generated";
 export type RadioPalette = components["schemas"]["RadioPalette"];
 export type RadioPaletteTheme = "light" | "dark";
 
-/** Default palette "Aqua Rosa" (`apps/exports/palettes.toml`); equals the static `tokens.css`. */
+/** Default palette "Salbei" (`apps/exports/palettes.toml`); equals the static `tokens.css`. */
 export const DEFAULT_RADIO_PALETTE: RadioPalette = {
-  name: "Aqua Rosa",
-  accent: "#3fa7a3",
-  work: "#8a6fa8",
-  school: "#3fa7a3",
-  life: "#e39a8f",
-  bg: "#f0f6f6",
-  surface: "#ffffff",
-  ink: "#162426",
-  muted: "#5a7274",
+  name: "Salbei",
+  accent: "#6b8f71",
+  work: "#5d7f98",
+  school: "#6b8f71",
+  life: "#c79563",
+  bg: "#f4f6f1",
+  surface: "#fdfefb",
+  ink: "#1f2a22",
+  muted: "#627066",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

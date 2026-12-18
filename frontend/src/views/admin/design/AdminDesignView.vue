@@ -158,7 +158,7 @@ const lastName = ref("");
 const titles = ref({ en: "", de: "" });
 
 /** Palette of the radio when nothing is chosen; replaced by the server's `default_palette`. */
-const FALLBACK_PALETTE = "Aqua Rosa";
+const FALLBACK_PALETTE = "Salbei";
 
 const radio = ref(FALLBACK_PALETTE);
 const format = ref<Format>("a-full");

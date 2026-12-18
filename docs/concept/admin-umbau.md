@@ -61,7 +61,7 @@ Alte Routen (`/admin/dashboard`, `/admin/person`, `/admin/skills`, `/admin/certi
    nullable fuer den Altbestand). Liste filterbar `?chapter=<id>` und `?orphans=1`.
    Reihenfolge per `order` innerhalb des Kapitels; das Radio nimmt das erste mit Datei.
 7. **Person** (#48, #50): neues Feld `radio_palette` (Name aus `palettes.toml`, Default
-   "Aqua Rosa", Entscheid Nicolas 2026-12-18). `pdf_palette` leer = wie `radio_palette`.
+   "Salbei", Entscheid Nicolas 2026-12-18, zuerst Aqua Rosa, dann zurueck auf Salbei). `pdf_palette` leer = wie `radio_palette`.
 8. **PrivacySection** (#176, neu): `key` (slug), `title`, `title_de`, `body`, `body_de`
    (Laengenlimit 4000), `order`, `is_visible`. CRUD `/api/admin/privacy-sections/`, oeffentlich
    `/api/privacy-sections/` (nur sichtbare, sortiert). Datenmigration aus

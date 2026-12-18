@@ -57,7 +57,7 @@ IMPRINT_MAX_CHARS = 1000
 # One section of the privacy page (#176).
 PRIVACY_BODY_MAX_CHARS = 4000
 # Palette of the radio when none is chosen (name from ``apps/exports/palettes.toml``).
-DEFAULT_RADIO_PALETTE = "Aqua Rosa"
+DEFAULT_RADIO_PALETTE = "Salbei"
 
 
 class Orderable(models.Model):

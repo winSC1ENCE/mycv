@@ -22,6 +22,7 @@ Legende: **Behalten** (Funktion bleibt, neue Bedienung), **Zusammengelegt** (in 
 ## Neu
 
 - Uebersicht mit offenen Punkten: fehlende Uebersetzungen, leerer Radio-Stack, Bewerbung ohne Schreiben, Zertifikat ohne Datei.
+- **Design** (neue Seite, #48): Farbpalette fuer Radio und Web aus den 12 Paletten (`palettes.toml`) mit Live-Vorschau; PDF-Standards (Format Lebenslauf / Einseiter klassisch / Einseiter zweispaltig, wie im Backend erlaubt; Palette "Wie Radio" oder eigene). Aus Person hierher verschoben.
 - Autosave ueberall mit sichtbarem Status, "Rueckgaengig" statt Bestaetigungsdialog.
 - Loeschen ueberall mit Rueckgaengig: Kapitel, Zertifikat und Datei, Medien, Fotos, Technologie, Sprache, Link, Bewerbung, Zugangslink. Abhaengige Zuordnungen werden mitgeraeumt (Technologie aus Kapiteln/Zertifikaten, Kapitel aus Bewerbungs-PDFs, Link aus Bewerbung). Zugangslinks erst nach Sperren oder Ablauf loeschbar; Bewerbung loeschen laesst den Zugangslink bestehen (Hinweis).
 - DE und EN nebeneinander (Handy: Umschalter), fehlende Sprache mit Vorlage aus der anderen.

@@ -13,6 +13,7 @@ Open `index.html` in a browser (file or any static server). Look and tokens foll
 - **Person**: name and contact, texts DE/EN (title, tagline, summary, radio text), photos, links (former Social Links), personal data for the PDF only, PDF defaults.
 - **Bewerbungen**: one bundle per application (former Readmes, Letters and the access key): company (required), reference, status, access link, cover letter and README DE/EN with character count, PDF export with chapter selection.
 - **Zertifikate** (inside Kapitel-Detail, no own page): expandable rows with name DE/EN, issuer, date, file, technologies, drag to reorder, hint where the certificate appears in the radio. Certificates without a chapter are listed once on the overview for assignment.
+- **Design**: palette picker for radio and web (12 palettes from `backend/apps/exports/palettes.toml`) with live preview; PDF defaults (format as the backend allows it, palette same as radio or own).
 - **Rechtliches**: imprint and privacy texts DE/EN (#176).
 - **Zugangslinks**: create with a required label and validity (7/30/90 days), copy link, enable/disable.
 

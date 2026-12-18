@@ -7,6 +7,7 @@ import { useLocaleStore } from "@/stores/locale";
 import PrivacyCredits from "../privacy/PrivacyCredits.vue";
 import PrivacyImprint from "../privacy/PrivacyImprint.vue";
 import PrivacyHeader from "../privacy/PrivacyHeader.vue";
+import { registerMediaMessages } from "../i18n";
 import { registerPrivacyMessages } from "../privacy/i18n";
 import { useRadioThemeStore } from "../stores/theme";
 import "../styles/tokens.css";
@@ -16,6 +17,9 @@ import "../styles/privacy.css";
 const i18n = useI18n();
 const { t } = i18n;
 registerPrivacyMessages(i18n);
+// The credit lines use the radiomedia labels ("Bild", "bearbeitet"); opened directly, the
+// privacy page is the first view, so the namespace must be registered here as well.
+registerMediaMessages(i18n);
 
 const { locale } = storeToRefs(useLocaleStore());
 const { theme } = storeToRefs(useRadioThemeStore());

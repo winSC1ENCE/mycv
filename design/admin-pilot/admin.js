@@ -9,7 +9,7 @@ const LANES = {
   milestone: { de: "Meilenstein", color: "var(--c-mile)" },
   project: { de: "Projekt", color: "var(--c-proj)" },
 };
-const VIS = { public: "Oeffentlich", key: "Nur mit Schluessel", private: "Privat" };
+const VIS = { public: "Oeffentlich", key: "Mit Link", private: "Privat" };
 const STORE = "admin-pilot-v1";
 
 const seed = () => ({
@@ -326,12 +326,10 @@ function viewChapter(v, id) {
       <section class="card"><h2>Grunddaten</h2>
         <div class="field"><span class="lbl" id="lbl-kind">Bahn</span>
           <div class="chips" role="group" aria-labelledby="lbl-kind">${Object.entries(LANES).map(([k, l]) => `<button class="chip" type="button" data-kind="${k}" aria-pressed="${c.kind === k}"><span class="sw" style="background:${l.color}"></span>${l.de}</button>`).join("")}</div></div>
-        <div class="grid two" style="gap:0 16px">
+        <div class="row3">
           <div class="field"><label for="f-org">Organisation</label><input id="f-org" data-k="org" value="${esc(c.org)}" /></div>
-          <div class="grid two" style="gap:0 12px;grid-template-columns:1fr 1fr">
-            <div class="field"><label for="f-start">Von</label><input id="f-start" data-k="start" type="month" value="${esc(c.start)}" /></div>
-            <div class="field"><label for="f-end">Bis</label><input id="f-end" data-k="end" type="month" value="${esc(c.end)}" /><span class="hint">Leer = heute</span></div>
-          </div>
+          <div class="field"><label for="f-start">Von</label><input id="f-start" data-k="start" type="month" value="${esc(c.start)}" /></div>
+          <div class="field"><label for="f-end">Bis (leer = heute)</label><input id="f-end" data-k="end" type="month" value="${esc(c.end)}" /></div>
         </div>
       </section>
 
@@ -345,7 +343,7 @@ function viewChapter(v, id) {
 
       <section class="card"><h2>Sichtbarkeit</h2>
         <div class="seg" role="group" aria-label="Sichtbarkeit">${Object.entries(VIS).map(([k, l]) => `<button type="button" data-vis="${k}" aria-pressed="${c.visibility === k}">${l}</button>`).join("")}</div>
-        <p class="hint" style="color:var(--muted);font-size:.85rem">${c.visibility === "key" ? "Nur sichtbar mit einem Zugangslink." : c.visibility === "private" ? "Nur hier im Admin sichtbar." : "Fuer alle sichtbar."}</p>
+        <p class="hint" style="color:var(--muted);font-size:.85rem">${c.visibility === "key" ? "Nur sichtbar mit einem Zugangslink (Bewerbung)." : c.visibility === "private" ? "Nur hier im Admin sichtbar." : "Fuer alle sichtbar."}</p>
         <label class="switch"><input type="checkbox" id="f-pdf" ${c.pdf ? "checked" : ""} /><span class="track" aria-hidden="true"></span>Im PDF zeigen</label>
       </section>
 
@@ -475,10 +473,10 @@ function viewKeys(v) {
   v.innerHTML =
     pageHead("Zugang", "Zugangslinks") +
     `<section class="card" style="margin-bottom:16px"><h2>Neuen Link erstellen</h2>
-      <div class="field"><label for="k-label">Fuer wen?</label><input id="k-label" placeholder="z. B. Bewerbung Firma X" /></div>
+      <div class="field" id="k-field"><label for="k-label">Fuer wen? <span class="req" aria-hidden="true">*</span></label><input id="k-label" required aria-required="true" aria-describedby="k-err" placeholder="z. B. Bewerbung Firma X" /><span class="error" id="k-err" aria-live="polite"></span></div>
       <div class="field"><span class="lbl" id="k-days-l">Gueltig</span>
         <div class="seg" role="group" aria-labelledby="k-days-l">${[7, 30, 90].map((d) => `<button type="button" data-days="${d}" aria-pressed="${d === 30}">${d} Tage</button>`).join("")}</div></div>
-      <button class="btn pri" type="button" id="k-new">${icon.plus}Link erstellen und kopieren</button>
+      <button class="btn pri" type="button" id="k-new" disabled>${icon.plus}Link erstellen und kopieren</button>
     </section>
     <div class="list" id="klist"></div>`;
   let days = 30;
@@ -488,8 +486,18 @@ function viewKeys(v) {
       v.querySelectorAll("[data-days]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     }),
   );
+  const kLabel = $("#k-label");
+  kLabel.addEventListener("input", () => {
+    $("#k-new").disabled = !kLabel.value.trim();
+    $("#k-field").classList.remove("invalid");
+    $("#k-err").textContent = "";
+  });
+  kLabel.addEventListener("blur", () => {
+    if (!kLabel.value.trim()) { $("#k-field").classList.add("invalid"); $("#k-err").textContent = "Bitte angeben, fuer wen der Link ist."; }
+  });
   $("#k-new").addEventListener("click", () => {
-    const label = $("#k-label").value.trim() || "Ohne Bezeichnung";
+    const label = kLabel.value.trim();
+    if (!label) return;
     const token = Math.random().toString(36).slice(2, 8);
     db.keys.unshift({ id: Math.max(0, ...db.keys.map((k) => k.id)) + 1, label, token, days, created: new Date().toISOString().slice(0, 10), active: true });
     copy(link(token));

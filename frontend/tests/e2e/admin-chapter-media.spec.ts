@@ -16,30 +16,26 @@ const PNG = Buffer.from(
 );
 
 test("admin attaches, reorders and removes chapter media", async ({ page }) => {
-  // The auth state is in memory: log in via the redirect so we land on the chapters page.
-  await page.goto("/admin/chapters");
+  // The auth state is in memory: log in first, then open the new-chapter page.
+  await page.goto("/login");
   await page.fill("#username", auth.username);
   await page.fill("#password", auth.password);
   await page.locator('form button[type="submit"]').click();
-  await page.waitForURL(/\/admin\/chapters/);
+  await page.waitForURL(/\/admin/);
 
-  // Create a chapter; media is inactive until it is saved.
+  // A new chapter is created by autosave; media is inactive until it exists.
   const title = `E2E Media ${Date.now()}`;
-  await page.getByRole("button", { name: /Add chapter$/ }).click();
+  await page.goto("/admin/kapitel/neu");
   await expect(page.locator("[data-test=media-save-first]")).toBeVisible();
-  await page.locator(".form-panel input[required]").fill(title);
-  await page.getByLabel("Start Year", { exact: true }).fill("2026");
-  await page.getByLabel("Start Month", { exact: true }).fill("1");
+  await page.locator("input[lang='en']").first().fill(title);
   const created = page.waitForResponse(
-    (r) => r.url().includes("/api/admin/chapters/") && r.request().method() === "POST",
+    (r) => /\/api\/admin\/chapters\/$/.test(r.url()) && r.request().method() === "POST",
   );
-  await page.locator(".form-panel button[type='submit']").click();
-  expect((await created).status()).toBe(201);
-  await expect(page.locator(".form-panel")).toBeHidden();
-
-  // Re-open it: media area is active now.
-  const row = page.locator("[data-test=chapter-row]", { hasText: title });
-  await row.getByRole("button", { name: "Edit" }).click();
+  await page.locator("input[aria-label$='Year']").first().fill("2026");
+  await page.locator("input[aria-label$='Month']").first().fill("1");
+  const resp = await created;
+  expect(resp.status()).toBe(201);
+  const chapterId = ((await resp.json()) as { id: number }).id;
   await expect(page.locator("[data-test=media-drop]")).toBeVisible();
 
   // Upload two PNGs via the file input.
@@ -56,41 +52,52 @@ test("admin attaches, reorders and removes chapter media", async ({ page }) => {
   await expect(items).toHaveCount(2);
   await expect(items.first().locator("img")).toBeVisible();
 
-  // Set the second as cover, change its alt text, move it up.
+  // No alt text, licence or focal point editing here (E5): a link to the media library instead.
+  await expect(page.locator("[data-test=media-alt]")).toHaveCount(0);
+  await expect(page.locator("[data-test=media-credit]")).toHaveCount(0);
+  await expect(items.first().locator("[data-test=media-edit-link]")).toHaveAttribute(
+    "href",
+    /\/admin\/medien\?id=\d+/,
+  );
+
   const patched = (): Promise<Response> =>
     page.waitForResponse(
       (r) => /\/media\/\d+\/$/.test(r.url()) && r.request().method() === "PATCH",
     );
+  // Role, fit and the key flag are still set here.
   const roleSaved = patched();
   await items.nth(1).locator("[data-test=media-role]").selectOption("cover");
   await roleSaved;
   await expect(items.nth(1).locator("[data-test=media-role]")).toHaveValue("cover");
-  const altSaved = patched();
-  await items.nth(1).locator("[data-test=media-alt]").fill("Zweites Bild");
-  await items.nth(1).locator("[data-test=media-alt]").blur();
-  await altSaved;
-  await items.nth(1).locator("[data-test=media-up]").click();
-  await expect(items.first().locator("[data-test=media-alt]")).toHaveValue("Zweites Bild");
-
-  // Image fit and focal point (story #120): choose "contain", click into the thumbnail.
   const fitSaved = patched();
   await items.first().locator("[data-test=media-fit]").selectOption("contain");
   expect((await fitSaved).status()).toBe(200);
   await expect(items.first().locator("[data-test=media-fit]")).toHaveValue("contain");
-  const focalSaved = patched();
-  await items
-    .first()
-    .locator("[data-test=media-focal]")
-    .click({ position: { x: 16, y: 48 } });
-  const focalBody = (await (await focalSaved).json()) as {
-    media: { focal_x: number; focal_y: number };
-  };
-  expect(focalBody.media.focal_x).toBeCloseTo(0.25, 1);
-  expect(focalBody.media.focal_y).toBeCloseTo(0.75, 1);
-  await expect(items.first().locator("img")).toHaveCSS("object-fit", "contain");
+  const keySaved = patched();
+  await items.first().locator("label.switch").click();
+  expect((await keySaved).status()).toBe(200);
 
-  // Remove one (confirm dialog); the other stays.
-  page.once("dialog", (d) => void d.accept());
+  // Reorder by keyboard (Alt + arrow down on the handle).
+  const reorderSaved = patched();
+  await items.first().locator(".drag-handle").focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await reorderSaved;
+
+  // Remove one without a dialog; the other stays, undo brings it back.
   await items.first().locator("[data-test=media-remove]").click();
   await expect(items).toHaveCount(1);
+  const relinked = page.waitForResponse(
+    (r) => /\/media\/$/.test(r.url()) && r.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: /Rueckgaengig|Rückgängig|Undo/ }).click();
+  expect((await relinked).status()).toBe(201);
+  await expect(items).toHaveCount(2);
+
+  // Tidy up: deleting the chapter unlinks the media first.
+  const del = page.waitForResponse(
+    (r) => /\/api\/admin\/chapters\/\d+\/$/.test(r.url()) && r.request().method() === "DELETE",
+  );
+  await page.locator("[data-test=chapter-delete]").click();
+  expect((await del).status()).toBe(204);
+  expect(chapterId).toBeGreaterThan(0);
 });

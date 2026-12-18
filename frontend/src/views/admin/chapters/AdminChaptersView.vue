@@ -1,202 +1,270 @@
 <template>
-  <div class="admin-page">
-    <div class="admin-page__header">
-      <h1 class="admin-page__title">{{ $t("adminChapters.title") }}</h1>
-      <button class="btn btn--primary" @click="openNew">+ {{ $t("adminChapters.add") }}</button>
+  <AdminPage :title="t('adminChapters.title')" :kicker="t('adminChapters.kicker')">
+    <template #actions>
+      <RouterLink
+        class="btn pri"
+        data-test="chapter-add"
+        :to="{ name: 'admin-chapter', params: { id: 'neu' } }"
+      >
+        {{ t("adminChapters.add") }}
+      </RouterLink>
+    </template>
+
+    <label class="search">
+      <span class="sr-only">{{ t("adminChapters.search") }}</span>
+      <input
+        v-model="query"
+        type="search"
+        data-test="chapter-search"
+        :placeholder="t('adminChapters.searchPlaceholder')"
+      />
+    </label>
+    <div class="chips filters" role="group" :aria-label="t('adminChapters.filterLane')">
+      <ChipToggle
+        :model-value="lane === ''"
+        :label="t('adminChapters.all')"
+        @update:model-value="lane = ''"
+      />
+      <ChipToggle
+        v-for="k in KINDS"
+        :key="k"
+        :model-value="lane === k"
+        :label="t('adminChapters.kind.' + k)"
+        :color="`var(--c-${kindToLane(k)})`"
+        :data-test="`filter-${k}`"
+        @update:model-value="lane = lane === k ? '' : k"
+      />
+      <ChipToggle v-model="onlyCert" :label="t('adminChapters.withCert')" data-test="filter-cert" />
     </div>
 
-    <div class="chapter-filter">
-      <label>
-        {{ $t("adminChapters.filterKind") }}
-        <select v-model="store.filter.kind" @change="store.load()">
-          <option value="">{{ $t("adminChapters.all") }}</option>
-          <option v-for="k in KINDS" :key="k" :value="k">
-            {{ $t("adminChapters.kind." + k) }}
-          </option>
-        </select>
-      </label>
-      <label>
-        {{ $t("adminChapters.filterVisibility") }}
-        <select v-model="store.filter.visibility" @change="store.load()">
-          <option value="">{{ $t("adminChapters.all") }}</option>
-          <option v-for="v in VISIBILITIES" :key="v" :value="v">
-            {{ $t("adminChapters.visibility." + v) }}
-          </option>
-        </select>
-      </label>
+    <p v-if="loading" class="muted-line">{{ t("adminChapters.loading") }}</p>
+    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+    <div v-else-if="!rows.length" class="empty" data-test="chapter-empty">
+      {{ t("adminChapters.empty") }}
     </div>
-
-    <p v-if="store.loading" class="admin-page__status">{{ $t("common.loading") }}</p>
-    <p v-else-if="store.error" class="admin-page__error">{{ store.error }}</p>
-    <p v-else-if="!store.items.length" class="admin-page__status">
-      {{ $t("adminChapters.empty") }}
-    </p>
-
-    <section v-for="group in groups" :key="group.kind" class="chapter-group">
-      <h2 class="chapter-group__title">{{ $t("adminChapters.kind." + group.kind) }}</h2>
-      <div v-for="c in group.items" :key="c.id" class="entity-row" data-test="chapter-row">
-        <div class="entity-row__info">
-          <strong>{{ c.title || c.title_de }}</strong>
-          <span class="entity-row__sub">{{ subline(c) }}</span>
-        </div>
-        <span :class="['badge', 'badge--' + c.visibility]" data-test="visibility-badge">
-          {{ $t("adminChapters.visibility." + c.visibility) }}
-        </span>
-        <div class="entity-row__actions">
-          <button class="btn-icon" :aria-label="$t('adminChapters.edit')" @click="openEdit(c)">
-            ✏
-          </button>
+    <SortableList
+      v-else
+      :items="rows"
+      class="list"
+      :disabled="filtered"
+      data-test="chapter-list"
+      @reorder="onReorder"
+    >
+      <template #item="{ item: c, onHandleKeydown }">
+        <div
+          class="row"
+          data-test="chapter-row"
+          :style="{ '--lane': `var(--c-${kindToLane(c.kind)})` }"
+        >
           <button
-            class="btn-icon btn-icon--danger"
-            :aria-label="$t('adminChapters.delete')"
-            @click="remove(c)"
+            type="button"
+            class="handle drag-handle"
+            :disabled="filtered"
+            :aria-label="`${chapterTitle(c) || t('adminChapters.untitled')} - ${t('adminUi.dragHandle')}`"
+            @keydown="onHandleKeydown"
           >
-            ✕
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="9" cy="6" r="1.6" />
+              <circle cx="15" cy="6" r="1.6" />
+              <circle cx="9" cy="12" r="1.6" />
+              <circle cx="15" cy="12" r="1.6" />
+              <circle cx="9" cy="18" r="1.6" />
+              <circle cx="15" cy="18" r="1.6" />
+            </svg>
           </button>
+          <RouterLink
+            class="main"
+            :to="{ name: 'admin-chapter', params: { id: c.id } }"
+            data-test="chapter-link"
+          >
+            <b>{{ chapterTitle(c) || t("adminChapters.untitled") }}</b>
+            <span class="meta">
+              <template v-if="c.organisation">{{ c.organisation }} · </template>{{ period(c) }}
+              <span class="badge muted">{{ t("adminChapters.kind." + c.kind) }}</span>
+              <span
+                v-if="c.visibility !== 'public'"
+                class="badge muted"
+                data-test="visibility-badge"
+              >
+                {{ t("adminChapters.visibility." + c.visibility) }}
+              </span>
+              <span v-if="missingEn(c)" class="badge warn">{{
+                t("adminUi.missingLang", { lang: "EN" })
+              }}</span>
+              <span v-if="missingDe(c)" class="badge warn">{{
+                t("adminUi.missingLang", { lang: "DE" })
+              }}</span>
+              <span v-if="c.show_in_pdf" class="badge">PDF</span>
+              <span v-if="certsOf(c).length" class="badge" data-test="badge-certs">{{
+                t("adminChapters.badge.certs", { n: certsOf(c).length }, certsOf(c).length)
+              }}</span>
+              <span v-if="certsOf(c).some((x) => !x.has_file)" class="badge warn">{{
+                t("adminChapters.badge.fileMissing")
+              }}</span>
+            </span>
+          </RouterLink>
+          <div class="acts">
+            <button
+              type="button"
+              class="btn ghost"
+              data-test="chapter-duplicate"
+              :aria-label="t('adminChapters.duplicate')"
+              :title="t('adminChapters.duplicate')"
+              @click="duplicate(c)"
+            >
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M4 16V6a2 2 0 0 1 2-2h10" />
+              </svg>
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <div v-if="editing" class="form-panel">
-      <div class="form-panel__inner">
-        <h2 class="form-panel__title">
-          {{ editing.id ? $t("adminChapters.edit") : $t("adminChapters.add") }}
-        </h2>
-        <ChapterForm
-          v-model:draft="editing"
-          :technologies="technologies"
-          :server-errors="serverErrors"
-          @submit="save"
-          @cancel="close"
-          @reload="reload"
-        />
-      </div>
-    </div>
-  </div>
+      </template>
+    </SortableList>
+    <p class="note">{{ t("adminChapters.sortHint") }}</p>
+  </AdminPage>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { technologyApi } from "@/api/admin";
+import AdminPage from "@/components/admin/ui/AdminPage.vue";
+import ChipToggle from "@/components/admin/ui/ChipToggle.vue";
+import { kindToLane } from "@/components/admin/ui/LaneDot.vue";
+import SortableList from "@/components/admin/SortableList.vue";
 import {
   adminChapterApi,
+  listChapters,
+  saveChapterOrder,
   type AdminChapter,
   type ChapterKind,
-  type FieldErrors,
-} from "@/api/adminChapters";
-import { useEscClose } from "@/composables/useEscClose";
+} from "@/api/admin/chapters";
+import { extractApiError } from "@/api/errors";
+import { useAutosave } from "@/composables/useAutosave";
+import { useUndoToast } from "@/composables/useUndoToast";
+import { chaptersVersion } from "./chapterEvents";
+import {
+  KINDS,
+  chapterTitle,
+  draftToPayload,
+  draftFromChapter,
+  formatDate,
+  missingDe,
+  missingEn,
+} from "./chapterForm";
 import { registerChapterLocales } from "./registerLocales";
-import ChapterForm from "./ChapterForm.vue";
-import { KINDS, draftFromChapter, newDraft, type ChapterDraft } from "./chapterForm";
-import { useAdminChaptersStore } from "./store";
 
-const VISIBILITIES = ["public", "key", "private"];
-
-const { t } = useI18n();
 registerChapterLocales();
+const { t } = useI18n();
+const router = useRouter();
+const undoToast = useUndoToast();
 
-const store = useAdminChaptersStore();
-const technologies = ref<Array<{ id: number; name: string }>>([]);
-const editing = ref<ChapterDraft | null>(null);
-const serverErrors = ref<FieldErrors | null>(null);
+const items = ref<AdminChapter[]>([]);
+const loading = ref(true);
+const error = ref("");
+const query = ref("");
+const lane = ref<ChapterKind | "">("");
+const onlyCert = ref(false);
 
-const groups = computed(() =>
-  KINDS.map((kind) => ({ kind, items: store.items.filter((c) => c.kind === kind) })).filter(
-    (g) => g.items.length > 0,
-  ),
-);
+const filtered = computed(() => query.value.trim() !== "" || lane.value !== "" || onlyCert.value);
 
-onMounted(async () => {
-  await store.load();
-  try {
-    technologies.value = (await technologyApi.list()).results;
-  } catch {
-    technologies.value = [];
-  }
+const certsOf = (c: AdminChapter) => c.certificates ?? [];
+
+const rows = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return items.value.filter(
+    (c) =>
+      (!lane.value || c.kind === lane.value) &&
+      (!onlyCert.value || certsOf(c).length > 0) &&
+      (!q || [c.title, c.title_de, c.organisation].join(" ").toLowerCase().includes(q)),
+  );
 });
 
-useEscClose(
-  close,
-  computed(() => editing.value !== null),
+function period(c: AdminChapter): string {
+  if (!c.start) return t("adminChapters.noDate");
+  const from = formatDate(c.start, c.start_precision);
+  if (c.kind === "milestone") return from;
+  return `${from} - ${c.end ? formatDate(c.end, c.end_precision) : t("adminChapters.today")}`;
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  error.value = "";
+  try {
+    items.value = await listChapters();
+    savedOrder = new Map(items.value.map((c) => [c.id, c.order]));
+  } catch (err) {
+    error.value = extractApiError(err, t("adminChapters.loadError"));
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+watch(chaptersVersion, load);
+
+/** Orders as stored on the server (the diff for the saver; local orders change at once). */
+let savedOrder = new Map<number, number>();
+
+const orderSave = useAutosave<number[]>(
+  async (ids) => {
+    const stored = [...savedOrder].map(([id, order]) => ({ id, order }));
+    await saveChapterOrder(stored, ids);
+    savedOrder = new Map(ids.map((id, order) => [id, order]));
+  },
+  { onReload: load },
 );
 
-function subline(c: AdminChapter): string {
-  const range = `${c.start ?? "?"} - ${c.end ?? t("adminChapters.ongoing")}`;
-  return c.organisation ? `${c.organisation}, ${range}` : range;
+function onReorder(ids: number[]): void {
+  const byId = new Map(items.value.map((c) => [c.id, c]));
+  const next = ids.map((id) => byId.get(id)).filter((c): c is AdminChapter => c !== undefined);
+  next.forEach((c, i) => {
+    c.order = i;
+  });
+  items.value = next;
+  orderSave.schedule(ids);
 }
 
-function openNew(): void {
-  const kind: ChapterKind = (store.filter.kind || "work") as ChapterKind;
-  serverErrors.value = null;
-  editing.value = newDraft(kind);
-}
-
-/** Opens the form with the stored record (fetched fresh: the list may be minutes old). */
-async function openEdit(c: AdminChapter): Promise<void> {
-  serverErrors.value = null;
-  let fresh = c;
+async function duplicate(src: AdminChapter): Promise<void> {
+  const draft = draftFromChapter(src);
+  const payload = draftToPayload(draft);
   try {
-    fresh = await adminChapterApi.retrieve(c.id);
-  } catch {
-    // keep the list copy; the version token still protects against overwriting
+    const copy = await adminChapterApi.create({
+      ...payload,
+      title: src.title ? `${src.title} (copy)` : src.title_de ? `${src.title_de} (Kopie)` : "",
+      title_de: src.title_de ? `${src.title_de} (Kopie)` : "",
+      visibility: "private",
+      order: src.order + 1,
+    });
+    undoToast.notify(t("adminChapters.duplicated"));
+    await router.push({ name: "admin-chapter", params: { id: copy.id } });
+  } catch (err) {
+    error.value = extractApiError(err, t("adminChapters.saveError"));
   }
-  editing.value = draftFromChapter(fresh);
-}
-
-/** Show the stored record again (after a 409): the unsaved input is dropped on purpose. */
-async function reload(): Promise<void> {
-  const id = editing.value?.id;
-  if (!id) return;
-  try {
-    const fresh = await adminChapterApi.retrieve(id);
-    serverErrors.value = null;
-    editing.value = draftFromChapter(fresh);
-    await store.load();
-  } catch {
-    close(); // the chapter is gone
-  }
-}
-
-function close(): void {
-  editing.value = null;
-}
-
-async function save(): Promise<void> {
-  if (!editing.value) return;
-  serverErrors.value = await store.save(editing.value);
-  if (!serverErrors.value) editing.value = null;
-}
-
-async function remove(c: AdminChapter): Promise<void> {
-  if (!confirm(t("adminChapters.confirmDelete"))) return;
-  await store.remove(c.id);
 }
 </script>
 
-<style scoped src="../admin-shared.css"></style>
 <style scoped>
-.chapter-filter {
-  display: flex;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+.filters {
+  margin: 12px 0 16px;
 }
-.chapter-group__title {
-  font-size: 1.05rem;
-  margin: var(--space-4) 0 var(--space-2);
+.muted-line {
+  color: var(--muted);
 }
-.badge {
-  font-size: 0.75rem;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
+.note {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-top: 14px;
 }
-.badge--key {
-  background: var(--color-surface);
-  font-weight: 600;
-}
-.badge--private {
-  background: var(--color-fg-muted);
-  color: var(--color-bg, #fff);
+.main {
+  text-decoration: none;
 }
 </style>

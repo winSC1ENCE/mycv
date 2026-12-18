@@ -36,8 +36,9 @@ def technology_levels_from_skills(apps: Any, schema_editor: Any) -> None:
     """Carry skills over to technologies (level, radio/PDF flag, category).
 
     Each technology gets the highest level of its linked skills. Technologies of published,
-    ``show_in_pdf`` skills outside the languages category are listed in the Stack
-    (``show_in_radio``) and take the skill category name when they have none. Skills without a
+    ``show_in_pdf`` skills outside the languages category take the skill category name when they
+    have none. They are only flagged ``show_in_radio`` when no technology is flagged yet (fresh
+    database): an existing radio selection (production: 12 curated technologies) stays as it is. Skills without a
     technology become a technology of their own (same name, level and category).
     """
     technology_model = apps.get_model("cv", "Technology")
@@ -52,6 +53,7 @@ def technology_levels_from_skills(apps: Any, schema_editor: Any) -> None:
         .select_related("category")
         .order_by("category__order", "order", "id")
     )
+    keep_radio_selection = technology_model.objects.filter(show_in_radio=True).exists()
     taken = set(technology_model.objects.values_list("slug", flat=True))
     for skill in skills:
         if _is_language_category(skill.category):
@@ -68,7 +70,8 @@ def technology_levels_from_skills(apps: Any, schema_editor: Any) -> None:
                 )
             linked = [existing]
         for technology in linked:
-            technology.show_in_radio = True
+            if not keep_radio_selection:
+                technology.show_in_radio = True
             if not technology.category.strip():
                 technology.category = skill.category.name
             technology.save(update_fields=["show_in_radio", "category"])

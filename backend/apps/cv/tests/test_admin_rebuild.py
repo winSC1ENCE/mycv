@@ -356,6 +356,22 @@ def test_migration_technology_levels_and_languages(db: None) -> None:
     assert plain.level == 3
 
 
+def test_migration_keeps_existing_radio_selection(db: None) -> None:
+    """A curated radio selection (production) is not widened by the skill carry-over."""
+    mod = _migration("0031_technology_level_language")
+    chosen = TechnologyFactory(slug="chosen", show_in_radio=True)
+    other = TechnologyFactory(slug="other", show_in_radio=False, category="")
+    SkillFactory(category=SkillCategoryFactory(name="Code", slug="code"), level=4).technologies.add(
+        other
+    )
+    mod.technology_levels_from_skills(django_apps, None)
+    flags = dict(models.Technology.objects.values_list("slug", "show_in_radio"))
+    assert flags == {"chosen": True, "other": False}
+    other.refresh_from_db()
+    assert (other.level, other.category) == (4, "Code")
+    assert chosen.pk
+
+
 def test_migration_chapters_private_and_slugs(person: models.Person) -> None:
     mod = _migration("0033_chapter_visibility_only")
     draft = ChapterFactory(person=person, title="Draft", is_published=False)

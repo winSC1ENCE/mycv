@@ -10,15 +10,23 @@ const LANES = {
   project: { de: "Projekt", color: "var(--c-proj)" },
 };
 const VIS = { public: "Oeffentlich", key: "Mit Link", private: "Privat" };
-const STORE = "admin-pilot-v1";
+const STORE = "admin-pilot-v4";
+const APP_STATUS = { draft: "Entwurf", sent: "Gesendet", interview: "Gespraech", closed: "Erledigt" };
+const PDF_VARIANTS = { A: "Klassisch", B: "Zweispaltig", D: "Einseiter" };
 
 const seed = () => ({
   person: {
-    name: "Vorname Nachname",
-    headline_de: "Data Engineer", headline_en: "Data Engineer",
-    about_de: "Kurzer Text ueber mich.", about_en: "",
-    email: "info@example.ch", location: "Ort",
+    first_name: "Vorname", last_name: "Nachname", email: "info@example.ch", phone: "", address: "", location: "Ort", birth: "", civil_de: "", civil_en: "",
+    title_de: "Data Engineer", title_en: "Data Engineer", tagline_de: "Daten, die erzaehlen.", tagline_en: "",
+    summary_de: "Kurzer Text ueber mich.", summary_en: "", radio_de: "Kurztext fuer das Radio.", radio_en: "",
+    imprint_de: "Verantwortlich: Vorname Nachname, Ort.", imprint_en: "", privacy_de: "Diese Website speichert keine Cookies ...", privacy_en: "",
+    pdf_design: "A", pdf_variant: "full", pdf_palette: "Salbei",
   },
+  links: [
+    { id: 1, platform: "LinkedIn", url: "https://www.linkedin.com/in/beispiel", published: true },
+    { id: 2, platform: "GitHub", url: "https://github.com/beispiel", published: true },
+    { id: 3, platform: "Xing", url: "", published: false },
+  ],
   chapters: [
     ch(1, "work", "Data Engineer", "Daten-Ingenieur", "Firma Alpha", "2022-03", "", "public", true, "Builds data pipelines.", "Baut Datenpipelines."),
     ch(2, "work", "Analyst", "Analyst", "Firma Beta", "2018-01", "2022-02", "public", true, "Reporting and models.", "Reporting und Modelle."),
@@ -40,9 +48,21 @@ const seed = () => ({
     { id: 1, label: "Bewerbung Firma Epsilon", token: "k7f2x9", days: 30, created: "2026-12-02", active: true },
     { id: 2, label: "Recruiter Zeta", token: "q1w8m3", days: 7, created: "2026-11-20", active: false },
   ],
+  apps: [
+    { id: 1, company: "Firma Epsilon", reference: "Data Engineer 80-100 %", status: "sent", keyId: 1, version: "v1.0.0",
+      letter_de: "Sehr geehrte Damen und Herren\n\nMit grossem Interesse ...", letter_en: "", readme_de: "Warum ich zu Epsilon passe ...", readme_en: "Why I fit Epsilon ...",
+      pdf: { variant: "B", lang: "de", chapters: [1, 2, 3, 5] } },
+    { id: 2, company: "Firma Eta", reference: "", status: "draft", keyId: null, version: "v1.0.0",
+      letter_de: "", letter_en: "", readme_de: "", readme_en: "", pdf: { variant: "A", lang: "de", chapters: [1, 2, 3] } },
+  ],
+  certs: [
+    { id: 1, name: "Databricks Data Engineer Associate", name_de: "", issuer: "Databricks", date: "2024-05-14", chapter: 1, tech: [2, 4], desc: "", desc_de: "", file: "Zertifikat.pdf" },
+    { id: 2, name: "Azure Fundamentals", name_de: "Azure Grundlagen", issuer: "Microsoft", date: "2021-11-02", chapter: 2, tech: [], desc: "", desc_de: "", file: "" },
+    { id: 3, name: "", name_de: "Diplom MSc", issuer: "Hochschule Gamma", date: "2018-06-30", chapter: 3, tech: [1, 13], desc: "", desc_de: "", file: "Diplom.pdf" },
+  ],
 });
 function ch(id, kind, title, title_de, org, start, end, visibility, pdf, summary, summary_de) {
-  return { id, kind, title, title_de, org, start, end, visibility, pdf, summary, summary_de, details: "", details_de: "", tech: [] };
+  return { id, kind, title, title_de, org, start, end, visibility, pdf, summary, summary_de, details: "", details_de: "", short_title: "", short_title_de: "", location: "", url: "", repo_url: "", tech: [] };
 }
 
 let db = load();
@@ -114,6 +134,9 @@ function renderNav(route) {
     ["#/kapitel", "Kapitel", miss ? `<span class="count warn" title="Kapitel mit fehlender Uebersetzung">${miss} offen</span>` : ""],
     ["#/stack", "Stack", `<span class="count">${radioCount()} im Radio</span>`],
     ["#/person", "Person", ""],
+    ["#/bewerbungen", "Bewerbungen", `<span class="count">${db.apps.filter((a) => a.status !== "closed").length} offen</span>`],
+    ["#/zertifikate", "Zertifikate", db.certs.some((c) => !c.file) ? `<span class="count warn">Datei fehlt</span>` : ""],
+    ["#/rechtliches", "Rechtliches", ""],
     ["#/schluessel", "Zugangslinks", `<span class="count">${db.keys.filter((k) => k.active).length} aktiv</span>`],
   ];
   $("#nav").innerHTML = items
@@ -149,11 +172,17 @@ function render() {
   const view = $("#view");
   let title = "Uebersicht";
   const m = route.match(/^#\/kapitel\/(\d+|neu)$/);
+  let m2;
   if (m) title = viewChapter(view, m[1]);
   else if (route.startsWith("#/kapitel")) title = viewChapters(view);
   else if (route.startsWith("#/stack")) title = viewStack(view);
   else if (route.startsWith("#/person")) title = viewPerson(view);
   else if (route.startsWith("#/schluessel")) title = viewKeys(view);
+  else if (route.startsWith("#/rechtliches")) title = viewLegal(view);
+  else if ((m2 = route.match(/^#\/bewerbungen\/(\d+|neu)$/))) title = viewApp(view, m2[1]);
+  else if (route.startsWith("#/bewerbungen")) title = viewApps(view);
+  else if ((m2 = route.match(/^#\/zertifikate\/(\d+|neu)$/))) title = viewCert(view, m2[1]);
+  else if (route.startsWith("#/zertifikate")) title = viewCerts(view);
   else viewHome(view);
   $("#top-title").textContent = title;
   document.title = title + " - Admin-Pilot";
@@ -175,6 +204,10 @@ function viewHome(v) {
   if (missE.length) notes.push(`<a class="notice" href="#/kapitel/${missE[0].id}"><b>EN fehlt</b><span>${missE.length} Kapitel ohne englischen Text</span><span class="go">Ergaenzen</span></a>`);
   if (missD.length) notes.push(`<a class="notice" href="#/kapitel/${missD[0].id}"><b>DE fehlt</b><span>${missD.length} Kapitel ohne deutschen Text</span><span class="go">Ergaenzen</span></a>`);
   if (!radioCount()) notes.push(`<a class="notice" href="#/stack"><b>Stack leer</b><span>Nichts ist "im Radio" markiert, die Station bleibt leer.</span><span class="go">Waehlen</span></a>`);
+  const noLetter = db.apps.filter((a) => a.status !== "closed" && !a.letter_de && !a.letter_en);
+  if (noLetter.length) notes.push(`<a class="notice" href="#/bewerbungen/${noLetter[0].id}"><b>Schreiben fehlt</b><span>${noLetter.length} offene Bewerbung ohne Motivationsschreiben</span><span class="go">Schreiben</span></a>`);
+  const noFile = db.certs.filter((c) => !c.file);
+  if (noFile.length) notes.push(`<a class="notice" href="#/zertifikate/${noFile[0].id}"><b>Datei fehlt</b><span>${noFile.length} Zertifikat ohne Datei</span><span class="go">Zuordnen</span></a>`);
   const expiring = db.keys.filter((k) => k.active);
   if (!notes.length) notes.push(`<div class="notice ok"><b>Alles vollstaendig</b><span>Keine offenen Punkte.</span></div>`);
   v.innerHTML =
@@ -189,8 +222,16 @@ function viewHome(v) {
           <a class="btn pri" href="#/kapitel/neu">${icon.plus}Neues Kapitel</a>
         </div>
       </section>
+      <section class="card"><h2>Export</h2>
+        <p style="margin:0 0 12px;color:var(--muted)">Mit den PDF-Standards aus "Person". Fuer eine Bewerbung im Bewerbungs-Detail exportieren.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" type="button" data-exp="cv">Lebenslauf DE</button><button class="btn" type="button" data-exp="cv">CV EN</button>
+          <button class="btn" type="button" data-exp="certs">Zertifikate (ein PDF)</button><button class="btn ghost" type="button" data-exp="prev">Vorschau</button>
+        </div>
+      </section>
     </div>
     <p class="pilot-note">Pilot: Daten sind Platzhalter und bleiben nur in diesem Browser (localStorage). <button class="btn ghost" type="button" id="reset">Pilot zuruecksetzen</button></p>`;
+  v.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click", () => snapshotForUndo("Pilot: Export ist nur angedeutet")));
   $("#reset").addEventListener("click", () => { localStorage.removeItem(STORE); db = seed(); render(); });
   return "Uebersicht";
 }
@@ -314,11 +355,11 @@ function viewChapter(v, id) {
     const input = area
       ? `<textarea id="f-${k}" data-k="${k}">${esc(c[k])}</textarea>`
       : `<input id="f-${k}" data-k="${k}" value="${esc(c[k])}" />`;
-    return `<div class="field${miss ? " missing" : ""}"><label for="f-${k}">${label}</label>${input}${miss ? `<span class="hint">Fehlt, Vorlage: "${esc(other.slice(0, 60))}"</span>` : ""}</div>`;
+    return `<div class="field${miss ? " missing" : ""}"><label for="f-${k}">${label}</label>${input}<span class="hint">${miss ? `Fehlt, Vorlage: "${esc(other.slice(0, 60))}"` : ""}</span></div>`;
   };
   const col = (lang) =>
     `<div class="col" data-lang="${lang}"><h3>${lang === "de" ? "Deutsch" : "English"}${(lang === "en" ? missingEn(c) : missingDe(c)) ? ' <span class="badge warn">unvollstaendig</span>' : ""}</h3>
-      ${textField("title", lang, "Titel", false)}${textField("summary", lang, "Kurztext", true)}${textField("details", lang, "Details", true)}</div>`;
+      ${textField("title", lang, "Titel", false)}${textField("short_title", lang, "Kurztitel (Zeitleiste)", false)}${textField("summary", lang, "Kurztext", true)}${textField("details", lang, "Details", true)}</div>`;
 
   v.innerHTML =
     pageHead(`<a href="#/kapitel" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px">${icon.back}Kapitel</a>`, esc(c.title_de || c.title || "Neues Kapitel")) +
@@ -339,6 +380,16 @@ function viewChapter(v, id) {
           <button type="button" data-show="en" aria-pressed="${showLang === "en"}">English${missingEn(c) ? " !" : ""}</button>
         </div>
         <div class="bilingual" data-show="${showLang}">${col("de")}${col("en")}</div>
+      </section>
+
+      <section class="card"><h2>Weitere Angaben</h2>
+        <div class="row3">
+          <div class="field"><label for="f-location">Ort</label><input id="f-location" data-k="location" value="${esc(c.location || "")}" /></div>
+          <div class="field"><label for="f-url">Website</label><input id="f-url" data-k="url" type="url" placeholder="https://" value="${esc(c.url || "")}" /></div>
+          <div class="field"><label for="f-repo">Repository</label><input id="f-repo" data-k="repo_url" type="url" placeholder="https://" value="${esc(c.repo_url || "")}" /></div>
+        </div>
+        <div class="field"><span class="lbl">Technologien</span>
+          <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-cht="${t.id}" aria-pressed="${(c.tech || []).includes(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>
       </section>
 
       <section class="card"><h2>Sichtbarkeit</h2>
@@ -369,6 +420,12 @@ function viewChapter(v, id) {
   v.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => { c.kind = b.dataset.kind; changed(); render(); }));
   v.querySelectorAll("[data-vis]").forEach((b) => b.addEventListener("click", () => { c.visibility = b.dataset.vis; changed(); render(); }));
   v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { showLang = b.dataset.show; render(); }));
+  v.querySelectorAll("[data-cht]").forEach((b) => b.addEventListener("click", () => {
+    const t = +b.dataset.cht;
+    c.tech = (c.tech || []).includes(t) ? c.tech.filter((x) => x !== t) : [...(c.tech || []), t];
+    changed();
+    b.setAttribute("aria-pressed", String(c.tech.includes(t)));
+  }));
   $("#f-pdf").addEventListener("change", (e) => { c.pdf = e.target.checked; changed(); });
   $("#del").addEventListener("click", () => {
     db.chapters = db.chapters.filter((x) => x !== c);
@@ -445,27 +502,90 @@ function drawTech() {
 }
 
 /* ---------- Person ---------- */
+let personLang = "de";
 function viewPerson(v) {
   const p = db.person;
-  const f = (k, label, area) =>
-    `<div class="field${!p[k] && p[k.replace(/_en$/, "_de")] && k.endsWith("_en") ? " missing" : ""}"><label for="p-${k}">${label}</label>${area ? `<textarea id="p-${k}" data-p="${k}">${esc(p[k])}</textarea>` : `<input id="p-${k}" data-p="${k}" value="${esc(p[k])}" />`}</div>`;
+  const f = (k, label, type = "text") =>
+    `<div class="field"><label for="p-${k}">${label}</label><input id="p-${k}" data-p="${k}" type="${type}" value="${esc(p[k])}" /></div>`;
+  const bi = (base, label, area) => ["de", "en"].map((l) => {
+    const k = `${base}_${l}`, other = p[`${base}_${l === "de" ? "en" : "de"}`], miss = !p[k] && other;
+    const ctl = area ? `<textarea id="p-${k}" data-p="${k}">${esc(p[k])}</textarea>` : `<input id="p-${k}" data-p="${k}" value="${esc(p[k])}" />`;
+    return [l, `<div class="field${miss ? " missing" : ""}"><label for="p-${k}">${label}</label>${ctl}<span class="hint">${miss ? "Fehlt" : ""}</span></div>`];
+  });
+  const col = (l, html) => `<div class="col" data-lang="${l}"><h3>${l === "de" ? "Deutsch" : "English"}</h3>${html}</div>`;
+  const texts = [bi("title", "Berufsbezeichnung"), bi("tagline", "Tagline"), bi("summary", "Zusammenfassung", true), bi("radio", "Radio-Kurztext", true)];
   v.innerHTML =
     pageHead("Profil", "Person") +
-    `<div class="grid">
-      <section class="card"><h2>Allgemein</h2><div class="grid two" style="gap:0 16px">${f("name", "Name")}${f("email", "E-Mail (oeffentlich)")}${f("location", "Ort")}</div></section>
-      <section class="card"><h2>Texte</h2>
-        <div class="bilingual" data-show="de">
-          <div class="col" data-lang="de"><h3>Deutsch</h3>${f("headline_de", "Untertitel")}${f("about_de", "Ueber mich", true)}</div>
-          <div class="col" data-lang="en"><h3>English</h3>${f("headline_en", "Headline")}${f("about_en", "About", true)}</div>
-        </div>
-        <p class="pilot-note">Auf dem Handy erscheinen beide Sprachen untereinander, wenn kein Umschalter gesetzt ist (Pilot: hier fest DE, Umschalter wie bei Kapitel).</p>
+    `<div class="detail">
+      <section class="card"><h2>Name und Kontakt</h2>
+        <div class="row3">${f("first_name", "Vorname")}${f("last_name", "Nachname")}${f("location", "Ort (oeffentlich)")}</div>
+        <div class="row3">${f("email", "E-Mail (oeffentlich)", "email")}${f("phone", "Telefon (nur PDF)", "tel")}${f("address", "Adresse (nur PDF)")}</div>
       </section>
-      <section class="card"><h2>Fotos</h2><div class="media"><div class="thumb">Portrait</div><div class="thumb">Avatar</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Foto hinzufuegen</span></button></div></section>
+      <section class="card"><h2>Texte</h2>
+        <div class="seg langbar" role="group" aria-label="Sprache anzeigen">${["de", "en"].map((l) => `<button type="button" data-show="${l}" aria-pressed="${personLang === l}">${l === "de" ? "Deutsch" : "English"}</button>`).join("")}</div>
+        <div class="bilingual" data-show="${personLang}">${col("de", texts.map((t) => t[0][1]).join(""))}${col("en", texts.map((t) => t[1][1]).join(""))}</div>
+      </section>
+      <section class="card"><h2>Fotos</h2>
+        <div class="media"><div class="thumb">Portrait</div><div class="thumb">KI-Avatar</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Foto hinzufuegen</span></button></div>
+        <p class="pilot-note">Portrait erscheint im Radio und im PDF. Der KI-Avatar wird nur gepflegt, das Radio zeigt ihn nicht.</p>
+      </section>
+      <section class="card"><h2>Links</h2>
+        <div class="list" id="llist"></div>
+        <p><button class="btn" type="button" id="l-add">${icon.plus}Link hinzufuegen</button></p>
+      </section>
+      <section class="card"><h2>Persoenliches (nur PDF)</h2>
+        <div class="row3">${f("birth", "Geburtsdatum", "date")}${f("civil_de", "Zivilstand DE")}${f("civil_en", "Zivilstand EN")}</div>
+      </section>
+      <section class="card"><h2>PDF-Standards</h2>
+        <div class="row3 one-m">
+          <div class="field"><span class="lbl" id="pd-l">Design</span><div class="seg" role="group" aria-labelledby="pd-l">${["A", "B", "D"].map((x) => `<button type="button" data-pd="${x}" aria-pressed="${p.pdf_design === x}">${x}</button>`).join("")}</div></div>
+          <div class="field"><span class="lbl" id="pv-l">Variante</span><div class="seg" role="group" aria-labelledby="pv-l">${[["full", "Lebenslauf"], ["one", "Einseiter"]].map(([x, l]) => `<button type="button" data-pv="${x}" aria-pressed="${p.pdf_variant === x}">${l}</button>`).join("")}</div></div>
+          <div class="field"><label for="pp">Farbpalette</label><select id="pp">${["Salbei", "Aqua Rosa", "Graphit"].map((x) => `<option ${p.pdf_palette === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+        </div>
+        <p class="pilot-note">Gilt, wenn eine Bewerbung nichts anderes waehlt. Palette und Design waehlbar: U3-5 (#48), U3-6 (#50).</p>
+      </section>
     </div>`;
   v.querySelectorAll("[data-p]").forEach((el) =>
     el.addEventListener("input", () => { p[el.dataset.p] = el.value; el.closest(".field").classList.remove("missing"); changed(); }),
   );
+  v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { personLang = b.dataset.show; render(); }));
+  v.querySelectorAll("[data-pd]").forEach((b) => b.addEventListener("click", () => { p.pdf_design = b.dataset.pd; changed(); render(); }));
+  v.querySelectorAll("[data-pv]").forEach((b) => b.addEventListener("click", () => { p.pdf_variant = b.dataset.pv; changed(); render(); }));
+  $("#pp").addEventListener("change", (e) => { p.pdf_palette = e.target.value; changed(); });
+  $("#l-add").addEventListener("click", () => { db.links.push({ id: nextId(db.links), platform: "", url: "", published: false }); changed(); drawLinks(); });
+  drawLinks();
   return "Person";
+}
+function drawLinks() {
+  $("#llist").innerHTML = db.links.map((l) => `<div class="row link-row" data-id="${l.id}">
+      <button class="handle" type="button" aria-label="${esc(l.platform || "Link")} verschieben">${icon.grip}</button>
+      <div class="link-fields"><input aria-label="Plattform" placeholder="Plattform" data-l="${l.id}" data-f="platform" value="${esc(l.platform)}" /><input aria-label="Adresse" placeholder="https://" type="url" data-l="${l.id}" data-f="url" value="${esc(l.url)}" /></div>
+      <label class="switch"><input type="checkbox" data-lp="${l.id}" ${l.published ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">${esc(l.platform)} </span>Sichtbar</label>
+    </div>`).join("");
+  document.querySelectorAll("[data-l]").forEach((el) => el.addEventListener("input", () => { db.links.find((x) => x.id === +el.dataset.l)[el.dataset.f] = el.value; changed(); }));
+  document.querySelectorAll("[data-lp]").forEach((el) => el.addEventListener("change", () => { db.links.find((x) => x.id === +el.dataset.lp).published = el.checked; changed(); }));
+  enableDrag($("#llist"), db.links, drawLinks);
+}
+
+/* ---------- Rechtliches (Impressum, Datenschutz, #176) ---------- */
+let legalLang = "de";
+function viewLegal(v) {
+  const p = db.person;
+  const area = (k, label) => {
+    const other = p[k.replace(/_(de|en)$/, (m, l) => (l === "de" ? "_en" : "_de"))], miss = !p[k] && other;
+    return `<div class="field${miss ? " missing" : ""}"><label for="g-${k}">${label}</label><textarea id="g-${k}" data-g="${k}" style="min-height:200px">${esc(p[k])}</textarea><span class="hint">${miss ? "Fehlt" : ""}</span></div>`;
+  };
+  const col = (l) => `<div class="col" data-lang="${l}"><h3>${l === "de" ? "Deutsch" : "English"}</h3>${area("imprint_" + l, "Impressum")}${area("privacy_" + l, "Datenschutz")}</div>`;
+  v.innerHTML =
+    pageHead("Website", "Rechtliches") +
+    `<section class="card">
+      <div class="seg langbar" role="group" aria-label="Sprache anzeigen">${["de", "en"].map((l) => `<button type="button" data-show="${l}" aria-pressed="${legalLang === l}">${l === "de" ? "Deutsch" : "English"}</button>`).join("")}</div>
+      <div class="bilingual" data-show="${legalLang}">${col("de")}${col("en")}</div>
+      <p class="pilot-note">Alle Texte der Datenschutzseite im Admin pflegbar: U3-9 (#176). Markdown erlaubt.</p>
+    </section>`;
+  v.querySelectorAll("[data-g]").forEach((el) => el.addEventListener("input", () => { p[el.dataset.g] = el.value; el.closest(".field").classList.remove("missing"); changed(); }));
+  v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { legalLang = b.dataset.show; render(); }));
+  return "Rechtliches";
 }
 
 /* ---------- Zugangslinks ---------- */
@@ -527,6 +647,242 @@ function drawKeys() {
   document.querySelectorAll("[data-key]").forEach((b) =>
     b.addEventListener("change", () => { db.keys.find((k) => k.id === +b.dataset.key).active = b.checked; changed(b.checked ? "Link aktiviert" : "Link gesperrt"); drawKeys(); renderNav(location.hash); }),
   );
+}
+
+
+/* ---------- Shared: bilingual text block with character counter ---------- */
+function biText(obj, base, label, rows, lang) {
+  const field = (l) => {
+    const k = `${base}_${l}`;
+    const other = obj[`${base}_${l === "de" ? "en" : "de"}`];
+    const miss = !obj[k] && other;
+    return `<div class="col" data-lang="${l}"><h3>${l === "de" ? "Deutsch" : "English"}${miss ? ' <span class="badge warn">fehlt</span>' : ""}</h3>
+      <div class="field${miss ? " missing" : ""}"><label for="t-${k}">${label}</label>
+        <textarea id="t-${k}" data-t="${k}" style="min-height:${rows * 24}px">${esc(obj[k])}</textarea>
+        <span class="hint"><span data-count="${k}">${(obj[k] || "").length}</span> Zeichen${miss ? ", Vorlage aus der anderen Sprache vorhanden" : ""}</span></div></div>`;
+  };
+  return `<div class="seg langbar" role="group" aria-label="Sprache anzeigen">
+      <button type="button" data-show="de" aria-pressed="${lang === "de"}">Deutsch</button>
+      <button type="button" data-show="en" aria-pressed="${lang === "en"}">English</button></div>
+    <div class="bilingual" data-show="${lang}">${field("de")}${field("en")}</div>`;
+}
+function bindBiText(root, obj) {
+  root.querySelectorAll("[data-t]").forEach((el) =>
+    el.addEventListener("input", () => {
+      obj[el.dataset.t] = el.value;
+      root.querySelector(`[data-count="${el.dataset.t}"]`).textContent = el.value.length;
+      el.closest(".field").classList.remove("missing");
+      changed();
+    }),
+  );
+}
+const nextId = (arr) => Math.max(0, ...arr.map((x) => x.id)) + 1;
+const keyOf = (a) => db.keys.find((k) => k.id === a.keyId);
+const keyExpiry = (k) => { const d = new Date(k.created); d.setDate(d.getDate() + k.days); return d; };
+
+/* ---------- Bewerbungen: Liste ---------- */
+function viewApps(v) {
+  v.innerHTML =
+    pageHead("Bewerben", "Bewerbungen", `<a class="btn pri" href="#/bewerbungen/neu">${icon.plus}<span>Neu</span></a>`) +
+    `<div class="list">${db.apps
+      .map((a) => {
+        const k = keyOf(a);
+        const badges = [
+          `<span class="badge${a.status === "draft" ? " muted" : ""}">${APP_STATUS[a.status]}</span>`,
+          k ? (k.active && keyExpiry(k) > new Date() ? `<span class="badge">Link aktiv</span>` : `<span class="badge muted">Link inaktiv</span>`) : `<span class="badge warn">kein Link</span>`,
+          !a.letter_de && !a.letter_en ? `<span class="badge warn">Schreiben fehlt</span>` : "",
+        ].join("");
+        return `<div class="row key-row"><a class="main" href="#/bewerbungen/${a.id}"><b>${esc(a.company)}</b>
+          <span class="meta">${esc(a.reference || "ohne Stelle")} ${badges}</span></a>
+          <div class="acts"><a class="btn ghost" href="#/bewerbungen/${a.id}" aria-label="${esc(a.company)} oeffnen">${icon.back.replace("M15 18l-6-6 6-6", "M9 18l6-6-6-6")}</a></div></div>`;
+      })
+      .join("")}</div>
+    <p class="pilot-note">Eine Bewerbung buendelt, was heute auf drei Seiten liegt: README, Motivationsschreiben und Zugangslink, dazu den PDF-Export.</p>`;
+  return "Bewerbungen";
+}
+
+/* ---------- Bewerbungen: Detail ---------- */
+let appLang = "de";
+function viewApp(v, id) {
+  let a;
+  if (id === "neu") {
+    a = { id: nextId(db.apps), company: "", reference: "", status: "draft", keyId: null, version: "v1.0.0", letter_de: "", letter_en: "", readme_de: "", readme_en: "", pdf: { variant: "A", lang: "de", chapters: db.chapters.filter((c) => c.pdf).map((c) => c.id) } };
+    db.apps.unshift(a);
+    changed();
+    history.replaceState(null, "", "#/bewerbungen/" + a.id);
+  } else a = db.apps.find((x) => x.id === +id);
+  if (!a) { v.innerHTML = `<div class="empty">Bewerbung nicht gefunden. <a href="#/bewerbungen">Zur Liste</a></div>`; return "Bewerbungen"; }
+  const k = keyOf(a);
+  const keyBlock = k
+    ? `<div class="row key-row${k.active ? "" : " off"}"><div class="main"><b>${esc(k.label)}</b>
+         <span class="meta">bis ${keyExpiry(k).toLocaleDateString("de-CH")} <span class="badge${k.active ? "" : " muted"}">${k.active ? "aktiv" : "gesperrt"}</span></span></div>
+         <div class="acts"><button class="btn ghost" type="button" id="a-copy" aria-label="Link kopieren">${icon.copy}</button>
+         <label class="switch"><input type="checkbox" id="a-key-on" ${k.active ? "checked" : ""} /><span class="track" aria-hidden="true"></span><span class="sr">Link aktiv</span></label></div></div>`
+    : `<p style="margin:0 0 12px;color:var(--muted)">Noch kein Link. Er wird mit dem Firmennamen beschriftet.</p>
+       <div class="seg" role="group" aria-label="Gueltigkeit">${[7, 30, 90].map((d) => `<button type="button" data-adays="${d}" aria-pressed="${d === 30}">${d} Tage</button>`).join("")}</div>
+       <p><button class="btn pri" type="button" id="a-key-new" ${a.company.trim() ? "" : "disabled"}>${icon.plus}Link erstellen und kopieren</button></p>`;
+
+  v.innerHTML =
+    pageHead(`<a href="#/bewerbungen" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px">${icon.back}Bewerbungen</a>`, esc(a.company || "Neue Bewerbung")) +
+    `<div class="detail">
+      <section class="card"><h2>Grunddaten</h2>
+        <div class="row3">
+          <div class="field${a.company.trim() ? "" : " invalid"}" id="a-co-f"><label for="a-company">Firma <span class="req" aria-hidden="true">*</span></label><input id="a-company" required aria-required="true" aria-describedby="a-co-err" value="${esc(a.company)}" /><span class="error" id="a-co-err">${a.company.trim() ? "" : "Pflichtfeld"}</span></div>
+          <div class="field"><label for="a-ref">Stelle / Referenz</label><input id="a-ref" value="${esc(a.reference)}" /></div>
+          <div class="field"><label for="a-ver">Version</label><input id="a-ver" value="${esc(a.version)}" /></div>
+        </div>
+        <div class="field"><span class="lbl" id="a-st-l">Status</span>
+          <div class="seg" role="group" aria-labelledby="a-st-l">${Object.entries(APP_STATUS).map(([s, l]) => `<button type="button" data-st="${s}" aria-pressed="${a.status === s}">${l}</button>`).join("")}</div></div>
+      </section>
+
+      <section class="card"><h2>Zugangslink</h2>${keyBlock}</section>
+
+      <section class="card"><h2>Motivationsschreiben</h2>${biText(a, "letter", "Text", 10, appLang)}</section>
+
+      <section class="card"><h2>README</h2>${biText(a, "readme", "Text", 6, appLang)}</section>
+
+      <section class="card"><h2>PDF-Export</h2>
+        <div class="row2">
+          <div class="field"><span class="lbl" id="p-var-l">Variante</span>
+            <div class="seg" role="group" aria-labelledby="p-var-l">${Object.entries(PDF_VARIANTS).map(([x, l]) => `<button type="button" data-var="${x}" aria-pressed="${a.pdf.variant === x}">${l}</button>`).join("")}</div></div>
+          <div class="field"><span class="lbl" id="p-lang-l">Sprache</span>
+            <div class="seg" role="group" aria-labelledby="p-lang-l">${["de", "en"].map((x) => `<button type="button" data-plang="${x}" aria-pressed="${a.pdf.lang === x}">${x.toUpperCase()}</button>`).join("")}</div></div>
+        </div>
+        <div class="field"><span class="lbl">Kapitel im PDF (${a.pdf.chapters.length} von ${db.chapters.length})</span>
+          <div class="chips">${db.chapters.map((c) => `<button class="chip" type="button" data-pch="${c.id}" aria-pressed="${a.pdf.chapters.includes(c.id)}"><span class="sw" style="background:${LANES[c.kind].color}"></span>${esc(c.title_de || c.title || "(ohne Titel)")}</button>`).join("")}</div></div>
+        <button class="btn" type="button" id="a-pdf">PDF erzeugen</button>
+        <span class="pilot-note" style="display:inline-block;margin:0 0 0 8px">Pilot: erzeugt nichts.</span>
+      </section>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="#/bewerbungen">Fertig</a>
+        <button class="btn danger" type="button" id="a-del">Loeschen</button>
+      </div>
+    </div>`;
+
+  const co = $("#a-company");
+  co.addEventListener("input", () => {
+    a.company = co.value;
+    const ok = !!co.value.trim();
+    $("#a-co-f").classList.toggle("invalid", !ok);
+    $("#a-co-err").textContent = ok ? "" : "Pflichtfeld";
+    const nb = $("#a-key-new");
+    if (nb) nb.disabled = !ok;
+    changed();
+  });
+  $("#a-ref").addEventListener("input", (e) => { a.reference = e.target.value; changed(); });
+  $("#a-ver").addEventListener("input", (e) => { a.version = e.target.value; changed(); });
+  v.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { a.status = b.dataset.st; changed(); render(); }));
+  v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { appLang = b.dataset.show; render(); }));
+  v.querySelectorAll("[data-var]").forEach((b) => b.addEventListener("click", () => { a.pdf.variant = b.dataset.var; changed(); render(); }));
+  v.querySelectorAll("[data-plang]").forEach((b) => b.addEventListener("click", () => { a.pdf.lang = b.dataset.plang; changed(); render(); }));
+  v.querySelectorAll("[data-pch]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const cid = +b.dataset.pch;
+      a.pdf.chapters = a.pdf.chapters.includes(cid) ? a.pdf.chapters.filter((x) => x !== cid) : [...a.pdf.chapters, cid];
+      changed();
+      render();
+    }),
+  );
+  bindBiText(v, a);
+  let days = 30;
+  v.querySelectorAll("[data-adays]").forEach((b) =>
+    b.addEventListener("click", () => { days = +b.dataset.adays; v.querySelectorAll("[data-adays]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }),
+  );
+  $("#a-key-new")?.addEventListener("click", () => {
+    if (!a.company.trim()) return;
+    const key = { id: nextId(db.keys), label: "Bewerbung " + a.company.trim(), token: Math.random().toString(36).slice(2, 8), days, created: new Date().toISOString().slice(0, 10), active: true };
+    db.keys.unshift(key);
+    a.keyId = key.id;
+    copy(link(key.token));
+    changed("Link erstellt und kopiert");
+    render();
+  });
+  $("#a-copy")?.addEventListener("click", () => { copy(link(k.token)); snapshotForUndo("Link kopiert"); });
+  $("#a-key-on")?.addEventListener("change", (e) => { k.active = e.target.checked; changed(k.active ? "Link aktiviert" : "Link gesperrt"); render(); });
+  $("#a-pdf").addEventListener("click", () => snapshotForUndo("Pilot: PDF-Export ist nur angedeutet"));
+  $("#a-del").addEventListener("click", () => { db.apps = db.apps.filter((x) => x !== a); changed("Bewerbung geloescht"); location.hash = "#/bewerbungen"; });
+  return a.company || "Neue Bewerbung";
+}
+
+/* ---------- Zertifikate ---------- */
+function viewCerts(v) {
+  const sorted = [...db.certs].sort((x, y) => (y.date || "").localeCompare(x.date || ""));
+  v.innerHTML =
+    pageHead("Nachweise", "Zertifikate", `<a class="btn pri" href="#/zertifikate/neu">${icon.plus}<span>Neu</span></a>`) +
+    `<div class="list">${sorted
+      .map((c) => {
+        const chap = db.chapters.find((x) => x.id === c.chapter);
+        const badges = [
+          chap ? `<span class="badge muted">${esc(chap.title_de || chap.title)}</span>` : "",
+          !c.file ? `<span class="badge warn">Datei fehlt</span>` : `<span class="badge">PDF</span>`,
+          !c.name || !c.name_de ? `<span class="badge warn">${!c.name ? "EN" : "DE"} fehlt</span>` : "",
+        ].join("");
+        return `<div class="row key-row" style="--lane:${chap ? LANES[chap.kind].color : "var(--accent)"}"><a class="main" href="#/zertifikate/${c.id}"><b>${esc(c.name_de || c.name || "(ohne Name)")}</b>
+          <span class="meta">${esc(c.issuer)} · ${c.date ? new Date(c.date).toLocaleDateString("de-CH") : "ohne Datum"} ${badges}</span></a></div>`;
+      })
+      .join("")}</div>
+    <p class="pilot-note">Sortiert nach Datum, neueste zuerst. Fehlende Dateien und Uebersetzungen sind markiert.</p>`;
+  return "Zertifikate";
+}
+let certLang = "de";
+function viewCert(v, id) {
+  let c;
+  if (id === "neu") {
+    c = { id: nextId(db.certs), name: "", name_de: "", issuer: "", date: "", chapter: null, tech: [], desc: "", desc_de: "", file: "" };
+    db.certs.unshift(c);
+    changed();
+    history.replaceState(null, "", "#/zertifikate/" + c.id);
+  } else c = db.certs.find((x) => x.id === +id);
+  if (!c) { v.innerHTML = `<div class="empty">Zertifikat nicht gefunden. <a href="#/zertifikate">Zur Liste</a></div>`; return "Zertifikate"; }
+  const nameField = (l) => {
+    const k = l === "de" ? "name_de" : "name";
+    const other = l === "de" ? c.name : c.name_de;
+    const miss = !c[k] && other;
+    return `<div class="field${miss ? " missing" : ""}"><label for="c-${k}">Name ${l.toUpperCase()}</label><input id="c-${k}" data-c="${k}" value="${esc(c[k])}" /><span class="hint">${miss ? `Fehlt, Vorlage: "${esc(other)}"` : ""}</span></div>`;
+  };
+  const descField = (l) => {
+    const k = l === "de" ? "desc_de" : "desc";
+    return `<div class="col" data-lang="${l}"><h3>${l === "de" ? "Deutsch" : "English"}</h3>${nameField(l)}<div class="field"><label for="c-${k}">Beschreibung</label><textarea id="c-${k}" data-c="${k}">${esc(c[k])}</textarea></div></div>`;
+  };
+  v.innerHTML =
+    pageHead(`<a href="#/zertifikate" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px">${icon.back}Zertifikate</a>`, esc(c.name_de || c.name || "Neues Zertifikat")) +
+    `<div class="detail">
+      <section class="card"><h2>Grunddaten</h2>
+        <div class="row3">
+          <div class="field"><label for="c-issuer">Aussteller</label><input id="c-issuer" data-c="issuer" value="${esc(c.issuer)}" /></div>
+          <div class="field"><label for="c-date">Datum</label><input id="c-date" data-c="date" type="date" value="${esc(c.date)}" /></div>
+          <div class="field"><label for="c-chap">Kapitel</label><select id="c-chap"><option value="">(keines)</option>${db.chapters.map((x) => `<option value="${x.id}" ${x.id === c.chapter ? "selected" : ""}>${esc(x.title_de || x.title || "(ohne Titel)")}</option>`).join("")}</select></div>
+        </div>
+      </section>
+      <section class="card"><h2>Name und Beschreibung</h2>
+        <div class="seg langbar" role="group" aria-label="Sprache anzeigen">
+          <button type="button" data-show="de" aria-pressed="${certLang === "de"}">Deutsch</button>
+          <button type="button" data-show="en" aria-pressed="${certLang === "en"}">English</button></div>
+        <div class="bilingual" data-show="${certLang}">${descField("de")}${descField("en")}</div>
+      </section>
+      <section class="card"><h2>Technologien</h2>
+        <div class="chips">${db.tech.map((t) => `<button class="chip" type="button" data-ct="${t.id}" aria-pressed="${c.tech.includes(t.id)}">${esc(t.name)}</button>`).join("")}</div>
+      </section>
+      <section class="card"><h2>Datei</h2>
+        <div class="media">${c.file ? `<div class="thumb">${esc(c.file)}</div>` : ""}<button class="thumb add" type="button" id="c-file">${icon.plus}<span class="sr">Datei waehlen</span></button></div>
+        ${c.file ? "" : '<p class="hint" style="color:var(--warn);font-weight:700">Noch keine Datei: Besucher mit Link sehen dann nur den Eintrag.</p>'}
+        <p class="pilot-note">Sichtbar nur mit Zugangslink (Zertifikatsdateien sind geschuetzt).</p>
+      </section>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="#/zertifikate">Fertig</a>
+        <button class="btn danger" type="button" id="c-del">Loeschen</button>
+      </div>
+    </div>`;
+  v.querySelectorAll("[data-c]").forEach((el) => el.addEventListener("input", () => { c[el.dataset.c] = el.value; el.closest(".field").classList.remove("missing"); changed(); }));
+  $("#c-chap").addEventListener("change", (e) => { c.chapter = e.target.value ? +e.target.value : null; changed(); });
+  v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { certLang = b.dataset.show; render(); }));
+  v.querySelectorAll("[data-ct]").forEach((b) =>
+    b.addEventListener("click", () => { const t = +b.dataset.ct; c.tech = c.tech.includes(t) ? c.tech.filter((x) => x !== t) : [...c.tech, t]; changed(); render(); }),
+  );
+  $("#c-file").addEventListener("click", () => { c.file = "Zertifikat.pdf"; changed("Datei zugeordnet (Pilot)"); render(); });
+  $("#c-del").addEventListener("click", () => { db.certs = db.certs.filter((x) => x !== c); changed("Zertifikat geloescht"); location.hash = "#/zertifikate"; });
+  return c.name_de || c.name || "Neues Zertifikat";
 }
 
 render();

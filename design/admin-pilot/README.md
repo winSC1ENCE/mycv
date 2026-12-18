@@ -10,14 +10,19 @@ Open `index.html` in a browser (file or any static server). Look and tokens foll
 - **Kapitel**: list as cards with lane colour, search, lane filter, badges (visibility, "EN fehlt", PDF), drag handle to reorder (mouse, touch, Alt+Arrow), duplicate (copy starts private).
 - **Kapitel-Detail**: lane chips, organisation, period (month), DE and EN side by side (one at a time with a switch on mobile), missing fields highlighted with the other language as template, visibility as a segmented control, "Im PDF zeigen", media placeholder.
 - **Stack** (#158): one row per technology, level 1-5 by tapping the bars, "Radio" switch, search that doubles as "add", reorder, languages with CEFR, live preview of the radio station, warning when nothing is in the radio.
-- **Person**: general fields, texts DE/EN, photo placeholders.
-- **Zugangslinks**: create with label and validity (7/30/90 days), copy link, enable/disable.
+- **Person**: name and contact, texts DE/EN (title, tagline, summary, radio text), photos, links (former Social Links), personal data for the PDF only, PDF defaults.
+- **Bewerbungen**: one bundle per application (former Readmes, Letters and the access key): company (required), reference, status, access link, cover letter and README DE/EN with character count, PDF export with chapter selection.
+- **Zertifikate**: list newest first with missing file or translation marked, detail with issuer, date, chapter, technologies, file.
+- **Rechtliches**: imprint and privacy texts DE/EN (#176).
+- **Zugangslinks**: create with a required label and validity (7/30/90 days), copy link, enable/disable.
 
 ## Interaction rules shown
 
 - Autosave everywhere: no save button, the status pill ("Speichert ...", "Gespeichert 16:10") is always visible.
 - Destructive or bulk actions show a toast with "Rueckgaengig" instead of a confirm dialog.
 - Mobile from 360 px: menu button, one column, targets at least 44 px, no hover-only controls.
+
+Mapping of every current admin view to the new structure and the open decisions: [INVENTAR.md](INVENTAR.md).
 
 ## Open for feedback
 

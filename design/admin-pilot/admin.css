@@ -151,9 +151,13 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 }
 .row3 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
 .field input, .field select { min-width: 0; }
+.row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+.field > .seg { justify-self: start; }
 .field textarea { height: auto; min-height: 120px; resize: vertical; line-height: 1.45; }
 .field .hint { font-size: 0.78rem; color: var(--muted); }
 .field.missing input, .field.missing textarea { border-color: var(--warn); background: var(--warn-soft); }
+.bilingual .hint { min-height: 1.45em; line-height: 1.45; display: block; }
+.seg button + button { border-left: 1px solid var(--line); }
 .field.missing .hint { color: var(--warn); font-weight: 700; }
 .field .req { color: var(--err); }
 .field.invalid input { border-color: var(--err); }
@@ -225,6 +229,9 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 .level button:nth-child(3) span { height: 24px; }
 .level button:nth-child(4) span { height: 30px; }
 .level button:nth-child(5) span { height: 36px; }
+.link-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.link-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; padding: 6px 0; }
+.link-fields input { min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
 .stack-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; grid-template-areas: "h n l r"; }
 .stack-row .handle { grid-area: h; }
 .stack-row .main { grid-area: n; }
@@ -279,7 +286,13 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
   .bilingual { grid-template-columns: 1fr; }
   .row3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
-  .seg button { padding: 0 6px; }
+  .seg button { padding: 0 4px; }
+  .field > .seg { justify-self: stretch; }
+  .row2 { grid-template-columns: 1fr; }
+  .link-fields { grid-template-columns: 1fr; }
+  .link-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .link-row .switch { grid-column: 2; }
+  .row3.one-m { grid-template-columns: 1fr; }
   .row3 .field:first-child { grid-column: 1 / -1; }
   .langbar { display: grid; }
   .bilingual[data-show="de"] .col[data-lang="en"],

@@ -10,10 +10,10 @@
   <div class="dialwrap">{{ dial }}</div>
 </section>
 <div class="cols">
-  <main><h2 class="sec">{{ d.labels.experience }}</h2>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<h2 class="sec">{{ d.labels.education }}</h2>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}<p class="m other">{{ d.other_education }}</p></main>
+  <main><h2 class="sec">{{ d.labels.experience }}</h2>{% for e in d.experience %}{% include "exports/cv_design/_job.html" with cls="" numbered=True %}{% endfor %}<h2 class="sec">{{ d.labels.education }}</h2>{% for e in d.education %}{% include "exports/cv_design/_job.html" with cls="s" numbered=True %}{% endfor %}</main>
   <aside>
     <section class="card pad"><div><div class="lab">{{ d.labels.contact }}</div><p class="ct">{{ d.email }}<br>{{ d.web }}<br>{{ d.github }}<br>{{ d.location }}</p>{% include "exports/cv_design/_langs.html" %}</div></section>
     <section class="card pad"><div>{% include "exports/cv_design/_skills.html" %}<div class="skill m" style="margin-top:2mm;font-size:6.4pt"><span>{{ d.labels.legend }}</span></div></div></section>
-    <section class="card pad"><div><div class="lab">{{ d.labels.interests }}</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ life_soft }}">{{ i }}</span>{% endfor %}</p><div class="lab" style="margin-top:2.5mm">{{ d.labels.certificate }}</div><p style="margin-top:1mm">{{ d.certificate }}</p></div></section>
+    <section class="card pad"><div><div class="lab">{{ d.labels.interests }}</div><p style="margin-top:1.5mm">{% for i in d.interests %}<span class="pill" style="background:{{ life_soft }}">{{ i }}</span>{% endfor %}</p>{% if d.certificate %}<div class="lab" style="margin-top:2.5mm">{{ d.labels.certificate }}</div><p style="margin-top:1mm">{{ d.certificate }}</p>{% endif %}</div></section>
   </aside>
 </div></body></html>

@@ -7,7 +7,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{font-family:Inter,sans-serif;font-size:8.2pt;line-height:1.36;color:var(--ink)}
 body{width:210mm;height:297mm;position:relative;overflow:hidden;background:var(--bg)}
-ul{list-style:none}.m{color:var(--muted)}
+a{color:inherit;text-decoration:underline}ul{list-style:none}.m{color:var(--muted)}
 .card{background:var(--surface);border:.3mm solid var(--line);border-radius:5mm}
 .lab{font-size:6.4pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .pill{display:inline-block;font-size:7pt;font-weight:700;padding:.4mm 2.2mm;border-radius:5mm;background:var(--accent-soft);color:var(--accent-deep);margin:0 .8mm .8mm 0}

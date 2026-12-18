@@ -413,6 +413,8 @@ function viewChapter(v, id) {
 
       <section class="card"><h2>Medien</h2>
         <div class="media"><div class="thumb">Foto.jpg</div><div class="thumb">Zeugnis.pdf</div><button class="thumb add" type="button">${icon.plus}<span class="sr">Medium hinzufuegen</span></button></div>
+        <div class="field" style="margin-top:14px"><span class="lbl">Zertifikate dieses Kapitels</span>
+          ${(() => { const cs = db.certs.filter((x) => x.chapter === c.id); return cs.length ? `<div class="chips">${cs.map((x, i) => `<a class="chip" href="#/zertifikate/${x.id}">${esc(x.name_de || x.name)}${i === 0 ? ' <span class="badge">im Radio</span>' : ""}</a>`).join("")}</div>` : `<span class="hint">Keine. Zuordnen im Zertifikat (Feld "Kapitel").</span>`; })()}</div>
         <p class="pilot-note">Medienbibliothek folgt in U3-4 (#40).</p>
       </section>
 
@@ -841,6 +843,17 @@ function viewCerts(v) {
   return "Zertifikate";
 }
 let certLang = "de";
+/* Mirrors frontend/src/radio/time/tiles.ts pickTiles: a certificate appears as tile 2 of its chapter's
+   time-travel episode, unless the chapter has its own document attachment; without access key locked. */
+function certRadioHint(c) {
+  const chap = db.chapters.find((x) => x.id === c.chapter);
+  if (!chap) return `<div class="radio-hint warn"><b>Nicht im Radio.</b> Ohne Kapitel erscheint das Zertifikat nur im Zertifikate-PDF. Ordne es oben einem Kapitel zu.</div>`;
+  const first = db.certs.filter((x) => x.chapter === chap.id && x.file)[0];
+  const name = esc(chap.title_de || chap.title);
+  if (!c.file) return `<div class="radio-hint warn"><b>Noch nicht sichtbar.</b> Im Radio erscheint es bei "${name}" erst mit einer Datei.</div>`;
+  if (first && first.id !== c.id) return `<div class="radio-hint"><b>Bei "${name}", aber nicht in der Kachel:</b> dort steht schon "${esc(first.name_de || first.name)}" (pro Kapitel zeigt das Radio ein Zertifikat).</div>`;
+  return `<div class="radio-hint"><b>Zeitreise, Folge "${name}", Kachel 2 (${LANES[chap.kind].de === "Beruf" ? "Referenz" : "Zeugnis"}).</b> Ohne Zugangslink gesperrt (Rauschen mit Schloss), mit Link oeffnet es die Datei. Hat das Kapitel ein eigenes Dokument, steht dieses vorne.</div>`;
+}
 function viewCert(v, id) {
   let c;
   if (id === "neu") {
@@ -870,6 +883,7 @@ function viewCert(v, id) {
           <div class="field"><label for="c-chap">Kapitel</label><select id="c-chap"><option value="">(keines)</option>${db.chapters.map((x) => `<option value="${x.id}" ${x.id === c.chapter ? "selected" : ""}>${esc(x.title_de || x.title || "(ohne Titel)")}</option>`).join("")}</select></div>
         </div>
       </section>
+      <section class="card"><h2>Im Radio</h2>${certRadioHint(c)}</section>
       <section class="card"><h2>Name und Beschreibung</h2>
         <div class="seg langbar" role="group" aria-label="Sprache anzeigen">
           <button type="button" data-show="de" aria-pressed="${certLang === "de"}">Deutsch</button>
@@ -890,7 +904,7 @@ function viewCert(v, id) {
       </div>
     </div>`;
   v.querySelectorAll("[data-c]").forEach((el) => el.addEventListener("input", () => { c[el.dataset.c] = el.value; el.closest(".field").classList.remove("missing"); changed(); }));
-  $("#c-chap").addEventListener("change", (e) => { c.chapter = e.target.value ? +e.target.value : null; changed(); });
+  $("#c-chap").addEventListener("change", (e) => { c.chapter = e.target.value ? +e.target.value : null; changed(); render(); });
   v.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { certLang = b.dataset.show; render(); }));
   v.querySelectorAll("[data-ct]").forEach((b) =>
     b.addEventListener("click", () => { const t = +b.dataset.ct; c.tech = c.tech.includes(t) ? c.tech.filter((x) => x !== t) : [...c.tech, t]; changed(); render(); }),

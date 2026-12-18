@@ -174,11 +174,15 @@ main { padding: 24px clamp(14px, 3vw, 36px) 96px; max-width: 1180px; width: 100%
 .stat { display: flex; align-items: baseline; gap: 10px; }
 .stat b { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .notice {
-  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "b go" "t t"; gap: 2px 12px; align-items: baseline; padding: 12px 14px; border-radius: 16px;
   background: var(--warn-soft); color: var(--ink); text-decoration: none; margin-bottom: 8px;
 }
 .notice b { color: var(--warn); }
-.notice .go { margin-left: auto; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+.notice b { grid-area: b; line-height: 1.3; }
+.notice > span:not(.go) { grid-area: t; overflow-wrap: anywhere; }
+.notice .go { grid-area: go; font-weight: 700; color: var(--accent-text); white-space: nowrap; justify-self: end; }
+.radio-hint { display: block; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 0.9rem; }
+.radio-hint.warn { background: var(--warn-soft); }
 .notice.ok { background: var(--accent-soft); }
 .notice.ok b { color: var(--accent-text); }
 

@@ -18,6 +18,8 @@ erDiagram
     Skill       }o--o{ Technology    : "implies (M2M)"
     Certificate ||--o| MediaAsset    : "attaches"
     Person      ||--o{ AccessKey     : "issues"
+    Person      ||--o{ Readme        : "applications"
+    Readme      }o--o| AccessKey     : "link (SET NULL)"
 
     Person {
         string slug PK
@@ -74,6 +76,20 @@ erDiagram
         string category
         int level "1-5, default 3 (since 0031)"
         bool show_in_radio
+    }
+
+    Readme {
+        int id PK
+        string name "company"
+        string status "draft, sent, interview, closed (0035, default draft)"
+        string version
+        string letter_reference
+        text content
+        text content_de
+        text letter_content
+        text letter_content_de
+        int access_key FK
+        bool is_published
     }
 
     Language {
@@ -139,6 +155,7 @@ erDiagram
 - `Language`: migrated from the skill category "languages" (0031, level to CEFR as in `radio/core/profile.ts`). `Skill` and `SkillCategory` stay in the database but are no longer used by admin, PDF or radio.
 - `Person.radio_palette` (0032, default "Aqua Rosa"); an empty `pdf_palette` resolves to `radio_palette` (`cv_design.pdf_palette_name`).
 - `Chapter`: 0033 turns `is_published=False` into `visibility=private`, then sets `is_published=True`; the API no longer has `is_published` for chapters and public filters use `visibility` only. 0033 also fills empty slugs; `save()` now generates the slug for every kind.
+- `Readme.status` (0035): progress of an application (`draft` default, `sent`, `interview`, `closed`), indexed; no data migration needed, existing rows become `draft`.
 - `PrivacySection` (0034): seeded from the radio privacy texts (frozen copy in the migration); imprint and image credits stay dynamic.
 
 ## Conventions

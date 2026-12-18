@@ -158,6 +158,16 @@ def test_pdf_palette_empty_means_radio(person: models.Person, staff: APIClient) 
 # --- Chapter (5) ------------------------------------------------------------
 
 
+def test_chapter_admin_lists_unpublished_certificates(
+    person: models.Person, staff: APIClient
+) -> None:
+    chapter = ChapterFactory(person=person)
+    CertificateFactory(person=person, name="Live", chapter=chapter)
+    CertificateFactory(person=person, name="Draft", chapter=chapter, is_published=False)
+    body = results(staff.get("/api/admin/chapters/"))
+    assert sorted(c["name"] for c in body[0]["certificates"]) == ["Draft", "Live"]
+
+
 def test_chapter_admin_has_no_is_published_and_public_uses_visibility(
     person: models.Person, staff: APIClient
 ) -> None:
@@ -190,9 +200,10 @@ def test_certificate_requires_chapter_and_filters(person: models.Person, staff: 
     by_chapter = results(staff.get("/api/certificates/", {"chapter": chapter.pk}))
     assert [c["name"] for c in by_chapter] == ["C"]
     assert len(results(staff.get("/api/certificates/", {"chapter": "x"}))) == 3
-    # a legacy row can only be changed together with a chapter
+    # a legacy row can be edited without a chapter, but not set to none explicitly
     url = f"/api/certificates/{legacy.pk}/"
-    assert staff.patch(url, {"name": "N"}, format="json").status_code == 400
+    assert staff.patch(url, {"name": "N"}, format="json").status_code == 200
+    assert staff.patch(url, {"chapter": None}, format="json").status_code == 400
     assert staff.patch(url, {"chapter": other.pk}, format="json").status_code == 200
     assert staff.patch(url, {"name": "N2"}, format="json").status_code == 200
     # filters are staff-only; the public only sees published ones
@@ -230,6 +241,14 @@ def test_privacy_sections_admin_and_public(db: None, staff: APIClient) -> None:
         format="json",
     )
     assert stale.status_code == 409
+    fresh = staff.get(f"/api/admin/privacy-sections/{pk}/").json()["updated_at"]
+    ok = staff.patch(
+        f"/api/admin/privacy-sections/{pk}/",
+        {"body": "y", "expected_updated_at": fresh},
+        format="json",
+    )
+    assert ok.status_code == 200 and ok.json()["body"] == "y"
+    assert "expected_updated_at" not in ok.json()
     assert staff.delete(f"/api/admin/privacy-sections/{pk}/").status_code == 204
     assert str(models.PrivacySection(key="k")) == "k"
 
@@ -251,6 +270,7 @@ def test_media_usage_and_filters(person: models.Person, staff: APIClient) -> Non
     usage = {m["id"]: m["usage"] for m in results(staff.get("/api/media-assets/"))}
     assert usage[used.pk] == [{"type": "chapter", "id": chapter.pk, "label": "Chap"}]
     assert usage[cert_media.pk][0]["type"] == "certificate"
+    assert usage[cert_media.pk][0]["chapter_id"] == chapter.pk
     assert usage[photo.pk][0] == {"type": "person", "id": person.pk, "label": person.full_name}
     assert usage[funny.pk][0]["type"] == "person"
     assert usage[unused.pk] == []
@@ -260,6 +280,21 @@ def test_media_usage_and_filters(person: models.Person, staff: APIClient) -> Non
     assert [m["id"] for m in docs] == [doc.pk]
     detail = staff.get(f"/api/media-assets/{unused.pk}/").json()
     assert detail["license"] == "own" and detail["focal_x"] == 0.5
+
+
+def test_media_search_and_delete_guard(person: models.Person, staff: APIClient) -> None:
+    chapter = ChapterFactory(person=person)
+    attached = MediaAssetFactory(alt_text="Harbour view")
+    models.ChapterMedia.objects.create(chapter=chapter, media=attached)
+    free = MediaAssetFactory(alt_text="Mountain", credit_author="Zed")
+    hits = results(staff.get("/api/media-assets/", {"search": "harbour"}))
+    assert [m["id"] for m in hits] == [attached.pk]
+    by_author = results(staff.get("/api/media-assets/", {"search": "zed"}))
+    assert [m["id"] for m in by_author] == [free.pk]
+    blocked = staff.delete(f"/api/media-assets/{attached.pk}/")
+    assert blocked.status_code == 409 and "detail" in blocked.json()
+    assert models.MediaAsset.objects.filter(pk=attached.pk).exists()
+    assert staff.delete(f"/api/media-assets/{free.pk}/").status_code == 204
 
 
 def test_media_license_validation(staff: APIClient) -> None:

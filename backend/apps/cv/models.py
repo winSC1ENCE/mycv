@@ -375,8 +375,21 @@ class Readme(Orderable):
     mirroring the dual-field strategy used across the CV models.
     """
 
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Sent"
+        INTERVIEW = "interview", "Interview"
+        CLOSED = "closed", "Closed"
+
     person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="readmes")
     name = models.CharField(max_length=160, help_text="Application/company label.")
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+        help_text="Progress of the application (draft, sent, interview, closed).",
+    )
     content = models.TextField(blank=True)
     content_de = models.TextField(blank=True)
     version = models.CharField(max_length=40, default="v1.0.0")
@@ -567,7 +580,9 @@ class Chapter(Orderable):
             self.end = end_for_precision(self.end, self.end_precision)
         if not self.slug:
             taken = Chapter.objects.filter(person_id=self.person_id).exclude(pk=self.pk)
-            self.slug = unique_slug(self.title, set(taken.values_list("slug", flat=True)))
+            self.slug = unique_slug(
+                self.title, set(taken.values_list("slug", flat=True)), fallback=str(self.kind)
+            )
         super().save(*args, **kwargs)
 
     def clean(self) -> None:

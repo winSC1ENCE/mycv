@@ -84,6 +84,9 @@ class MediaUsageSerializer(serializers.Serializer[Any]):
     type = serializers.ChoiceField(choices=["chapter", "certificate", "person"])
     id = serializers.IntegerField()
     label = serializers.CharField()  # type: ignore[assignment]
+    chapter_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Certificates only: the chapter they belong to."
+    )
 
 
 class MediaAssetAdminSerializer(MediaAssetSerializer):
@@ -119,7 +122,12 @@ class MediaAssetAdminSerializer(MediaAssetSerializer):
             for link in obj.chapter_media.all()
         ]
         usage += [
-            {"type": "certificate", "id": cert.pk, "label": cert.name}
+            {
+                "type": "certificate",
+                "id": cert.pk,
+                "label": cert.name,
+                "chapter_id": cert.chapter_id,
+            }
             for cert in obj.certificates.all()
         ]
         people = [*obj.people.all(), *obj.people_funny.all()]
@@ -231,7 +239,7 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     photo = MediaAssetSerializer(read_only=True)
     photo_funny = MediaAssetSerializer(read_only=True)
     full_name = serializers.CharField(read_only=True)
-    certificates = CertificateSerializer(many=True, read_only=True)
+    certificates = serializers.SerializerMethodField()
     social_links = SocialLinkSerializer(many=True, read_only=True)
     skill_categories = serializers.SerializerMethodField()
     chapters = serializers.SerializerMethodField()
@@ -281,6 +289,27 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "languages",
             "palette",
         ]
+
+    @extend_schema_field(CertificateSerializer(many=True))
+    def get_certificates(self, obj: models.Person) -> list[Any]:
+        """Published certificates of chapters the caller may see (visibility of the chapter).
+
+        Orphans (no chapter) and certificates of ``private`` chapters stay hidden, except for
+        the admin endpoint (``include_private``); ``key`` chapters need a valid access key.
+        """
+        granted = bool(self.context.get("access_granted", False))
+        include_private = bool(self.context.get("include_private", False))
+        allowed = {models.Chapter.Visibility.PUBLIC}
+        if granted:
+            allowed.add(models.Chapter.Visibility.KEY)
+        if include_private:
+            allowed.add(models.Chapter.Visibility.PRIVATE)
+        certificates = [
+            c
+            for c in obj.certificates.all()
+            if c.is_published and c.chapter is not None and c.chapter.visibility in allowed
+        ]
+        return list(CertificateSerializer(certificates, many=True, context=self.context).data)
 
     @extend_schema_field(StackEntrySerializer(many=True))
     def get_stack(self, _obj: models.Person) -> list[Any]:
@@ -447,6 +476,7 @@ class ReadmeSerializer(serializers.ModelSerializer[models.Readme]):
         fields = [
             "id",
             "name",
+            "status",
             "content",
             "content_de",
             "version",
@@ -490,6 +520,7 @@ class ReadmeWriteSerializer(serializers.ModelSerializer[models.Readme]):
             "id",
             "person",
             "name",
+            "status",
             "content",
             "content_de",
             "version",
@@ -574,16 +605,32 @@ class CertificateWriteSerializer(serializers.ModelSerializer[models.Certificate]
         ]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        """Every certificate belongs to a chapter (E6); legacy rows must get one on change."""
-        chapter = (
-            attrs["chapter"] if "chapter" in attrs else getattr(self.instance, "chapter", None)
-        )
-        if chapter is None:
-            raise serializers.ValidationError({"chapter": "A certificate needs a chapter."})
+        """Every certificate belongs to a chapter (E6); orphans may be edited without one."""
+        if self.instance is not None and "chapter" not in attrs:
+            return attrs  # partial edit of an orphan (e.g. unpublish, reorder) stays possible
+        if attrs.get("chapter") is None:
+            raise serializers.ValidationError(
+                {"chapter": "A certificate needs a chapter: send the chapter id."}
+            )
         return attrs
 
 
-class LanguageSerializer(serializers.ModelSerializer[models.Language]):
+class ExpectedUpdatedAtMixin(serializers.Serializer[Any]):
+    """Declares the optimistic-lock token in the schema; the viewset checks it, not the model."""
+
+    expected_updated_at = serializers.CharField(
+        write_only=True,
+        required=False,
+        help_text="``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale.",
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Drop the token: it is no model field."""
+        attrs.pop("expected_updated_at", None)
+        return attrs
+
+
+class LanguageSerializer(ExpectedUpdatedAtMixin, serializers.ModelSerializer[models.Language]):
     """Read and write serializer of ``/api/languages/``."""
 
     class Meta:
@@ -592,7 +639,9 @@ class LanguageSerializer(serializers.ModelSerializer[models.Language]):
         read_only_fields = ["updated_at"]
 
 
-class PrivacySectionSerializer(serializers.ModelSerializer[models.PrivacySection]):
+class PrivacySectionSerializer(
+    ExpectedUpdatedAtMixin, serializers.ModelSerializer[models.PrivacySection]
+):
     """Admin read and write serializer of ``/api/admin/privacy-sections/``."""
 
     class Meta:

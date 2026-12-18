@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import F, ProtectedError, QuerySet
+from django.db.models import F, Prefetch, ProtectedError, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.request import Request
@@ -101,7 +101,12 @@ class AdminChapterViewSet(OptimisticLockMixin, viewsets.ModelViewSet[models.Chap
     def get_queryset(self) -> QuerySet[models.Chapter]:
         return models.Chapter.objects.order_by(
             "order", F("start").desc(nulls_last=True), "id"
-        ).prefetch_related("technologies", "chapter_media__media")
+        ).prefetch_related(
+            "technologies",
+            "chapter_media__media",
+            # Every certificate, published or not: the list badges count what the admin manages.
+            Prefetch("certificates", queryset=models.Certificate.objects.select_related("media")),
+        )
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "access_granted": True}

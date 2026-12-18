@@ -23,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cv import models
+from apps.cv.serializers import PALETTE_TOKENS
 from apps.exports import cv_design
 
 logger = logging.getLogger(__name__)
@@ -112,7 +113,12 @@ def _assemble_pdf(parts: list[bytes], *, title: str, author: str) -> bytes:
 _OPTIONS_SERIALIZER = inline_serializer(
     "CvPdfOptions",
     {
-        "palettes": serializers.ListField(child=serializers.JSONField()),
+        "palettes": serializers.DictField(
+            child=inline_serializer(
+                "CvPdfPaletteTokens",
+                {name: serializers.CharField() for name in PALETTE_TOKENS},
+            )
+        ),
         "default_palette": serializers.CharField(),
         "person_default": inline_serializer(
             "CvPdfPersonDefault",
@@ -297,7 +303,10 @@ class CvPdfOptionsView(APIView):
         projects = cv_design.project_choices(person) if person else []
         return Response(
             {
-                "palettes": list(cv_design.palettes()),
+                "palettes": {
+                    name: {token: colours[token] for token in PALETTE_TOKENS}
+                    for name, colours in cv_design.palettes().items()
+                },
                 "default_palette": cv_design.DEFAULT_PALETTE,
                 "person_default": {
                     "design": person.pdf_design if person else cv_design.DEFAULT_DESIGN,

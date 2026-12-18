@@ -322,13 +322,16 @@ def test_admin_cv_list_includes_unpublished(admin_client: APIClient) -> None:
 def test_certificate_exposes_chapter_fk(api_client: APIClient) -> None:
     person = PersonFactory()
     chapter = ChapterFactory(person=person)
-    CertificateFactory(person=person, chapter=chapter)
-    CertificateFactory(person=person)  # unlinked
+    private = ChapterFactory(person=person, title="P", visibility="private")
+    keyed = ChapterFactory(person=person, title="K", visibility="key")
+    CertificateFactory(person=person, chapter=chapter, name="Public")
+    CertificateFactory(person=person, chapter=private, name="Private")
+    CertificateFactory(person=person, chapter=keyed, name="Keyed")
+    CertificateFactory(person=person, chapter=None, name="Orphan")
+    CertificateFactory(person=person, chapter=chapter, name="Draft", is_published=False)
     body = api_client.get("/api/cv/").json()
-    certs = sorted(body["certificates"], key=lambda c: c["chapter"] or 0)
-    assert certs[0]["chapter"] is None
-    assert certs[1]["chapter"] == chapter.pk
-    assert "experience" not in certs[1] and "education" not in certs[1]
+    assert [c["name"] for c in body["certificates"]] == ["Public"]
+    assert body["certificates"][0]["chapter"] == chapter.pk
 
 
 def test_certificate_fk_becomes_null_when_chapter_deleted() -> None:

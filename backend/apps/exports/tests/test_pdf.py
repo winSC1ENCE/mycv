@@ -191,6 +191,8 @@ class TestDesignParams:
         ProjectChapterFactory(person=_populated_person, slug="p-one", title="One", show_in_pdf=True)
         data = admin_client.get("/api/cv/pdf/options/").json()
         assert data["default_palette"] in data["palettes"]
+        tokens = data["palettes"][data["default_palette"]]
+        assert set(tokens) == {"accent", "work", "school", "life", "bg", "surface", "ink", "muted"}
         assert {"slug": "p-one", "name": "One", "show_in_pdf": True} in data["projects"]
 
     def test_options_without_person_has_no_projects(self, admin_client: APIClient) -> None:

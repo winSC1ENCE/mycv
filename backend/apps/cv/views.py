@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from django.db.models import QuerySet
+from django.db.models import ProtectedError, QuerySet
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, parsers, permissions, status, viewsets
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from rest_framework import filters, generics, parsers, permissions, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
+from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 
 from . import models, serializers
@@ -84,6 +86,7 @@ class PersonViewSet(OptimisticLockMixin, viewsets.ModelViewSet[models.Person]):
 
     queryset = models.Person.objects.prefetch_related(
         "certificates__media",
+        "certificates__chapter",
         "social_links",
     )
     serializer_class = serializers.PersonDetailSerializer
@@ -133,6 +136,7 @@ class AdminCvView(APIView):
         person = (
             models.Person.objects.prefetch_related(
                 "certificates__media",
+                "certificates__chapter",
                 "social_links",
             )
             .order_by("order", "id")
@@ -163,7 +167,10 @@ class CertificateViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Ce
         """Published ones for the public; staff may filter by ``?chapter=`` and ``?orphans=1``."""
         qs = super().get_queryset()
         if not _is_staff(self.request):
-            return qs.filter(is_published=True)
+            allowed = [models.Chapter.Visibility.PUBLIC]
+            if _resolve_access(self.request):
+                allowed.append(models.Chapter.Visibility.KEY)
+            return qs.filter(is_published=True, chapter__visibility__in=allowed)
         params = self.request.query_params
         chapter = params.get("chapter")
         if chapter and chapter.isdigit():
@@ -247,15 +254,32 @@ class SocialLinkViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Soc
         return serializers.SocialLinkSerializer
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "unused",
+                OpenApiTypes.BOOL,
+                description="1 or true: only files that no chapter, certificate or person uses.",
+            )
+        ]
+    )
+)
 class MediaAssetViewSet(viewsets.ModelViewSet[models.MediaAsset]):
-    """Staff-only media library (#40), filterable by ``?kind=`` and ``?unused=1``."""
+    """Staff-only media library (#40): ``?kind=``, ``?unused=1`` and ``?search=``."""
 
     queryset = models.MediaAsset.objects.prefetch_related(
         "chapter_media__chapter", "certificates", "people", "people_funny"
     )
     permission_classes = [permissions.IsAdminUser]
     parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
+    # Default backends (django-filter) plus ``?search=``.
+    filter_backends = [
+        *api_settings.DEFAULT_FILTER_BACKENDS,  # type: ignore[list-item]
+        filters.SearchFilter,
+    ]
     filterset_fields = ["kind"]
+    search_fields = ["file", "alt_text", "credit_author"]
 
     def get_queryset(self) -> QuerySet[models.MediaAsset]:
         qs = super().get_queryset()
@@ -272,6 +296,17 @@ class MediaAssetViewSet(viewsets.ModelViewSet[models.MediaAsset]):
         if self.action in ("create", "update", "partial_update"):
             return serializers.MediaAssetWriteSerializer
         return serializers.MediaAssetAdminSerializer
+
+    @extend_schema(responses={204: None, 409: None})
+    def destroy(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Delete a file; 409 while a chapter still uses it."""
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": "The file is still used; remove it from its chapters first."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
 
 class AccessKeyViewSet(viewsets.ModelViewSet[models.AccessKey]):
@@ -301,6 +336,7 @@ class ReadmeViewSet(PersonOwnedCreateMixin, viewsets.ModelViewSet[models.Readme]
 
     queryset = models.Readme.objects.select_related("access_key").all()
     permission_classes = [permissions.IsAdminUser]
+    filterset_fields = ["status"]
 
     def get_serializer_class(self) -> _SerializerClass:
         if self.action in ("create", "update", "partial_update"):

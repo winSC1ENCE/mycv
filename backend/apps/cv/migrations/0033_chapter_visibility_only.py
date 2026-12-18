@@ -22,7 +22,7 @@ def fill_slugs(apps: Any, schema_editor: Any) -> None:
         taken.setdefault(person_id, set()).add(slug)
     for chapter in chapter_model.objects.filter(slug="").order_by("order", "id"):
         used = taken.setdefault(chapter.person_id, set())
-        chapter.slug = unique_slug(chapter.title, used)
+        chapter.slug = unique_slug(chapter.title, used, fallback=chapter.kind)
         used.add(chapter.slug)
         chapter.save(update_fields=["slug"])
 

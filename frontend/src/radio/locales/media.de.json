@@ -36,7 +36,8 @@
     },
     "credit": {
       "photo": "Bild",
-      "modified": "bearbeitet"
+      "modified": "bearbeitet",
+      "show": "Bildquelle anzeigen"
     },
     "zoom": {
       "label": "Bild gross",

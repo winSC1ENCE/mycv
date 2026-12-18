@@ -138,3 +138,36 @@ class ReadmeFactory(DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Application {n}")
     content = "# Readme\n\nHello."
     version = "v1.0.0"
+
+
+class ChapterFactory(DjangoModelFactory):
+    class Meta:
+        model = models.Chapter
+
+    person = factory.SubFactory(PersonFactory)
+    kind = models.Chapter.Kind.WORK
+    title = "Data Engineer"
+    organisation = "ACME"
+    start = dt.date(2023, 1, 1)
+
+
+class EducationChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.EDUCATION
+    title = "BSc Engineering"
+    organisation = "University"
+    start_precision = models.Chapter.Precision.YEAR
+    end_precision = models.Chapter.Precision.YEAR
+
+
+class ProjectChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.PROJECT
+    title = factory.Sequence(lambda n: f"Project {n}")
+    slug = factory.Sequence(lambda n: f"project-{n}")
+    organisation = ""
+
+
+class HobbyChapterFactory(ChapterFactory):
+    kind = models.Chapter.Kind.HOBBY
+    title = factory.Sequence(lambda n: f"Hobby {n}")
+    organisation = ""
+    start = None

@@ -17,10 +17,10 @@ from apps.cv import models
 from apps.cv.models import MediaAsset
 from apps.cv.tests.factories import (
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
+    EducationChapterFactory,
     PersonFactory,
-    ProjectFactory,
+    ProjectChapterFactory,
     SkillCategoryFactory,
     SkillFactory,
     SocialLinkFactory,
@@ -50,9 +50,9 @@ def _populated_person():
     skill.technologies.add(tech)
     SkillFactory(category=cat, level=5)
     SkillFactory(category=cat, level=1)
-    exp = ExperienceFactory(person=person)
+    exp = ChapterFactory(person=person)
     exp.technologies.add(tech)
-    EducationFactory(person=person)
+    EducationChapterFactory(person=person)
     CertificateFactory(person=person)
     SocialLinkFactory(person=person)
     return person
@@ -238,7 +238,7 @@ class TestDesignParams:
     def test_options_lists_palettes_and_projects(
         self, admin_client: APIClient, _populated_person
     ) -> None:
-        ProjectFactory(person=_populated_person, slug="p-one", name="One", show_in_pdf=True)
+        ProjectChapterFactory(person=_populated_person, slug="p-one", title="One", show_in_pdf=True)
         data = admin_client.get("/api/cv/pdf/options/").json()
         assert data["default_palette"] in data["palettes"]
         assert {"slug": "p-one", "name": "One", "show_in_pdf": True} in data["projects"]
@@ -252,7 +252,7 @@ class TestDesignParams:
     def test_projects_param_selects_projects(
         self, admin_client: APIClient, _populated_person
     ) -> None:
-        ProjectFactory(person=_populated_person, slug="p-one", show_in_pdf=False)
+        ProjectChapterFactory(person=_populated_person, slug="p-one", show_in_pdf=False)
         resp = admin_client.get("/api/cv/pdf/?variant=full&projects=p-one")
         assert resp.status_code == 200
         empty = admin_client.get("/api/cv/pdf/?variant=full&projects=")
@@ -267,7 +267,7 @@ class TestDesignParams:
     def test_projects_param_rejected_for_onepager(
         self, admin_client: APIClient, _populated_person
     ) -> None:
-        ProjectFactory(person=_populated_person, slug="p-one")
+        ProjectChapterFactory(person=_populated_person, slug="p-one")
         resp = admin_client.get("/api/cv/pdf/?projects=p-one")
         assert resp.status_code == 400
 
@@ -278,11 +278,10 @@ class TestDesignParams:
 
 
 class TestChapterProjects:
-    """Migrated person: slugs come from ``Chapter.slug``, legacy ``Project`` is not read."""
+    """Slugs come from ``Chapter.slug``; unpublished and private chapters are not offered."""
 
     def _chapters(self, person: Any) -> None:
         kw: dict[str, Any] = {"person": person, "start": dt.date(2024, 1, 1)}
-        models.Chapter.objects.create(kind="work", title="Job", **kw)
         models.Chapter.objects.create(
             kind="project", title="Tool", slug="tool-x", show_in_pdf=True, order=0, **kw
         )
@@ -293,7 +292,6 @@ class TestChapterProjects:
         models.Chapter.objects.create(
             kind="project", title="Off", is_published=False, order=3, **kw
         )
-        ProjectFactory(person=person, slug="legacy-only", name="Legacy")
 
     def test_options_list_chapter_slugs(self, admin_client: APIClient, _populated_person) -> None:
         self._chapters(_populated_person)
@@ -308,6 +306,6 @@ class TestChapterProjects:
     ) -> None:
         self._chapters(_populated_person)
         assert admin_client.get("/api/cv/pdf/?variant=full&projects=tool-x").status_code == 200
-        for slug in ("legacy-only", "hidden", "off"):
+        for slug in ("hidden", "off"):
             resp = admin_client.get(f"/api/cv/pdf/?variant=full&projects={slug}")
             assert resp.status_code == 400

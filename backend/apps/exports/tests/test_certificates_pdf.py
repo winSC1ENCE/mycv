@@ -1,4 +1,4 @@
-"""Tests for the certificates PDF export (Experience/Education attachments)."""
+"""Tests for the certificates PDF export (work and education chapter attachments)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from rest_framework.test import APIClient
 
 from apps.cv import models
 from apps.cv.tests.factories import (
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
+    EducationChapterFactory,
     MediaAssetFactory,
     PersonFactory,
 )
@@ -61,52 +61,49 @@ def admin_client() -> APIClient:
     return client
 
 
+def _attach(chapter: models.Chapter, media: models.MediaAsset, role: str = "attachment") -> None:
+    models.ChapterMedia.objects.create(chapter=chapter, media=media, role=role)
+
+
 @pytest.fixture()
 def _person_with_certs(settings, tmp_path):
-    """A person whose Experience/Education attachments exercise every branch."""
+    """A person whose chapter attachments exercise every branch."""
     settings.MEDIA_ROOT = str(tmp_path)
     person = PersonFactory()
-    # Experience: image attachment, ongoing (Present), with a location + German role.
-    ExperienceFactory(
+    # Work: image attachment, ongoing (Present), with a location and a German title.
+    work = ChapterFactory(
         person=person,
-        role="Engineer",
-        role_de="Ingenieur",
-        company="ACME",
+        title="Engineer",
+        title_de="Ingenieur",
+        organisation="ACME",
         location="Bern",
-        end_date=None,
-        media=_image_media(),
+        end=None,
         order=0,
     )
-    # Experience: image attachment, finished (date range), no location.
-    ExperienceFactory(
-        person=person,
-        company="BetaCorp",
-        location="",
-        end_date=dt.date(2022, 12, 31),
-        media=_image_media(),
-        order=1,
+    _attach(work, _image_media())
+    # Work: image attachment, finished (date range), no location.
+    done = ChapterFactory(
+        person=person, organisation="BetaCorp", end=dt.date(2022, 12, 31), order=1
     )
-    # Experience: video attachment → skipped.
-    ExperienceFactory(
-        person=person, media=MediaAssetFactory(kind=models.MediaAsset.Kind.VIDEO), order=2
-    )
-    # Education: PDF attachment with end date + location → pages appended after the header.
-    EducationFactory(
+    _attach(done, _image_media())
+    # Work: video attachment and a cover image are skipped.
+    skipped = ChapterFactory(person=person, order=2)
+    _attach(skipped, MediaAssetFactory(kind=models.MediaAsset.Kind.VIDEO))
+    _attach(skipped, _image_media(), role="cover")
+    # Education: PDF attachment with end and location, pages appended after the header.
+    edu = EducationChapterFactory(
         person=person,
-        institution="ETH",
+        organisation="ETH",
         location="Zürich",
-        end_date=dt.date(2021, 6, 30),
-        media=_doc_media(),
+        end=dt.date(2021, 6, 30),
         order=0,
     )
-    # Education: image attachment, no end date, no location.
-    EducationFactory(
-        person=person, institution="BFH", location="", end_date=None, media=_image_media(), order=1
-    )
-    # Education: video attachment → skipped.
-    EducationFactory(
-        person=person, media=MediaAssetFactory(kind=models.MediaAsset.Kind.VIDEO), order=2
-    )
+    _attach(edu, _doc_media())
+    # Education: image attachment, no end, no location.
+    edu2 = EducationChapterFactory(person=person, organisation="BFH", end=None, order=1)
+    _attach(edu2, _image_media())
+    # Education: video attachment is skipped.
+    _attach(EducationChapterFactory(person=person, order=2), MediaAssetFactory(kind="video"))
     return person
 
 
@@ -126,8 +123,8 @@ class TestPermissionsAndValidation:
 
     def test_no_attachments_404(self, admin_client: APIClient) -> None:
         person = PersonFactory()
-        ExperienceFactory(person=person, media=None)  # entries without an attachment
-        EducationFactory(person=person, media=None)
+        ChapterFactory(person=person)  # entries without an attachment
+        EducationChapterFactory(person=person)
         assert admin_client.get(URL).status_code == 404
 
 

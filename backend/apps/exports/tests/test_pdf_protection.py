@@ -15,10 +15,10 @@ from rest_framework.test import APIClient
 
 from apps.cv.tests.factories import (
     CertificateFactory,
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
+    EducationChapterFactory,
     PersonFactory,
-    ProjectFactory,
+    ProjectChapterFactory,
     SkillCategoryFactory,
     SkillFactory,
 )
@@ -54,10 +54,10 @@ def _person_with_secrets():
     )
     cat = SkillCategoryFactory(slug="backend", name="Backend")
     SkillFactory(category=cat, level=5)
-    ExperienceFactory(person=person)
-    EducationFactory(person=person)
+    ChapterFactory(person=person)
+    EducationChapterFactory(person=person)
     CertificateFactory(person=person)
-    ProjectFactory(person=person, show_in_pdf=True)
+    ProjectChapterFactory(person=person, show_in_pdf=True)
     return person
 
 

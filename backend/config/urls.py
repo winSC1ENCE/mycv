@@ -13,7 +13,7 @@ from drf_spectacular.views import (
 )
 
 from apps.cv.media_access import serve_protected_media
-from apps.exports.sitemaps import ProjectSitemap, StaticSitemap
+from apps.exports.sitemaps import StaticSitemap
 
 
 def healthz(_request):  # type: ignore[no-untyped-def]
@@ -30,7 +30,7 @@ def readyz(_request):  # type: ignore[no-untyped-def]
         return JsonResponse({"status": "not-ready", "db": str(exc)}, status=503)
 
 
-sitemaps = {"static": StaticSitemap, "projects": ProjectSitemap}
+sitemaps = {"static": StaticSitemap}
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),

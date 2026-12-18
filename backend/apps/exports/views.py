@@ -159,12 +159,7 @@ class CvPdfView(APIView):
 
         person = (
             models.Person.objects.filter(is_published=True)
-            .prefetch_related(
-                "experiences__technologies",
-                "educations",
-                "certificates",
-                "social_links",
-            )
+            .prefetch_related("certificates", "social_links")
             .first()
         )
         if person is None:
@@ -283,61 +278,13 @@ def _chapter_cert_entries(chapters: list[models.Chapter], lang: str) -> list[_Ce
 
 
 def _cert_entries(person: models.Person, lang: str) -> list[_CertEntry]:
-    """Collect the scans attached to published work/education entries.
+    """Collect the scans attached to exported work and education chapters.
 
-    Chapters (``ChapterMedia`` role ``attachment``) once the person has work or education
-    chapters, else the legacy ``Experience.media`` / ``Education.media``. Work first, then
-    education. Each ``media`` is an image (embedded inline, i.e. converted to a page) or a PDF
-    document whose pages are appended after the header.
+    ``ChapterMedia`` of role ``attachment``, work first, then education. Each ``media`` is an
+    image (embedded inline, i.e. converted to a page) or a PDF document whose pages are
+    appended after the header.
     """
-    migrated, shown = cv_design.exported_chapters(person)
-    if migrated:
-        return _chapter_cert_entries(shown, lang)
-    present = "heute" if lang == "de" else "Present"
-    entries: list[_CertEntry] = []
-
-    experiences = (
-        models.Experience.objects.filter(person=person, is_published=True, media__isnull=False)
-        .select_related("media")
-        .order_by("order", "id")
-    )
-    for exp in experiences:
-        media = exp.media
-        if media is None or media.kind not in CERT_KINDS:
-            continue
-        end = exp.end_date.strftime("%Y-%m") if exp.end_date else present
-        entries.append(
-            _CertEntry(
-                kicker="Erfahrung" if lang == "de" else "Experience",
-                title=_localized(exp, "role", lang),
-                subtitle=exp.company + (f" · {exp.location}" if exp.location else ""),
-                dates=f"{exp.start_date.strftime('%Y-%m')} — {end}",
-                media=media,
-            )
-        )
-
-    educations = (
-        models.Education.objects.filter(person=person, is_published=True, media__isnull=False)
-        .select_related("media")
-        .order_by("order", "id")
-    )
-    for ed in educations:
-        media = ed.media
-        if media is None or media.kind not in CERT_KINDS:
-            continue
-        end = f" — {ed.end_date.strftime('%Y')}" if ed.end_date else ""
-        entries.append(
-            _CertEntry(
-                kicker="Ausbildung" if lang == "de" else "Education",
-                title=_localized(ed, "degree", lang),
-                subtitle=ed.institution + (f" · {ed.location}" if ed.location else ""),
-                dates=f"{ed.start_date.strftime('%Y')}{end}",
-                media=media,
-                is_education=True,
-            )
-        )
-
-    return entries
+    return _chapter_cert_entries(cv_design.exported_chapters(person), lang)
 
 
 class CvPdfOptionsView(APIView):
@@ -367,7 +314,7 @@ class CvPdfOptionsView(APIView):
 
 
 class CertificatesPdfView(APIView):
-    """``GET /api/cv/certificates/pdf/?lang=en|de`` — bundle Experience/Education scans.
+    """``GET /api/cv/certificates/pdf/?lang=en|de``: bundle the scans of work/education chapters.
 
     One PDF, staff-only: a cover page, then a CI-styled header per entry with its
     certificate image embedded inline; PDF attachments are merged in after their header.

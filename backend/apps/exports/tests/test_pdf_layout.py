@@ -11,16 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from django.apps import apps
 from django.conf import settings
 from weasyprint import HTML
 from weasyprint.formatting_structure import boxes
 
-from apps.cv import models
-from apps.cv.chapters import adopt_legacy
 from apps.cv.tests.factories import (
-    EducationFactory,
-    ExperienceFactory,
+    ChapterFactory,
+    EducationChapterFactory,
     PersonFactory,
     SkillCategoryFactory,
     SkillFactory,
@@ -77,7 +74,6 @@ def _render(
     jobs: int = 3,
     schools: int = 1,
     fit: bool = False,
-    chapters: bool = False,
 ) -> Any:
     person = PersonFactory()
     cat = SkillCategoryFactory(slug="backend", name="Backend")
@@ -85,28 +81,24 @@ def _render(
         SkillFactory(category=cat, level=level)
     for n in range(jobs):
         role, company = REAL_JOBS[n % len(REAL_JOBS)]
-        ExperienceFactory(
+        ChapterFactory(
             person=person,
-            role=role,
-            role_de=role,
-            company=company,
-            start_date=date(2020 - n, 1, 1),
-            end_date=date(2020 - n, 12, 31),
-            description=LONG if jobs > 3 else "Kurz.",
-            description_de=LONG if jobs > 3 else "Kurz.",
+            title=role,
+            title_de=role,
+            organisation=company,
+            start=date(2020 - n, 1, 1),
+            end=date(2020 - n, 12, 31),
+            details=LONG if jobs > 3 else "Kurz.",
+            details_de=LONG if jobs > 3 else "Kurz.",
         )
     for n in range(schools):
-        EducationFactory(
+        EducationChapterFactory(
             person=person,
-            start_date=date(1990 - 3 * n, 1, 1),
-            end_date=date(1992 - 3 * n, 12, 31),
-            description=LONG,
-            description_de=LONG,
+            start=date(1990 - 3 * n, 1, 1),
+            end=date(1992 - 3 * n, 12, 31),
+            details=LONG,
+            details_de=LONG,
         )
-    if chapters:  # same data, but only chapters are left: the PDF must read them
-        adopt_legacy(apps)
-        models.Experience.objects.all().delete()
-        models.Education.objects.all().delete()
     colors = cv_design.tokens(cv_design.palettes()[cv_design.DEFAULT_PALETTE])
     today = date(2026, 12, 4)
 
@@ -132,11 +124,10 @@ def _render(
     return HTML(string=html, base_url=str(Path(settings.BASE_DIR))).render()
 
 
-@pytest.mark.parametrize("chapters", [False, True])
 @pytest.mark.parametrize("design", ["a", "b"])
 @pytest.mark.parametrize("lang", ["de", "en"])
-def test_onepager_layout(design: str, lang: str, chapters: bool) -> None:
-    doc = _render(design, lang, chapters=chapters)
+def test_onepager_layout(design: str, lang: str) -> None:
+    doc = _render(design, lang)
     assert len(doc.pages) == 1
     texts = list(_text_boxes(doc.pages[0]._page_box))
     assert texts
@@ -155,11 +146,10 @@ def test_onepager_layout(design: str, lang: str, chapters: bool) -> None:
             assert not (width > OVERLAP_W and height > OVERLAP_H), (first.text, second.text)
 
 
-@pytest.mark.parametrize("chapters", [False, True])
 @pytest.mark.parametrize("lang", ["de", "en"])
-def test_dense_cv_still_fits_one_page_without_overlap(lang: str, chapters: bool) -> None:
+def test_dense_cv_still_fits_one_page_without_overlap(lang: str) -> None:
     """Real CVs have a dozen jobs and several schools; the page must degrade, not overlap."""
-    doc = _render("a", lang, jobs=11, schools=6, fit=True, chapters=chapters)
+    doc = _render("a", lang, jobs=11, schools=6, fit=True)
     assert len(doc.pages) == 1
     texts = list(_text_boxes(doc.pages[0]._page_box))
     for i, first in enumerate(texts):

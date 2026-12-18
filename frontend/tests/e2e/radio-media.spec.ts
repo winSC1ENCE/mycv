@@ -123,6 +123,18 @@ test.describe("radio media", () => {
       ]);
       await openTime(page);
       const line = page.getByTestId("radio-media-credit-1");
+      // the tile only shows a small © badge; tapping it reveals the credit line
+      await page.mouse.move(0, 0);
+      await expect(line).toBeHidden();
+      const badge = page.getByTestId("radio-media-credit-btn-1");
+      await badge.click();
+      await expect(line).toBeVisible();
+      // a second tap closes it again (the badge keeps focus, but only keyboard focus opens it)
+      await badge.click();
+      await page.mouse.move(0, 0);
+      await expect(line).toBeHidden();
+      await badge.click();
+      await expect(line).toBeVisible();
       await expect(line).toHaveText(/Bild: Roland zh, CC BY-SA 3.0 \(bearbeitet\)/);
       await expect(line.getByRole("link", { name: "CC BY-SA 3.0" })).toHaveAttribute(
         "href",

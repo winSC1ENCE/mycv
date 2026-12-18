@@ -36,7 +36,8 @@
     },
     "credit": {
       "photo": "Image",
-      "modified": "modified"
+      "modified": "modified",
+      "show": "Show image credit"
     },
     "zoom": {
       "label": "Large image",

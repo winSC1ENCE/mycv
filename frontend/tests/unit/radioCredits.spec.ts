@@ -76,6 +76,20 @@ describe("credit at the tile", () => {
     expect(w.get("[data-testid=radio-media-zoom-open-1]").find(".credit").exists()).toBe(false);
   });
 
+  it("shows only a small badge at the tile; a tap opens and Escape closes the line", async () => {
+    const w = tile(image(CC));
+    const wrap = w.get(".credit-wrap");
+    const btn = w.get("[data-testid=radio-media-credit-btn-1]");
+    expect(btn.text()).toBe("©");
+    expect(btn.attributes("aria-expanded")).toBe("false");
+    expect(btn.attributes("aria-label")).toBe("Show image credit");
+    await btn.trigger("click");
+    expect(wrap.classes()).toContain("open");
+    expect(btn.attributes("aria-expanded")).toBe("true");
+    await wrap.trigger("keydown", { key: "Escape" });
+    expect(wrap.classes()).not.toContain("open");
+  });
+
   it("shows nothing for own images", () => {
     expect(tile(image(null)).find(".credit").exists()).toBe(false);
   });

@@ -239,6 +239,38 @@ Radio performance and accessibility gates (frontend, `npm run test:perf`; not ye
 | Secrets in image | `.env` loaded at runtime only; never `COPY`-ed into a Docker layer |
 | Postgres exposure | No port mapping in `docker-compose.prod.yml` |
 
+## Radio audio track (U5)
+
+Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
+
+- **Data**: `SpeechText` (per chapter, station, intro, outro and language) and `AudioClip`
+  (cached MP3 by content hash), see [erd.md](erd.md). The state `generated` is derived: approved,
+  not stale (chapter unchanged since approval) and a clip with the current hash exists.
+- **Public payload**: `GET /api/cv/` and `/api/admin/cv/` carry `audio` (`null` while
+  `Person.radio_audio_enabled` is off). Only `generated` texts in an enabled language appear;
+  chapter clips follow `visible_chapters` (public plain URL, `key` signed with `?sig=` only with
+  a valid key, `private` only in the admin). Built with two queries in
+  `audio/access.py: audio_payload`.
+- **Delivery**: `/media/audio/<hash>.mp3` goes through `serve_protected_media`; the level comes
+  from `audio/access.py: clip_level` (orphan, not generated, audio off or language off =
+  `private`, i.e. staff only). Single byte ranges answer `206` (`416` when invalid) with
+  `Accept-Ranges: bytes` and `audio/mpeg`.
+- **Admin API** (staff only, unpaginated): `/api/admin/speech-texts/` (CRUD, `approve`,
+  `unapprove`, `repetitions`), `/api/admin/audio/{settings,summary,plan,generate,clips,cleanup}/`.
+- **Generation**: never automatic. `plan` lists approved texts without clip with characters,
+  duration and cost and a signed token (15 min); `generate` needs that token, the API key and a
+  voice id, and recomputes the plan (`409 plan_changed` if it differs). A missing key answers
+  `409 no_api_key` (dry run). Equal hashes are generated once and reused from the cache. The
+  client (`audio/elevenlabs.py`) uses stdlib `urllib` only; tests patch `_urlopen`.
+- **Commands**: `speech_texts_export [--output]`, `speech_texts_import FILE [--dry-run]
+  [--force]` (idempotent, atomic), `audio_generate [--kind] [--chapter-kind] [--lang] [--yes]`.
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `ELEVENLABS_API_KEY` | unset | ElevenLabs key, read from the environment at call time only; never a setting, never logged. Unset = dry run. |
+| `ELEVENLABS_PRICE_PER_1K_CHARS` | unset | Price per 1000 characters for the cost estimate of a plan (float). Unset = no cost shown. |
+| `ELEVENLABS_PRICE_CURRENCY` | `USD` | Currency of that price. |
+
 ## Deployment
 
 Server operations (deploy, rollback, backup, restore) are in the private ops runbook (`docs/runbook.md` in the private repo `winSC1ENCE/infra`).

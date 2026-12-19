@@ -264,6 +264,308 @@
                 }
             }
         },
+        "/api/admin/audio/cleanup/": {
+            "get": {
+                "operationId": "admin_audio_cleanup_retrieve",
+                "description": "``GET/POST /api/admin/audio/cleanup/``: preview and delete orphan clips with files.",
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioCleanupPreview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin_audio_cleanup_create",
+                "description": "``GET/POST /api/admin/audio/cleanup/``: preview and delete orphan clips with files.",
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioCleanupResult"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/audio/clips/": {
+            "get": {
+                "operationId": "admin_audio_clips_list",
+                "description": "``GET /api/admin/audio/clips/``: all clips with provenance.",
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AudioClip"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/audio/generate/": {
+            "post": {
+                "operationId": "admin_audio_generate_create",
+                "description": "``POST /api/admin/audio/generate/``: generate a confirmed plan.",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AudioGenerateRequestRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AudioGenerateRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AudioGenerateRequestRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioGenerateResult"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/audio/plan/": {
+            "get": {
+                "operationId": "admin_audio_plan_retrieve",
+                "description": "``GET /api/admin/audio/plan/``: what would be generated, at what cost, and a token.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "chapter_kind",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Chapter kind."
+                    },
+                    {
+                        "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Speech text kind."
+                    },
+                    {
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "de or en."
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/audio/settings/": {
+            "get": {
+                "operationId": "admin_audio_settings_retrieve",
+                "description": "``GET/PATCH /api/admin/audio/settings/``: audio settings of the person.",
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioSettings"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "admin_audio_settings_partial_update",
+                "description": "``GET/PATCH /api/admin/audio/settings/``: audio settings of the person.",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAudioSettingsRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAudioSettingsRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAudioSettingsRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioSettings"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/audio/summary/": {
+            "get": {
+                "operationId": "admin_audio_summary_retrieve",
+                "description": "``GET /api/admin/audio/summary/``: counters for the overview and the audio page.",
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioSummary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/admin/chapters/": {
             "get": {
                 "operationId": "admin_chapters_list",
@@ -1338,6 +1640,408 @@
                                 "schema": {
                                     "type": "string",
                                     "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/speech-texts/": {
+            "get": {
+                "operationId": "admin_speech_texts_list",
+                "description": "``/api/admin/speech-texts/``: speech texts with derived state and clip.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "chapter",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Chapter id."
+                    },
+                    {
+                        "in": "query",
+                        "name": "key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Station, intro or outro key."
+                    },
+                    {
+                        "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "chapter, station, intro or outro."
+                    },
+                    {
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "de or en."
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "draft or approved."
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SpeechText"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin_speech_texts_create",
+                "description": "``/api/admin/speech-texts/``: speech texts with derived state and clip.",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SpeechTextCreateRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SpeechTextCreateRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SpeechTextCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpeechText"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/speech-texts/{id}/": {
+            "get": {
+                "operationId": "admin_speech_texts_retrieve",
+                "description": "``/api/admin/speech-texts/``: speech texts with derived state and clip.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this speech text.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpeechText"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "admin_speech_texts_partial_update",
+                "description": "``/api/admin/speech-texts/``: speech texts with derived state and clip.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this speech text.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSpeechTextPatchRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSpeechTextPatchRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSpeechTextPatchRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpeechText"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "admin_speech_texts_destroy",
+                "description": "``/api/admin/speech-texts/``: speech texts with derived state and clip.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this speech text.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/admin/speech-texts/{id}/approve/": {
+            "post": {
+                "operationId": "admin_speech_texts_approve_create",
+                "description": "Approve; stores the current chapter source hash (empty text: ``empty_text``).",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this speech text.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpeechText"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AudioError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/speech-texts/{id}/unapprove/": {
+            "post": {
+                "operationId": "admin_speech_texts_unapprove_create",
+                "description": "Back to ``draft``.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this speech text.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExpectedUpdatedAtRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpeechText"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/admin/speech-texts/repetitions/": {
+            "get": {
+                "operationId": "admin_speech_texts_repetitions_retrieve",
+                "description": "Repeated sentence openings and word sequences per language.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "de or en; omit: both"
+                    }
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RepetitionReport"
                                 }
                             }
                         },
@@ -4092,6 +4796,411 @@
                     "title"
                 ]
             },
+            "AudioCleanupPreview": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "required": [
+                    "count",
+                    "ids"
+                ]
+            },
+            "AudioCleanupResult": {
+                "type": "object",
+                "properties": {
+                    "deleted": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "deleted"
+                ]
+            },
+            "AudioClip": {
+                "type": "object",
+                "description": "Clip with provenance (``AudioClip``); context ``used`` = hashes in use.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "speech_text": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "``chapter:<id>``, ``station:<key>``, ``intro:<key>``, ``outro``; empty without text.",
+                        "readOnly": true
+                    },
+                    "text": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Exactly the text that was sent."
+                    },
+                    "lang": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "voice_id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "model": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "settings": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "readOnly": true
+                    },
+                    "text_hash": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "characters": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "duration_ms": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "url": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "orphan": {
+                        "type": "boolean",
+                        "description": "True if no speech text uses this clip any more.",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "characters",
+                    "created_at",
+                    "duration_ms",
+                    "id",
+                    "label",
+                    "lang",
+                    "model",
+                    "orphan",
+                    "settings",
+                    "speech_text",
+                    "text",
+                    "text_hash",
+                    "url",
+                    "voice_id"
+                ]
+            },
+            "AudioClipBrief": {
+                "type": "object",
+                "description": "Clip of the current hash of a speech text.",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "duration_ms": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "duration_ms",
+                    "id",
+                    "url"
+                ]
+            },
+            "AudioError": {
+                "type": "object",
+                "description": "Error answer of the audio endpoints (``code`` is machine readable).",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "generated": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GeneratedClip"
+                        }
+                    }
+                },
+                "required": [
+                    "code"
+                ]
+            },
+            "AudioGenerateRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "AudioGenerateResult": {
+                "type": "object",
+                "properties": {
+                    "generated": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GeneratedClip"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "characters": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "characters",
+                    "count",
+                    "generated"
+                ]
+            },
+            "AudioLangEnum": {
+                "enum": [
+                    "de",
+                    "en"
+                ],
+                "type": "string",
+                "description": "* `de` - German\n* `en` - English"
+            },
+            "AudioPlan": {
+                "type": "object",
+                "properties": {
+                    "voice_id": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "settings": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "ready": {
+                        "type": "boolean"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProblemsEnum"
+                        }
+                    },
+                    "api_key_present": {
+                        "type": "boolean"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AudioPlanItem"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "characters": {
+                        "type": "integer"
+                    },
+                    "estimated_seconds": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "cached": {
+                        "type": "integer"
+                    },
+                    "price_per_1k_chars": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "estimated_cost": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "api_key_present",
+                    "cached",
+                    "characters",
+                    "count",
+                    "currency",
+                    "estimated_cost",
+                    "estimated_seconds",
+                    "items",
+                    "model",
+                    "price_per_1k_chars",
+                    "problems",
+                    "ready",
+                    "settings",
+                    "token",
+                    "voice_id"
+                ]
+            },
+            "AudioPlanItem": {
+                "type": "object",
+                "properties": {
+                    "speech_text_id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/SpeechKindEnum"
+                    },
+                    "chapter": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "lang": {
+                        "$ref": "#/components/schemas/AudioLangEnum"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "characters": {
+                        "type": "integer"
+                    },
+                    "text_hash": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "chapter",
+                    "characters",
+                    "key",
+                    "kind",
+                    "label",
+                    "lang",
+                    "speech_text_id",
+                    "text_hash"
+                ]
+            },
+            "AudioSettings": {
+                "type": "object",
+                "description": "Audio settings of the person (``/api/admin/audio/settings/``).",
+                "properties": {
+                    "radio_audio_enabled": {
+                        "type": "boolean"
+                    },
+                    "radio_voice_id": {
+                        "type": "string",
+                        "description": "ElevenLabs voice id.",
+                        "pattern": "^[A-Za-z0-9]*$",
+                        "maxLength": 64
+                    },
+                    "radio_audio_model": {
+                        "type": "string",
+                        "description": "ElevenLabs model id.",
+                        "pattern": "^[a-z0-9_]+$",
+                        "maxLength": 64
+                    },
+                    "radio_audio_langs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AudioLangEnum"
+                        }
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "radio_audio_langs",
+                    "updated_at"
+                ]
+            },
+            "AudioSummary": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "langs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AudioLangEnum"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/StateCounts"
+                    },
+                    "missing": {
+                        "type": "integer",
+                        "description": "Non-private chapter x enabled language without a non-empty speech text."
+                    },
+                    "clips": {
+                        "type": "integer"
+                    },
+                    "orphan_clips": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "clips",
+                    "counts",
+                    "enabled",
+                    "langs",
+                    "missing",
+                    "orphan_clips"
+                ]
+            },
+            "AudioUrls": {
+                "type": "object",
+                "description": "Clip URL per language; a missing clip is a missing key.",
+                "properties": {
+                    "de": {
+                        "type": "string"
+                    },
+                    "en": {
+                        "type": "string"
+                    }
+                }
+            },
             "CefrEnum": {
                 "enum": [
                     "A1",
@@ -4992,6 +6101,16 @@
                 "type": "string",
                 "description": "* `readme` - readme\n* `letter` - letter"
             },
+            "ExpectedUpdatedAtRequest": {
+                "type": "object",
+                "description": "Body of approve and unapprove.",
+                "properties": {
+                    "expected_updated_at": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            },
             "FitEnum": {
                 "enum": [
                     "auto",
@@ -5000,6 +6119,29 @@
                 ],
                 "type": "string",
                 "description": "* `auto` - Auto\n* `cover` - Cover (fill)\n* `contain` - Contain (fit)"
+            },
+            "GeneratedClip": {
+                "type": "object",
+                "properties": {
+                    "speech_text_id": {
+                        "type": "integer"
+                    },
+                    "clip_id": {
+                        "type": "integer"
+                    },
+                    "text_hash": {
+                        "type": "string"
+                    },
+                    "characters": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "characters",
+                    "clip_id",
+                    "speech_text_id",
+                    "text_hash"
+                ]
             },
             "LangEnum": {
                 "enum": [
@@ -5467,6 +6609,11 @@
                     "id",
                     "label",
                     "type"
+                ]
+            },
+            "NullEnum": {
+                "enum": [
+                    null
                 ]
             },
             "PaginatedAccessKeyList": {
@@ -5955,6 +7102,40 @@
                     },
                     "show_in_pdf": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "PatchedAudioSettingsRequest": {
+                "type": "object",
+                "description": "Audio settings of the person (``/api/admin/audio/settings/``).",
+                "properties": {
+                    "radio_audio_enabled": {
+                        "type": "boolean"
+                    },
+                    "radio_voice_id": {
+                        "type": "string",
+                        "description": "ElevenLabs voice id.",
+                        "pattern": "^[A-Za-z0-9]*$",
+                        "maxLength": 64
+                    },
+                    "radio_audio_model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "ElevenLabs model id.",
+                        "pattern": "^[a-z0-9_]+$",
+                        "maxLength": 64
+                    },
+                    "radio_audio_langs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AudioLangEnum"
+                        }
+                    },
+                    "expected_updated_at": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "description": "``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale."
                     }
                 }
             },
@@ -6527,6 +7708,22 @@
                     }
                 }
             },
+            "PatchedSpeechTextPatchRequest": {
+                "type": "object",
+                "description": "Change the text; changing an approved text sets it back to ``draft``.",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "expected_updated_at": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "description": "``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale."
+                    }
+                }
+            },
             "PatchedTechnologyWriteRequest": {
                 "type": "object",
                 "properties": {
@@ -6778,9 +7975,19 @@
                             }
                         ],
                         "readOnly": true
+                    },
+                    "audio": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RadioAudio"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "audio",
                     "certificates",
                     "chapters",
                     "email",
@@ -7237,6 +8444,14 @@
                     "title"
                 ]
             },
+            "ProblemsEnum": {
+                "enum": [
+                    "no_voice_id",
+                    "no_api_key"
+                ],
+                "type": "string",
+                "description": "* `no_voice_id` - no_voice_id\n* `no_api_key` - no_api_key"
+            },
             "PublicLanguage": {
                 "type": "object",
                 "properties": {
@@ -7300,6 +8515,53 @@
                 "required": [
                     "key",
                     "title"
+                ]
+            },
+            "RadioAudio": {
+                "type": "object",
+                "description": "``audio`` block of ``GET /api/cv/`` (null when audio is off).",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "langs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AudioLangEnum"
+                        }
+                    },
+                    "stations": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/AudioUrls"
+                        },
+                        "description": "Key = station id."
+                    },
+                    "chapters": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/AudioUrls"
+                        },
+                        "description": "Key = chapter id as string."
+                    },
+                    "intro": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/AudioUrls"
+                        },
+                        "description": "Key = all or a time-travel lane."
+                    },
+                    "outro": {
+                        "$ref": "#/components/schemas/AudioUrls"
+                    }
+                },
+                "required": [
+                    "chapters",
+                    "enabled",
+                    "intro",
+                    "langs",
+                    "outro",
+                    "stations"
                 ]
             },
             "RadioPalette": {
@@ -7590,6 +8852,80 @@
                 },
                 "required": [
                     "name"
+                ]
+            },
+            "RepetitionReport": {
+                "type": "object",
+                "properties": {
+                    "lang": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/AudioLangEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RepetitionResult"
+                        }
+                    }
+                },
+                "required": [
+                    "lang",
+                    "results"
+                ]
+            },
+            "RepetitionResult": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RepetitionWarning"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "warnings"
+                ]
+            },
+            "RepetitionTypeEnum": {
+                "enum": [
+                    "opening",
+                    "sequence"
+                ],
+                "type": "string",
+                "description": "* `opening` - opening\n* `sequence` - sequence"
+            },
+            "RepetitionWarning": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/RepetitionTypeEnum"
+                    },
+                    "phrase": {
+                        "type": "string"
+                    },
+                    "other_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "required": [
+                    "other_ids",
+                    "phrase",
+                    "type"
                 ]
             },
             "RoleEnum": {
@@ -7961,6 +9297,169 @@
                     "url"
                 ]
             },
+            "SpeechKindEnum": {
+                "enum": [
+                    "chapter",
+                    "station",
+                    "intro",
+                    "outro"
+                ],
+                "type": "string",
+                "description": "* `chapter` - Chapter\n* `station` - Station\n* `intro` - Intro\n* `outro` - Outro"
+            },
+            "SpeechStatusEnum": {
+                "enum": [
+                    "draft",
+                    "approved"
+                ],
+                "type": "string",
+                "description": "* `draft` - Draft\n* `approved` - Approved"
+            },
+            "SpeechText": {
+                "type": "object",
+                "description": "Read form of a speech text (``SpeechText``).\n\nContext: ``person`` (owner) and ``clips`` (clip by hash, from\n:func:`apps.cv.audio.state.clips_for`).",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SpeechKindEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "chapter": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "chapter_title": {
+                        "type": "string",
+                        "description": "Chapter title in the text language (fallback EN); empty for other kinds.",
+                        "readOnly": true
+                    },
+                    "key": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "lang": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AudioLangEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "text": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SpeechStatusEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StateEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "approved_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "approved_source_hash": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "source_hash": {
+                        "type": "string",
+                        "description": "Current hash of the chapter source; empty for other kinds.",
+                        "readOnly": true
+                    },
+                    "characters": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "estimated_seconds": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "``characters / 15`` with one decimal [s].",
+                        "readOnly": true
+                    },
+                    "clip": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AudioClipBrief"
+                            }
+                        ],
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "approved_at",
+                    "approved_source_hash",
+                    "chapter",
+                    "chapter_title",
+                    "characters",
+                    "clip",
+                    "estimated_seconds",
+                    "id",
+                    "key",
+                    "kind",
+                    "lang",
+                    "source_hash",
+                    "state",
+                    "status",
+                    "text",
+                    "updated_at"
+                ]
+            },
+            "SpeechTextCreateRequest": {
+                "type": "object",
+                "description": "Create a speech text (always ``draft``); the text is trimmed.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/SpeechKindEnum"
+                    },
+                    "chapter": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "key": {
+                        "type": "string",
+                        "maxLength": 16
+                    },
+                    "lang": {
+                        "$ref": "#/components/schemas/AudioLangEnum"
+                    },
+                    "text": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "kind",
+                    "lang"
+                ]
+            },
             "StackEntry": {
                 "type": "object",
                 "description": "A technology of the radio Stack station.",
@@ -7983,6 +9482,39 @@
                 "required": [
                     "name"
                 ]
+            },
+            "StateCounts": {
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "type": "integer"
+                    },
+                    "approved": {
+                        "type": "integer"
+                    },
+                    "generated": {
+                        "type": "integer"
+                    },
+                    "stale": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "approved",
+                    "draft",
+                    "generated",
+                    "stale"
+                ]
+            },
+            "StateEnum": {
+                "enum": [
+                    "draft",
+                    "approved",
+                    "generated",
+                    "stale"
+                ],
+                "type": "string",
+                "description": "* `draft` - draft\n* `approved` - approved\n* `generated` - generated\n* `stale` - stale"
             },
             "StatusEnum": {
                 "enum": [

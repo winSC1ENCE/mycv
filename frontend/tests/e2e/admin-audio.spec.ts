@@ -27,13 +27,16 @@ test.describe("admin audio (U5)", () => {
     await page.waitForURL(/\/admin\/audio$/);
     await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
 
-    // Settings: switch on and voice id (autosave).
+    // Settings: both switches on and voice id (autosave).
     const settingsSaved = () =>
       page.waitForResponse(
         (r) => r.url().includes("/api/admin/audio/settings/") && r.request().method() === "PATCH",
       );
     let saved = settingsSaved();
-    await page.getByTestId("audio-enabled").getByRole("switch").check();
+    await page.getByTestId("audio-show-enabled").getByRole("switch").check();
+    expect((await saved).status()).toBe(200);
+    saved = settingsSaved();
+    await page.getByTestId("audio-timetravel-enabled").getByRole("switch").check();
     expect((await saved).status()).toBe(200);
     saved = settingsSaved();
     await page.getByTestId("audio-voice").fill("e2eVoice");
@@ -72,7 +75,10 @@ test.describe("admin audio (U5)", () => {
 
     // Leave the shared DB as found: audio off again.
     saved = settingsSaved();
-    await page.getByTestId("audio-enabled").getByRole("switch").uncheck();
+    await page.getByTestId("audio-show-enabled").getByRole("switch").uncheck();
+    expect((await saved).status()).toBe(200);
+    saved = settingsSaved();
+    await page.getByTestId("audio-timetravel-enabled").getByRole("switch").uncheck();
     expect((await saved).status()).toBe(200);
   });
 

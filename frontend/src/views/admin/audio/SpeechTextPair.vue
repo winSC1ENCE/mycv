@@ -10,6 +10,9 @@
       @update:de="onInput('de', $event)"
       @update:en="onInput('en', $event)"
     />
+    <p class="speech__tags" :data-testid="`${testid}-tags-hint`">
+      {{ t("adminAudio.speech.tagsHint") }}
+    </p>
     <div class="speech__langs">
       <div v-for="l in AUDIO_LANGS" :key="l" class="speech__lang" :data-lang="l">
         <div class="speech__line">
@@ -344,6 +347,11 @@ const nameOf = (id: number): string => props.nameOf(id);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.speech__tags {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 .speech__stale,
 .speech__error {

@@ -17,7 +17,8 @@ function asRadioAudio(audio: GeneratedRadioAudio): RadioAudio {
 describe("radio audio payload vs generated schema", () => {
   it("accepts the generated payload shape", () => {
     const payload: GeneratedRadioAudio = {
-      enabled: true,
+      show: true,
+      timetravel: true,
       langs: ["de", "en"],
       stations: { role: { de: "/media/audio/a.mp3" } },
       chapters: { "12": { en: "/media/audio/b.mp3?sig=x" } },

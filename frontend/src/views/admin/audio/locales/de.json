@@ -14,10 +14,11 @@
     },
     "settings": {
       "title": "Einstellungen",
-      "enabled": "Sprechspur ein",
-      "enabledHint": "Aus: Das Radio bleibt bis auf Rauschen und Effekte stumm, Clips gehen nicht an Besucher.",
+      "show": "Sendung starten",
+      "timetravel": "Zeitreise Podcast",
+      "switchesHint": "Jeder Schalter steuert nur die Sprechspur seines Teils. Aus: Dieser Teil bleibt stumm, seine Clips gehen nicht an Besucher. Rauschen und Übergangston bleiben unverändert.",
       "voiceId": "Voice-ID",
-      "voiceIdHint": "ElevenLabs-Stimme, nur Buchstaben und Ziffern.",
+      "voiceIdHint": "ID einer Stimme aus der ElevenLabs-Bibliothek, nur Buchstaben und Ziffern.",
       "voiceIdInvalid": "Nur Buchstaben und Ziffern sind erlaubt.",
       "model": "Modell",
       "modelHint": "Vorgabe {model}.",
@@ -41,7 +42,8 @@
       "repetition": {
         "opening": "Gleicher Satzanfang wie {others}: \"{phrase}\"",
         "sequence": "Gleiche Wortfolge wie {others}: \"{phrase}\""
-      }
+      },
+      "tagsHint": "Tags in eckigen Klammern wie [pause] oder [thoughtful] sind erlaubt: Sie sind Anweisungen an die Stimme und werden nicht vorgelesen, zählen aber als Zeichen (Kosten)."
     },
     "show": {
       "title": "Sendung",

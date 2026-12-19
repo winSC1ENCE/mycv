@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   clipUrl,
   createClipSpeech,
+  cueOn,
   introKeyOf,
   introUrl,
   type ClipSpeechDeps,
@@ -46,7 +47,8 @@ class FakeAudio extends EventTarget {
 }
 
 const AUDIO: RadioAudio = {
-  enabled: true,
+  show: true,
+  timetravel: true,
   langs: ["de", "en"],
   stations: { role: { de: "/a/role-de.mp3", en: "/a/role-en.mp3" }, stack: { de: "" } },
   chapters: { "12": { de: "/a/c12-de.mp3" }, "13": { de: "/a/c13-de.mp3", en: "/a/c13-en.mp3" } },
@@ -153,7 +155,7 @@ describe("createClipSpeech without sound", () => {
     const station = { kind: "station", id: "role" } as const;
     r.state.audio = null;
     await speech.say("x", "de", station);
-    r.state.audio = { ...AUDIO, enabled: false };
+    r.state.audio = { ...AUDIO, show: false, timetravel: false };
     await speech.say("x", "de", station);
     r.state.audio = AUDIO;
     r.state.on = false;
@@ -183,19 +185,64 @@ describe("createClipSpeech without sound", () => {
     r.state.on = false;
     expect(speech.active()).toBe(false);
     r.state.on = true;
-    r.state.audio = { ...AUDIO, enabled: false };
+    r.state.audio = { ...AUDIO, show: false, timetravel: false };
     expect(speech.active()).toBe(false);
     r.state.audio = null;
     expect(speech.active()).toBe(false);
-    r.state.audio = { enabled: true, langs: [], stations: {}, chapters: {}, intro: {}, outro: {} };
+    r.state.audio = {
+      show: true,
+      timetravel: true,
+      langs: [],
+      stations: {},
+      chapters: {},
+      intro: {},
+      outro: {},
+    };
     expect(speech.active()).toBe(false);
+  });
+
+  it("speaks stations only with show and episodes, intro, outro only with time travel", async () => {
+    const station = { kind: "station", id: "role" } as const;
+    const episode = { kind: "episode", id: 12, intro: true } as const;
+    const outro = { kind: "outro" } as const;
+    expect(cueOn({ ...AUDIO, timetravel: false }, station)).toBe(true);
+    expect(cueOn({ ...AUDIO, timetravel: false }, episode)).toBe(false);
+    expect(cueOn({ ...AUDIO, show: false }, station)).toBe(false);
+    expect(cueOn({ ...AUDIO, show: false }, outro)).toBe(true);
+
+    const speech = createClipSpeech(r.deps);
+    r.state.audio = { ...AUDIO, timetravel: false };
+    await speech.say("x", "de", episode);
+    await speech.say("x", "de", outro);
+    expect(r.created).toHaveLength(0);
+    r.state.audio = { ...AUDIO, show: false };
+    await speech.say("x", "de", station);
+    expect(r.created).toHaveLength(0);
+    void speech.say("x", "de", outro);
+    expect((r.created[0] as FakeAudio).plays).toEqual(["/a/outro-de.mp3"]);
+    speech.stop();
+  });
+
+  it("is active only with a clip in a switched-on part", () => {
+    const speech = createClipSpeech(r.deps);
+    r.state.audio = { ...AUDIO, show: false, timetravel: false };
+    expect(speech.active()).toBe(false);
+    r.state.audio = { ...AUDIO, timetravel: false, stations: {} };
+    expect(speech.active()).toBe(false);
+    r.state.audio = { ...AUDIO, timetravel: false };
+    expect(speech.active()).toBe(true);
+    r.state.audio = { ...AUDIO, show: false, chapters: {}, intro: {}, outro: {} };
+    expect(speech.active()).toBe(false);
+    r.state.audio = { ...AUDIO, show: false };
+    expect(speech.active()).toBe(true);
   });
 
   it("counts a clip in any language when no language is given", () => {
     const r2 = rig(false);
     const speech = createClipSpeech(r2.deps);
     r2.state.audio = {
-      enabled: true,
+      show: true,
+      timetravel: true,
       langs: ["en"],
       stations: { role: { de: "" } },
       chapters: {},

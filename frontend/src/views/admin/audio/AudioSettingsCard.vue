@@ -1,11 +1,18 @@
 <template>
   <AdminCard :title="t('adminAudio.settings.title')" data-testid="audio-settings">
-    <SwitchToggle
-      v-model="form.radio_audio_enabled"
-      :label="t('adminAudio.settings.enabled')"
-      data-testid="audio-enabled"
-    />
-    <p class="hint-line">{{ t("adminAudio.settings.enabledHint") }}</p>
+    <div class="switches">
+      <SwitchToggle
+        v-model="form.radio_audio_show_enabled"
+        :label="t('adminAudio.settings.show')"
+        data-testid="audio-show-enabled"
+      />
+      <SwitchToggle
+        v-model="form.radio_audio_timetravel_enabled"
+        :label="t('adminAudio.settings.timetravel')"
+        data-testid="audio-timetravel-enabled"
+      />
+    </div>
+    <p class="hint-line">{{ t("adminAudio.settings.switchesHint") }}</p>
     <div class="row2">
       <div class="field" :class="{ invalid: !!voiceError }">
         <label for="audio-voice">{{ t("adminAudio.settings.voiceId") }}</label>
@@ -85,7 +92,8 @@ const { t } = useI18n();
 
 function fromSettings(s: AudioSettings): Form {
   return {
-    radio_audio_enabled: s.radio_audio_enabled,
+    radio_audio_show_enabled: s.radio_audio_show_enabled,
+    radio_audio_timetravel_enabled: s.radio_audio_timetravel_enabled,
     radio_voice_id: s.radio_voice_id,
     radio_audio_model: s.radio_audio_model,
     radio_audio_langs: AUDIO_LANGS.filter((l) => s.radio_audio_langs.includes(l)),
@@ -146,6 +154,11 @@ function toggleLang(lang: AudioLang, on: boolean): void {
 </script>
 
 <style scoped>
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
 .hint-line {
   margin: 0 0 12px;
   color: var(--muted);

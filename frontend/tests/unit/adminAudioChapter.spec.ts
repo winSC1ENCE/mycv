@@ -210,7 +210,8 @@ describe("overview audio hints", () => {
 
   it("shows stale and draft counts only when above zero", async () => {
     api.summary.mockResolvedValueOnce({
-      enabled: true,
+      show: true,
+      timetravel: true,
       langs: ["de"],
       counts: { draft: 3, approved: 0, generated: 0, stale: 1 },
       missing: 0,
@@ -225,7 +226,8 @@ describe("overview audio hints", () => {
     );
 
     api.summary.mockResolvedValueOnce({
-      enabled: true,
+      show: true,
+      timetravel: true,
       langs: ["de"],
       counts: { draft: 0, approved: 1, generated: 0, stale: 0 },
       missing: 0,

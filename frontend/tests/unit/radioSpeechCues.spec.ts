@@ -43,7 +43,8 @@ const openEvent = (over: Partial<Extract<PlayerEvent, { type: "OPEN" }>> = {}): 
 });
 
 const AUDIO: RadioAudio = {
-  enabled: true,
+  show: true,
+  timetravel: true,
   langs: ["de", "en"],
   stations: { role: { en: "/a/role-en.mp3" } },
   chapters: {},

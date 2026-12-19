@@ -3,7 +3,9 @@
  * block of `GET /api/cv/` (docs/concept/audio-contract.md, section 7) through
  * one lazily created audio element. Without audio, while it is off, with the
  * sound switched off, before the first user gesture or without a clip it
- * behaves exactly like `noopSpeech` (resolves at once, no element).
+ * behaves exactly like `noopSpeech` (resolves at once, no element). Station
+ * cues speak only while `audio.show` is on, episodes, intro and outro only
+ * while `audio.timetravel` is on (two admin switches).
  */
 import type { SeqItem } from "../core/machine";
 import type { Episode, TimeLane } from "../core/types";
@@ -77,13 +79,27 @@ export function introUrl(
   return urlOf(audio.intro[introKey], lang) ?? urlOf(audio.intro.all, lang);
 }
 
-/** True when the block has at least one clip in `lang` (any language without `lang`). */
+/**
+ * True when the switch of the cue's part is on: `show` for stations,
+ * `timetravel` for episodes (with their intro) and the outro.
+ *
+ * @param audio Audio block of the payload.
+ * @param cue What is spoken.
+ */
+export function cueOn(audio: RadioAudio, cue: SpeechCue): boolean {
+  return cue.kind === "station" ? audio.show : audio.timetravel;
+}
+
+/**
+ * True when a switched-on part of the block has at least one clip in `lang`
+ * (any language without `lang`).
+ */
 function hasClip(audio: RadioAudio, lang: AudioLang | undefined): boolean {
   const groups: (AudioUrls | undefined)[] = [
-    ...Object.values(audio.stations),
-    ...Object.values(audio.chapters),
-    ...Object.values(audio.intro),
-    audio.outro,
+    ...(audio.show ? Object.values(audio.stations) : []),
+    ...(audio.timetravel
+      ? [...Object.values(audio.chapters), ...Object.values(audio.intro), audio.outro]
+      : []),
   ];
   return groups.some((urls) =>
     lang === undefined
@@ -204,7 +220,7 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
   function say(_line: string, lang: AudioLang, cue?: SpeechCue): Promise<void> {
     if (pending !== null) stop();
     const audio = deps.audio();
-    if (cue === undefined || audio === null || !audio.enabled) return Promise.resolve();
+    if (cue === undefined || audio === null || !cueOn(audio, cue)) return Promise.resolve();
     if (!deps.soundOn() || !deps.gesture()) return Promise.resolve();
     const introKey = deps.introKey();
     const queue: string[] = [];
@@ -237,7 +253,7 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
     },
     active(): boolean {
       const audio = deps.audio();
-      if (audio === null || !audio.enabled || !deps.soundOn()) return false;
+      if (audio === null || !deps.soundOn()) return false;
       return hasClip(audio, deps.lang?.());
     },
   };

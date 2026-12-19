@@ -141,10 +141,14 @@ export type AudioUrls = Partial<Record<AudioLang, string>>;
 
 /**
  * Block `audio` of `GET /api/cv/` (docs/concept/audio-contract.md, section 3);
- * `null` while the spoken track is switched off.
+ * `null` while both admin switches are off. `stations` is empty while `show`
+ * is off; `chapters`, `intro` and `outro` are empty while `timetravel` is off.
  */
 export interface RadioAudio {
-  enabled: boolean;
+  /** Station speech on ("Sendung starten"). */
+  show: boolean;
+  /** Time travel speech on (episodes, intro, outro). */
+  timetravel: boolean;
   langs: AudioLang[];
   stations: Partial<Record<StationId, AudioUrls>>;
   /** Key = chapter id as string. */

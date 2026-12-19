@@ -66,7 +66,7 @@ function clip(id: number, over: Partial<AudioClip> = {}): AudioClip {
     text: "Hello",
     lang: "en",
     voice_id: "voice1",
-    model: "eleven_multilingual_v2",
+    model: "eleven_v3",
     settings: { stability: 0.5, use_speaker_boost: true },
     text_hash: "0123456789abcdef0123",
     characters: 5,
@@ -81,7 +81,7 @@ function clip(id: number, over: Partial<AudioClip> = {}): AudioClip {
 function plan(over: Partial<AudioPlan> = {}): AudioPlan {
   return {
     voice_id: "e2eVoice",
-    model: "eleven_multilingual_v2",
+    model: "eleven_v3",
     settings: { stability: 0.5 },
     ready: true,
     problems: ["no_api_key"],
@@ -168,9 +168,10 @@ describe("AdminAudioView", () => {
       }),
     );
     api.getSettings.mockResolvedValue({
-      radio_audio_enabled: false,
+      radio_audio_show_enabled: false,
+      radio_audio_timetravel_enabled: false,
       radio_voice_id: "",
-      radio_audio_model: "eleven_multilingual_v2",
+      radio_audio_model: "eleven_v3",
       radio_audio_langs: ["de", "en"],
       updated_at: "2026-12-19T09:00:00Z",
     });
@@ -187,7 +188,8 @@ describe("AdminAudioView", () => {
       st(4, { kind: "intro", key: "all", text: "Willkommen" }),
     ]);
     api.summary.mockResolvedValue({
-      enabled: false,
+      show: false,
+      timetravel: false,
       langs: ["de", "en"],
       counts: { draft: 2, approved: 0, generated: 1, stale: 1 },
       missing: 1,
@@ -224,9 +226,10 @@ describe("AdminAudioView", () => {
       st(id, { text: p.text, updated_at: "2026-12-19T12:00:00Z" }),
     );
     api.updateSettings.mockImplementation(async (p: Record<string, unknown>) => ({
-      radio_audio_enabled: true,
+      radio_audio_show_enabled: true,
+      radio_audio_timetravel_enabled: false,
       radio_voice_id: "",
-      radio_audio_model: "eleven_multilingual_v2",
+      radio_audio_model: "eleven_v3",
       radio_audio_langs: ["de", "en"],
       ...p,
       updated_at: "2026-12-19T09:30:00Z",
@@ -393,15 +396,38 @@ describe("AdminAudioView", () => {
     expect(audios[0].pause).toHaveBeenCalled();
   });
 
+  it("shows both audio switches, the transition hint and the tag hint", async () => {
+    const w = await mountView();
+    const settings = w.get("[data-testid=audio-settings]").text();
+    expect(settings).toContain("Sendung starten");
+    expect(settings).toContain("Zeitreise Podcast");
+    expect(settings).toContain("Übergangston");
+    expect(w.get("[data-testid=speech-station-role-tags-hint]").text()).toContain("[pause]");
+    await w.get("[data-testid=audio-timetravel-enabled] input").setValue(true);
+    await vi.advanceTimersByTimeAsync(800);
+    await flushPromises();
+    expect(api.updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        radio_audio_show_enabled: false,
+        radio_audio_timetravel_enabled: true,
+      }),
+    );
+    const en = (await mountView("en")).get("[data-testid=audio-settings]").text();
+    expect(en).toContain("Start show");
+    expect(en).toContain("Time travel podcast");
+    expect(en).toContain("transition sound are unaffected");
+  });
+
   it("autosaves the settings with the version token and validates the voice id", async () => {
     const w = await mountView();
-    await w.get("[data-testid=audio-enabled] input").setValue(true);
+    await w.get("[data-testid=audio-show-enabled] input").setValue(true);
     await vi.advanceTimersByTimeAsync(800);
     await flushPromises();
     expect(api.updateSettings).toHaveBeenCalledWith({
-      radio_audio_enabled: true,
+      radio_audio_show_enabled: true,
+      radio_audio_timetravel_enabled: false,
       radio_voice_id: "",
-      radio_audio_model: "eleven_multilingual_v2",
+      radio_audio_model: "eleven_v3",
       radio_audio_langs: ["de", "en"],
       expected_updated_at: "2026-12-19T09:00:00Z",
     });

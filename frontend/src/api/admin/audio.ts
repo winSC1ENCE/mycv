@@ -76,7 +76,7 @@ export const INTRO_KEYS = ["all", "work", "education", "hobby", "project", "mile
 export type IntroKey = (typeof INTRO_KEYS)[number];
 export const SPEECH_TEXT_MAX_CHARS = 2000;
 export const CHARS_PER_SECOND = 15;
-export const DEFAULT_AUDIO_MODEL = "eleven_multilingual_v2";
+export const DEFAULT_AUDIO_MODEL = "eleven_v3";
 
 /** `code` of an axios error body, or null. */
 export function audioErrorCode(err: unknown): string | null {

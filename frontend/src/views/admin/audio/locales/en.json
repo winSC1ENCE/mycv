@@ -14,10 +14,11 @@
     },
     "settings": {
       "title": "Settings",
-      "enabled": "Audio track on",
-      "enabledHint": "Off: the radio stays silent apart from noise and effects, clips are not delivered to visitors.",
+      "show": "Start show",
+      "timetravel": "Time travel podcast",
+      "switchesHint": "Each switch only controls the speech of its part. Off: that part stays silent and its clips are not delivered to visitors. Noise and transition sound are unaffected.",
       "voiceId": "Voice ID",
-      "voiceIdHint": "ElevenLabs voice, letters and digits only.",
+      "voiceIdHint": "ID of a voice from the ElevenLabs library, letters and digits only.",
       "voiceIdInvalid": "Only letters and digits are allowed.",
       "model": "Model",
       "modelHint": "Default {model}.",
@@ -41,7 +42,8 @@
       "repetition": {
         "opening": "Same sentence start as {others}: \"{phrase}\"",
         "sequence": "Same words as {others}: \"{phrase}\""
-      }
+      },
+      "tagsHint": "Tags in square brackets like [pause] or [thoughtful] are allowed: they are instructions for the voice and are not read aloud, but they count as characters (cost)."
     },
     "show": {
       "title": "Show",

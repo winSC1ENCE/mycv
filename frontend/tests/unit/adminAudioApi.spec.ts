@@ -86,8 +86,8 @@ describe("audioApi", () => {
   });
 
   it("reads and patches the settings, reads the summary", async () => {
-    get.mockResolvedValue({ data: { radio_audio_enabled: true } });
-    expect(await audioApi.getSettings()).toEqual({ radio_audio_enabled: true });
+    get.mockResolvedValue({ data: { radio_audio_show_enabled: true } });
+    expect(await audioApi.getSettings()).toEqual({ radio_audio_show_enabled: true });
     expect(get).toHaveBeenLastCalledWith("/admin/audio/settings/");
     await audioApi.updateSettings({ radio_voice_id: "abc", expected_updated_at: "t" });
     expect(patch).toHaveBeenLastCalledWith("/admin/audio/settings/", {
@@ -146,6 +146,6 @@ describe("audio error helpers and constants", () => {
     expect(INTRO_KEYS).toEqual(["all", "work", "education", "hobby", "project", "milestone"]);
     expect(SPEECH_TEXT_MAX_CHARS).toBe(2000);
     expect(CHARS_PER_SECOND).toBe(15);
-    expect(DEFAULT_AUDIO_MODEL).toBe("eleven_multilingual_v2");
+    expect(DEFAULT_AUDIO_MODEL).toBe("eleven_v3");
   });
 });

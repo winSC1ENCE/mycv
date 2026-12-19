@@ -13,7 +13,8 @@ const clip = (name: string): string => `/media-e2e/audio/${name}.mp3`;
 
 /** Audio block: EN clips for the public chapters (not 14), the intros all and work, the outro. */
 const AUDIO = {
-  enabled: true,
+  show: true,
+  timetravel: true,
   langs: ["de", "en"],
   stations: { role: { de: clip("role-de"), en: clip("role-en") } },
   chapters: Object.fromEntries(
@@ -178,9 +179,20 @@ test.describe("radio audio", () => {
     await waitPlays(page, [clip("role-en")]);
   });
 
+  test("show off: no station clip in the show", async ({ page }) => {
+    await load(page, { ...AUDIO, show: false, stations: {} });
+    await page.getByTestId(TID.start).click();
+    await expect(page.locator(".pl.open")).toBeVisible();
+    await page.waitForTimeout(500);
+    const rec = await recorded(page);
+    expect(rec.created).toBe(0);
+    expect(rec.plays).toEqual([]);
+  });
+
   for (const [name, audio] of [
     ["null", null],
-    ["switched off", { ...AUDIO, enabled: false }],
+    ["switched off", { ...AUDIO, show: false, timetravel: false }],
+    ["time travel off", { ...AUDIO, timetravel: false, chapters: {}, intro: {}, outro: {} }],
   ] as const) {
     test(`disabled (${name}): no Audio element, bursts unchanged`, async ({ page }) => {
       await load(page, audio);

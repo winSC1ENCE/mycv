@@ -71,7 +71,8 @@ import RadioView from "@/radio/views/RadioView.vue";
 import { useRadioSoundStore } from "@/radio/stores/sound";
 
 const AUDIO: RadioAudio = {
-  enabled: true,
+  show: true,
+  timetravel: true,
   langs: ["de", "en"],
   stations: { role: { de: "/a/role-de.mp3", en: "/a/role-en.mp3" } },
   chapters: {},

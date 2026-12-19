@@ -684,6 +684,12 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
     Bestaetigung mit Zeichen und Kosten). `SpeechText.audio = {match: current | outdated |
     none, differs: [text, voice, model, settings]}` aus dem neuesten Clip des Texts
     (`state.latest_clips`, eine Abfrage).
+- **Nachtrag Welle 3b** (2026-12-19):
+  - Admin: `POST /api/admin/speech-texts/approve-drafts/` (alle Entwuerfe mit Text abnehmen,
+    `preview` zaehlt nur) und Audio-Seite mit Reitern und kompakten Zeilen (Abschnitt 6).
+  - Startseite: "Sendung starten" zeigt `ca. N Min.` aus der Summe der Stationsdauern
+    (`showDurationMs`): Clip-Laenge, wenn die Sendung spricht (Schalter `show`, Ton an,
+    Laenge bekannt), sonst die Textdauer wie im Player. Vorher pauschal 9 s je Station.
 
 Offene Punkte:
 - `active()` kennt den Modus nicht: ist nur `show` an, wartet die Zeitreise trotzdem auf

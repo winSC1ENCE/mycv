@@ -11,7 +11,7 @@ Order of the checks:
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from typing import Final
+from typing import Any, Final
 
 from apps.cv import models
 
@@ -23,6 +23,15 @@ APPROVED: Final = "approved"
 GENERATED: Final = "generated"
 STALE: Final = "stale"
 STATES: Final = (DRAFT, APPROVED, GENERATED, STALE)
+
+#: Audio match of a speech text: its clip fits the current text, voice, model and
+#: settings / only an older clip exists / no clip at all.
+AUDIO_CURRENT: Final = "current"
+AUDIO_OUTDATED: Final = "outdated"
+AUDIO_NONE: Final = "none"
+AUDIO_MATCHES: Final = (AUDIO_CURRENT, AUDIO_OUTDATED, AUDIO_NONE)
+#: What can differ between an older clip and the current state.
+AUDIO_DIFFS: Final = ("text", "voice", "model", "settings")
 
 
 def primary_person(*, published_only: bool) -> models.Person | None:
@@ -117,3 +126,56 @@ def used_hashes(person: models.Person | None) -> set[str]:
     if person is None:
         return set()
     return {current_hash(st, person) for st in models.SpeechText.objects.only("text")}
+
+
+def latest_clips(texts: Iterable[models.SpeechText]) -> dict[int, models.AudioClip]:
+    """Load the newest clip generated for each of ``texts`` with one query.
+
+    Args:
+        texts: Speech texts.
+
+    Returns:
+        Newest clip by speech text id; texts without any clip are missing.
+    """
+    ids = [st.pk for st in texts]
+    if not ids:
+        return {}
+    newest: dict[int, models.AudioClip] = {}
+    for clip in models.AudioClip.objects.filter(speech_text_id__in=ids).order_by(
+        "speech_text_id", "-created_at", "-id"
+    ):
+        assert clip.speech_text_id is not None
+        newest.setdefault(clip.speech_text_id, clip)
+    return newest
+
+
+def audio_match(
+    st: models.SpeechText,
+    person: models.Person,
+    current: models.AudioClip | None,
+    latest: models.AudioClip | None,
+) -> dict[str, Any]:
+    """Tell whether the radio has a clip that fits the speech text as it is now.
+
+    Args:
+        st: Speech text.
+        person: Owner whose voice and model are used.
+        current: Clip of the current hash, if any.
+        latest: Newest clip generated for this text, if any.
+
+    Returns:
+        ``{"match": "current" | "outdated" | "none", "differs": [...]}``;
+        ``differs`` lists what changed since ``latest`` (text, voice, model,
+        settings) and is empty unless the match is ``outdated``.
+    """
+    if current is not None:
+        return {"match": AUDIO_CURRENT, "differs": []}
+    if latest is None:
+        return {"match": AUDIO_NONE, "differs": []}
+    checks = {
+        "text": latest.text != st.text,
+        "voice": latest.voice_id != person.radio_voice_id,
+        "model": latest.model != person.radio_audio_model,
+        "settings": latest.settings != DEFAULT_VOICE_SETTINGS,
+    }
+    return {"match": AUDIO_OUTDATED, "differs": [name for name in AUDIO_DIFFS if checks[name]]}

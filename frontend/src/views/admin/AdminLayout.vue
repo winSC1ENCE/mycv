@@ -165,6 +165,11 @@ const navItems: NavItem[] = [
   { name: "admin-media", key: "media", icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4" },
   { name: "admin-legal", key: "legal", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
   {
+    name: "admin-audio",
+    key: "audio",
+    icon: "M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4",
+  },
+  {
     name: "admin-access",
     key: "access",
     icon: "M10 14a4 4 0 0 1 0-6l3-3a4 4 0 0 1 6 6l-1.5 1.5M14 10a4 4 0 0 1 0 6l-3 3a4 4 0 0 1-6-6l1.5-1.5",

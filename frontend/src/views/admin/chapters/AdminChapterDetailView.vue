@@ -145,6 +145,8 @@
         <SwitchToggle v-model="draft.show_in_pdf" :label="t('adminChapters.fields.show_in_pdf')" />
       </AdminCard>
 
+      <ChapterSpeechCard v-if="draft.id" :chapter-id="draft.id" :revision="draft.updated_at" />
+
       <ChapterMediaSection :chapter-id="draft.id" />
 
       <p v-if="serverMsg('_')" class="error" role="alert">{{ serverMsg("_") }}</p>
@@ -209,6 +211,7 @@ import {
 import ChapterCertificates from "./ChapterCertificates.vue";
 import ChapterDateField from "./ChapterDateField.vue";
 import ChapterMediaSection from "./ChapterMediaSection.vue";
+import ChapterSpeechCard from "./ChapterSpeechCard.vue";
 import { registerChapterLocales } from "./registerLocales";
 
 registerChapterLocales();

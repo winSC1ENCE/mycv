@@ -79,3 +79,19 @@ class LanguageAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 @admin.register(models.PrivacySection)
 class PrivacySectionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = ("key", "title", "order", "is_visible")
+
+
+@admin.register(models.SpeechText)
+class SpeechTextAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("kind", "chapter", "key", "lang", "status", "updated_at")
+    list_filter = ("kind", "lang", "status")
+    search_fields = ("text",)
+    raw_id_fields = ("chapter",)
+
+
+@admin.register(models.AudioClip)
+class AudioClipAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = ("text_hash", "lang", "voice_id", "model", "characters", "created_at")
+    list_filter = ("lang",)
+    search_fields = ("text_hash", "text")
+    raw_id_fields = ("speech_text",)

@@ -139,6 +139,8 @@ export type Effect =
   | { type: "fx"; call: FxCall }
   | { type: "speechSay"; index: number; token: number; quiet: boolean }
   | { type: "speechStop" }
+  /** Speak the outro (end of an automatic time travel with speech); no `SPEECH_DONE`. */
+  | { type: "speechOutro" }
   | { type: "speechPause" }
   | { type: "speechResume" }
   | { type: "startLoop" }
@@ -189,7 +191,9 @@ function show(s: PlayerState, n: number, opt: { instant?: boolean; quiet?: boole
   const token = s.token + 1;
   const effects: Effect[] = [{ type: "cancelTimer", name: "swap" }];
   if (n >= s.seq.length) {
-    effects.push({ type: "speechStop" }, { type: "render", index: s.seq.length });
+    effects.push({ type: "speechStop" });
+    if (s.mode === "time" && s.auto && s.speech) effects.push({ type: "speechOutro" });
+    effects.push({ type: "render", index: s.seq.length });
     return done(
       { ...s, token, index: s.seq.length, ended: true, auto: false, elapsed: 0, out: false },
       effects,

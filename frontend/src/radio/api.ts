@@ -2,13 +2,14 @@ import { fetchCv } from "@/api/client";
 import type { Cv } from "@/api/types";
 import type { ApiLanguage, ApiStackEntry } from "./core/profile";
 import type { RadioPalette } from "./core/palette";
-import type { Chapter, RadioData, RadioPerson } from "./types";
+import type { Chapter, RadioAudio, RadioData, RadioPerson } from "./types";
 
 type CvWithChapters = Cv & {
   chapters?: Chapter[];
   stack?: ApiStackEntry[];
   languages?: ApiLanguage[];
   palette?: RadioPalette;
+  audio?: RadioAudio | null;
 };
 
 interface FixtureFile {
@@ -32,6 +33,7 @@ async function fixtureResult(): Promise<RadioData> {
     stack: [],
     languages: [],
     palette: null,
+    audio: null,
     source: "fixture",
   };
 }
@@ -65,6 +67,7 @@ export async function loadRadioData(): Promise<RadioData> {
         stack: cv.stack ?? [],
         languages: cv.languages ?? [],
         palette: cv.palette ?? null,
+        audio: cv.audio ?? null,
         source: "api",
       };
     }

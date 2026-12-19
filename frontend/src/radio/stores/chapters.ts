@@ -5,7 +5,7 @@ import { activeLanes, filterVisible, groupByLane, sortChapters } from "../chapte
 import { buildRadioModel } from "../core/mapping";
 import { profileFromApi, type ApiLanguage, type ApiStackEntry } from "../core/profile";
 import type { RadioPalette } from "../core/palette";
-import type { Chapter, RadioPerson } from "../types";
+import type { Chapter, RadioAudio, RadioPerson } from "../types";
 import { useLocaleStore } from "@/stores/locale";
 
 const EMPTY_PERSON: RadioPerson = {
@@ -24,6 +24,8 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
   const languages = ref<ApiLanguage[]>([]);
   /** Palette of the CV payload; null keeps the static tokens. */
   const palette = ref<RadioPalette | null>(null);
+  /** Spoken track of the CV payload; null while it is off. */
+  const audio = ref<RadioAudio | null>(null);
   const locale = useLocaleStore();
   /** Reference date of the axis and durations; set at every load. */
   const now = ref(new Date());
@@ -68,6 +70,7 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
       stack.value = data.stack;
       languages.value = data.languages;
       palette.value = data.palette;
+      audio.value = data.audio;
       source.value = data.source;
     } catch (err) {
       error.value = err instanceof Error ? err.message : "Failed to load";
@@ -94,6 +97,8 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
       .then((data) => {
         raw.value = data.chapters;
         accessGranted.value = data.accessGranted;
+        // Signed chapter clip URLs expire like the media URLs.
+        audio.value = data.audio;
       })
       .catch(() => undefined)
       .finally(() => {
@@ -114,6 +119,7 @@ export const useRadioChaptersStore = defineStore("radioChapters", () => {
     locked,
     profile,
     palette,
+    audio,
     model,
     load,
     reloadForMedia,

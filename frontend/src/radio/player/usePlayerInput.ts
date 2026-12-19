@@ -55,7 +55,8 @@ export function usePlayerInput(targets: InputTargets): { refresh: () => void } {
 
   const swipe = useSwipe(targets.root, {
     axes: () => (targets.scrolls() ? "x" : "xy"),
-    ignore: (e) => (e.target as Element | null)?.closest("button,a,input,.tlbox") != null,
+    ignore: (e) =>
+      (e.target as Element | null)?.closest("button,a,input,.tlbox,[role=slider]") != null,
     start: () => {
       player.dispatch({ type: "HOLD_END" });
     },
@@ -110,6 +111,8 @@ export function usePlayerInput(targets: InputTargets): { refresh: () => void } {
     if (!player.open || document.querySelector("dialog[open]") !== null) return;
     const target = e.target as Element | null;
     if (target?.closest?.(".tlbox") != null) return;
+    // The progress slider uses the arrow keys to seek.
+    if (e.key !== "Escape" && target?.closest?.("[role=slider]") != null) return;
     if (e.key === "Escape") player.leave();
     else if (e.key === "ArrowRight") player.showNext();
     else if (e.key === "ArrowLeft") player.showPrev();

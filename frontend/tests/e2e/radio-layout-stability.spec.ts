@@ -247,7 +247,9 @@ for (const { scenario } of runs()) {
         [
           "scrub on the lanes",
           async () => {
-            const lanes = page.getByRole("slider");
+            const lanes = page.getByRole("slider", {
+              name: /Zeitreise: Folge wählen|Time travel: choose an episode/,
+            });
             const box = await lanes.boundingBox();
             if (box === null) throw new Error("no lanes slider");
             await page.mouse.click(box.x + box.width * 0.3, box.y + box.height / 2);

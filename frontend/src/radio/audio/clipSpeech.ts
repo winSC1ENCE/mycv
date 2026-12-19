@@ -6,10 +6,14 @@
  * behaves exactly like `noopSpeech` (resolves at once, no element). Station
  * cues speak only while `audio.show` is on, episodes, intro and outro only
  * while `audio.timetravel` is on (two admin switches).
+ *
+ * The clip lengths of `audio.durations` give the player the real chapter
+ * duration before a clip loads; while a clip plays, the element's own duration
+ * wins. `position` and `seek` work over all clips of one say (intro + episode).
  */
 import type { SeqItem } from "../core/machine";
 import type { Episode, TimeLane } from "../core/types";
-import type { SpeechCue, SpeechPort } from "../player/ports";
+import type { SpeechCue, SpeechPort, SpeechPosition } from "../player/ports";
 import type { AudioIntroKey, AudioLang, AudioUrls, RadioAudio } from "../types";
 
 export interface ClipSpeechDeps {
@@ -27,8 +31,9 @@ export interface ClipSpeechDeps {
   createAudio?: () => HTMLAudioElement;
 }
 
-/** Clip-playing speech port with `active()` always present. */
-export type ClipSpeech = SpeechPort & { active(): boolean };
+/** Clip-playing speech port with the optional members always present. */
+export type ClipSpeech = SpeechPort &
+  Required<Pick<SpeechPort, "active" | "clipMs" | "position" | "seek">>;
 
 const urlOf = (urls: AudioUrls | undefined, lang: AudioLang): string | null => {
   const url = urls?.[lang];
@@ -132,9 +137,28 @@ export function introKeyOf(
   return lanes.size === 1 && modelLanes.length > 1 && only !== undefined ? only : "all";
 }
 
-/** One running `say`: remaining clips and the resolver of its promise. */
+/** Clips that `say` plays for a cue (intro first), or an empty list when it stays silent. */
+function clipsOf(
+  audio: RadioAudio,
+  cue: SpeechCue,
+  lang: AudioLang,
+  introKey: AudioIntroKey,
+): string[] {
+  const urls: string[] = [];
+  if (cue.kind === "episode" && cue.intro) {
+    const intro = introUrl(audio, lang, introKey);
+    if (intro !== null) urls.push(intro);
+  }
+  const main = clipUrl(audio, cue, lang, introKey);
+  if (main !== null) urls.push(main);
+  return urls;
+}
+
+/** One running `say`: its clips, the playing one and the resolver of its promise. */
 interface Pending {
-  queue: string[];
+  urls: string[];
+  /** Index of the clip in the element. */
+  i: number;
   resolve: () => void;
 }
 
@@ -162,6 +186,24 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
     return element;
   }
 
+  /** True when `say` may make sound now (data, switch of the cue, sound, gesture). */
+  function audible(cue: SpeechCue | undefined): RadioAudio | null {
+    const audio = deps.audio();
+    if (cue === undefined || audio === null || !cueOn(audio, cue)) return null;
+    if (!deps.soundOn() || !deps.gesture()) return null;
+    return audio;
+  }
+
+  /** Length of clip `k` of the running say [ms]; the loaded element knows best. */
+  function lengthAt(p: Pending, k: number): number {
+    const url = p.urls[k] ?? "";
+    if (k === p.i && element !== null) {
+      const own = element.duration;
+      if (Number.isFinite(own) && own > 0) return own * 1000;
+    }
+    return deps.audio()?.durations?.[url] ?? 0;
+  }
+
   function finish(): void {
     const p = pending;
     pending = null;
@@ -170,21 +212,36 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
   }
 
   function onDone(): void {
-    if (pending !== null) playNext();
-  }
-
-  function playNext(): void {
     const p = pending;
     if (p === null) return;
-    const url = p.queue.shift();
+    load(p, p.i + 1, 0);
+  }
+
+  /** Put clip `k` of `p` into the element at `offset` [ms] and play it unless paused. */
+  function load(p: Pending, k: number, offset: number): void {
+    const url = p.urls[k];
     if (url === undefined) {
       finish();
       return;
     }
+    p.i = k;
     const a = el();
     a.src = url;
+    // Before the metadata loads this sets the default start position (HTML media spec).
+    a.currentTime = offset / 1000;
     if (paused) return;
     start(a, p);
+  }
+
+  /** Clip index and offset inside it [ms] for position `ms` of the say. */
+  function locate(p: Pending, ms: number): { k: number; offset: number } {
+    let rest = Math.max(0, ms);
+    for (let k = 0; k < p.urls.length; k++) {
+      const len = lengthAt(p, k);
+      if (rest < len || k === p.urls.length - 1) return { k, offset: Math.min(rest, len) };
+      rest -= len;
+    }
+    return { k: 0, offset: 0 };
   }
 
   function start(a: HTMLAudioElement, p: Pending): void {
@@ -217,30 +274,38 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
     finish();
   }
 
-  function say(_line: string, lang: AudioLang, cue?: SpeechCue): Promise<void> {
-    if (pending !== null) stop();
-    const audio = deps.audio();
-    if (cue === undefined || audio === null || !cueOn(audio, cue)) return Promise.resolve();
-    if (!deps.soundOn() || !deps.gesture()) return Promise.resolve();
-    const introKey = deps.introKey();
-    const queue: string[] = [];
-    if (cue.kind === "episode" && cue.intro) {
-      const intro = introUrl(audio, lang, introKey);
-      if (intro !== null) queue.push(intro);
+  function seek(ms: number): boolean {
+    const p = pending;
+    if (p === null) return false;
+    const { k, offset } = locate(p, ms);
+    if (k === p.i && element !== null) {
+      element.currentTime = offset / 1000;
+      return true;
     }
-    const main = clipUrl(audio, cue, lang, introKey);
-    if (main !== null) queue.push(main);
-    if (queue.length === 0) return Promise.resolve();
+    attempt += 1;
+    load(p, k, offset);
+    return true;
+  }
+
+  function say(_line: string, lang: AudioLang, cue?: SpeechCue, at = 0): Promise<void> {
+    if (pending !== null) stop();
+    const audio = audible(cue);
+    if (audio === null || cue === undefined) return Promise.resolve();
+    const urls = clipsOf(audio, cue, lang, deps.introKey());
+    if (urls.length === 0) return Promise.resolve();
     return new Promise<void>((resolve) => {
-      pending = { queue, resolve };
+      const p: Pending = { urls, i: 0, resolve };
+      pending = p;
       paused = false;
-      playNext();
+      const { k, offset } = at > 0 ? locate(p, at) : { k: 0, offset: 0 };
+      load(p, k, offset);
     });
   }
 
   return {
     say,
     stop,
+    seek,
     pause(): void {
       if (pending === null || element === null) return;
       paused = true;
@@ -255,6 +320,32 @@ export function createClipSpeech(deps: ClipSpeechDeps): ClipSpeech {
       const audio = deps.audio();
       if (audio === null || !deps.soundOn()) return false;
       return hasClip(audio, deps.lang?.());
+    },
+    clipMs(cue: SpeechCue, lang: AudioLang): number | null {
+      const audio = audible(cue);
+      if (audio === null) return null;
+      const urls = clipsOf(audio, cue, lang, deps.introKey());
+      if (urls.length === 0) return null;
+      let total = 0;
+      for (const url of urls) {
+        const len = audio.durations?.[url];
+        if (len === undefined || len <= 0) return null;
+        total += len;
+      }
+      return total;
+    },
+    position(): SpeechPosition | null {
+      const p = pending;
+      if (p === null || element === null) return null;
+      let ms = 0;
+      let total = 0;
+      for (let k = 0; k < p.urls.length; k++) {
+        const len = lengthAt(p, k);
+        total += len;
+        if (k < p.i) ms += len;
+      }
+      ms += element.currentTime * 1000;
+      return total > 0 ? { ms: Math.min(ms, total), total } : null;
     },
   };
 }

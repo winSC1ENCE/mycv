@@ -48,7 +48,12 @@ export interface AudioPlanScope {
   kind?: SpeechKind;
   chapter_kind?: ChapterKindFilter;
   lang?: AudioLang;
+  /** Only this speech text (the "generate audio" button of one entry). */
+  speech_text?: number;
 }
+
+/** Does the radio have a clip for the text as it is now? */
+export type AudioMatch = Schemas["AudioMatch"];
 
 export type AudioGeneratedItem = Schemas["GeneratedClip"];
 export type AudioGenerateResult = Schemas["AudioGenerateResult"];

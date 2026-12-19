@@ -25,6 +25,7 @@
       "on": "Sound: on. Activate to mute",
       "off": "Sound: off. Activate to turn on"
     },
+    "seek": "Position in the chapter",
     "rest": "Left {time} until the end",
     "end": {
       "title": {

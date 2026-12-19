@@ -25,8 +25,10 @@ export type Mode = "cv" | "time";
 /** Item of the playing sequence. */
 export interface SeqItem {
   id: number | string;
-  /** Duration in auto mode [ms]. */
+  /** Duration in auto mode [ms]: the clip length while a clip speaks, else `base`. */
   dur: number;
+  /** Duration from the text length [ms] (`durOf`); missing = `dur`. */
+  base?: number;
   /** Year shown on the flip clock [year]; 0 for the show. */
   year: number;
 }
@@ -96,7 +98,10 @@ export type PlayerEvent =
   | { type: "SHOW"; index: number; instant?: boolean; quiet?: boolean }
   | { type: "NEXT" }
   | { type: "PREV" }
-  | { type: "TICK"; dt: number }
+  /** Frame step; `speech` = position of the running say (it drives the time while it plays). */
+  | { type: "TICK"; dt: number; speech?: { ms: number; total: number } | null }
+  /** Move inside the current chapter to `ms` (progress bar). */
+  | { type: "SEEK"; ms: number }
   | { type: "TIMER"; name: TimerName; token: number }
   | { type: "UNBLUR"; token: number }
   | { type: "TOGGLE_PLAY" }
@@ -109,8 +114,11 @@ export type PlayerEvent =
   | { type: "FILTER_CHANGED"; seq: SeqItem[]; index: number }
   | { type: "DATA_CHANGED"; seq: SeqItem[] }
   | { type: "SPEECH_DONE"; token: number }
-  /** The speech port can (or can no longer) make sound: sound switch, audio block, language. */
-  | { type: "SPEECH_ACTIVE_CHANGED"; speech: boolean }
+  /**
+   * The speech port can (or can no longer) make sound: sound switch, audio block,
+   * language. `seq` carries the durations that follow from it (clip or text length).
+   */
+  | { type: "SPEECH_ACTIVE_CHANGED"; speech: boolean; seq?: SeqItem[] }
   | { type: "SIG_JITTER"; rnd: number }
   | { type: "REDUCE_CHANGED"; reduce: boolean }
   | {
@@ -139,8 +147,10 @@ export type Effect =
   | { type: "roll"; year: number; ms: number }
   | { type: "flip"; year: number }
   | { type: "fx"; call: FxCall }
-  | { type: "speechSay"; index: number; token: number; quiet: boolean }
+  /** Speak chapter `index`; `at` = start position inside its clips [ms]. */
+  | { type: "speechSay"; index: number; token: number; quiet: boolean; at?: number }
   | { type: "speechStop" }
+  | { type: "speechSeek"; ms: number }
   /** Speak the outro (end of an automatic time travel with speech); no `SPEECH_DONE`. */
   | { type: "speechOutro" }
   | { type: "speechPause" }
@@ -326,7 +336,7 @@ function togglePlay(s: PlayerState): Result {
   } else if (s.spoken && !s.audioDone) {
     effects.push({ type: "speechResume" });
   } else if (!s.spoken && s.index < s.seq.length) {
-    effects.push({ type: "speechSay", index: s.index, token: s.token, quiet: true });
+    effects.push({ type: "speechSay", index: s.index, token: s.token, quiet: true, at: s.elapsed });
     return done({ ...s, auto, spoken: true, audioDone: !s.speech }, effects);
   }
   return done({ ...s, auto }, effects);
@@ -352,10 +362,16 @@ export function reduce(s: PlayerState, e: PlayerEvent): Result {
       return s.open ? show(s, Math.max(0, s.index - 1), {}) : done(s);
     case "TICK": {
       if (!s.open || s.held || s.warp !== 0 || !s.auto || s.index >= s.seq.length) return done(s);
+      // A playing clip drives the time; the chapter lasts exactly as long as its clips.
+      if (e.speech && s.spoken && !s.audioDone) {
+        return done({ ...s, elapsed: e.speech.ms, dur: e.speech.total });
+      }
       const elapsed = s.elapsed + Math.min(DT_CAP_MS, e.dt);
       if (elapsed >= s.dur && s.audioDone) return show({ ...s, elapsed }, s.index + 1, {});
       return done({ ...s, elapsed });
     }
+    case "SEEK":
+      return seek(s, e.ms);
     case "TIMER":
       return timer(s, e.name, e.token);
     case "UNBLUR":
@@ -404,9 +420,15 @@ export function reduce(s: PlayerState, e: PlayerEvent): Result {
       return dataChanged(s, e.seq);
     case "SPEECH_DONE":
       return done(e.token === s.token ? { ...s, audioDone: true } : s);
-    case "SPEECH_ACTIVE_CHANGED":
+    case "SPEECH_ACTIVE_CHANGED": {
       // Applies from the next spoken chapter on; a running say ends with its SPEECH_DONE.
-      return done({ ...s, speech: e.speech });
+      if (e.seq === undefined || e.seq.length !== s.seq.length)
+        return done({ ...s, speech: e.speech });
+      const item = e.seq[s.index];
+      const speaking = s.spoken && !s.audioDone;
+      const dur = item === undefined || speaking ? s.dur : item.dur;
+      return done({ ...s, speech: e.speech, seq: e.seq, dur });
+    }
     case "SIG_JITTER":
       return s.open && !s.reduce && s.warp === 0 && s.tune === null
         ? done({ ...s, signal: e.rnd < 0.18 ? 4 : 5 })
@@ -418,6 +440,25 @@ export function reduce(s: PlayerState, e: PlayerEvent): Result {
     case "TUNE_FRAME":
       return tuneFrame(s, e.now, e.token);
   }
+}
+
+/**
+ * Move inside the current chapter (click or drag on the progress bar, arrow keys).
+ * A running say jumps along; a finished one starts again at `ms` (auto) or when
+ * play is pressed (paused).
+ */
+function seek(s: PlayerState, target: number): Result {
+  if (!s.open || s.warp !== 0 || s.index >= s.seq.length) return done(s);
+  const ms = clamp(target, 0, s.dur);
+  const next: PlayerState = { ...s, elapsed: ms };
+  if (s.spoken && !s.audioDone) return done(next, [{ type: "speechSeek", ms }]);
+  if (s.spoken && s.speech && ms < s.dur) {
+    if (!s.auto) return done({ ...next, spoken: false });
+    return done({ ...next, audioDone: false }, [
+      { type: "speechSay", index: s.index, token: s.token, quiet: true, at: ms },
+    ]);
+  }
+  return done(next);
 }
 
 function timer(s: PlayerState, name: TimerName, token: number): Result {

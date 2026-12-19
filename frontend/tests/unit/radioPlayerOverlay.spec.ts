@@ -198,6 +198,104 @@ describe("player overlay: dialog behaviour", () => {
   });
 });
 
+const seekBar = (): HTMLElement =>
+  document.querySelector('[data-testid="radio-player-seek"]') as HTMLElement;
+
+/** Pointer event in jsdom (no PointerEvent constructor): a MouseEvent with a pointer id. */
+function pointer(type: string, clientX: number, button = 0): MouseEvent {
+  const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button });
+  Object.defineProperty(e, "pointerId", { value: 7 });
+  return e;
+}
+
+describe("player overlay: seek slider", () => {
+  it("is a named slider with the time of the chapter", async () => {
+    const { player } = await setup();
+    player.begin("cv", 0, false);
+    await nextTick();
+    const bar = seekBar();
+    expect(bar.getAttribute("role")).toBe("slider");
+    expect(bar.getAttribute("aria-label")).toBe("Position im Kapitel");
+    expect(bar.getAttribute("tabindex")).toBe("0");
+    expect(bar.getAttribute("aria-valuemax")).toBe(String(Math.round(player.dur / 1000)));
+    expect(bar.getAttribute("aria-valuetext")).toMatch(/^0:00 \/ 0:\d\d$/);
+  });
+
+  it("click and drag seek, the swipe of the player ignores the bar", async () => {
+    const { player } = await setup();
+    player.begin("cv", 0, false);
+    await nextTick();
+    const bar = seekBar();
+    bar.getBoundingClientRect = () => ({ left: 100, width: 200 }) as DOMRect;
+    bar.setPointerCapture = vi.fn();
+    bar.dispatchEvent(pointer("pointerdown", 200));
+    expect(player.elapsed).toBe(player.dur / 2);
+    expect(bar.setPointerCapture).toHaveBeenCalledWith(7);
+    await nextTick();
+    expect(bar.classList.contains("drag")).toBe(true);
+    bar.dispatchEvent(pointer("pointermove", 400));
+    expect(player.elapsed).toBe(player.dur);
+    bar.dispatchEvent(pointer("pointerup", 400));
+    bar.dispatchEvent(pointer("pointermove", 100));
+    expect(player.elapsed).toBe(player.dur);
+    expect(player.seqIndex).toBe(0);
+    // Right button and a lost capture change nothing / do not throw.
+    bar.dispatchEvent(pointer("pointerdown", 100, 2));
+    expect(player.elapsed).toBe(player.dur);
+    bar.setPointerCapture = () => {
+      throw new Error("gone");
+    };
+    bar.dispatchEvent(pointer("pointerdown", 100));
+    expect(player.elapsed).toBe(0);
+    bar.dispatchEvent(pointer("pointercancel", 100));
+    bar.getBoundingClientRect = () => ({ left: 0, width: 0 }) as DOMRect;
+    bar.dispatchEvent(pointer("pointerdown", 50));
+    expect(player.elapsed).toBe(0);
+  });
+
+  it("arrow keys, Home and End seek without changing the chapter", async () => {
+    const { player } = await setup();
+    player.begin("cv", 0, false);
+    await nextTick();
+    const bar = seekBar();
+    const key = (k: string): KeyboardEvent => {
+      const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+      bar.dispatchEvent(e);
+      return e;
+    };
+    expect(key("ArrowRight").defaultPrevented).toBe(true);
+    expect(player.elapsed).toBe(Math.min(5000, player.dur));
+    key("End");
+    expect(player.elapsed).toBe(player.dur);
+    key("ArrowDown");
+    key("ArrowLeft");
+    expect(player.elapsed).toBe(Math.max(0, player.dur - 10000));
+    key("ArrowUp");
+    key("Home");
+    expect(player.elapsed).toBe(0);
+    expect(key("a").defaultPrevented).toBe(false);
+    expect(player.seqIndex).toBe(0);
+    // A key event from the slider that reaches the document does not page either.
+    const e = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true });
+    Object.defineProperty(e, "target", { value: bar });
+    document.dispatchEvent(e);
+    expect(player.seqIndex).toBe(0);
+  });
+
+  it("is disabled on the end screen", async () => {
+    const { player } = await setup();
+    player.begin("cv", 0, false);
+    player.dispatch({ type: "SHOW", index: 99, instant: true });
+    await nextTick();
+    const bar = seekBar();
+    expect(bar.getAttribute("aria-disabled")).toBe("true");
+    expect(bar.getAttribute("tabindex")).toBe("-1");
+    bar.dispatchEvent(pointer("pointerdown", 10));
+    bar.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    expect(player.ended).toBe(true);
+  });
+});
+
 describe("player overlay: keys and taps", () => {
   it("arrow keys step, Space toggles AUTO and MANUAL", async () => {
     const { player, clock } = await setup();

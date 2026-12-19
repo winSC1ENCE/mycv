@@ -43,7 +43,22 @@
         "opening": "Same sentence start as {others}: \"{phrase}\"",
         "sequence": "Same words as {others}: \"{phrase}\""
       },
-      "tagsHint": "Tags in square brackets like [pause] or [thoughtful] are allowed: they are instructions for the voice and are not read aloud, but they count as characters (cost)."
+      "tagsHint": "Tags in square brackets like [pause] or [thoughtful] are allowed: they are instructions for the voice and are not read aloud, but they count as characters (cost).",
+      "audioOf": "Audio {lang}:",
+      "generate": "Generate audio",
+      "cancel": "Cancel",
+      "audio": {
+        "current": "Audio fits",
+        "outdated": "Audio outdated",
+        "outdatedBy": "Audio outdated: {what} changed",
+        "none": "No audio",
+        "differs": {
+          "text": "text",
+          "voice": "voice",
+          "model": "model",
+          "settings": "settings"
+        }
+      }
     },
     "show": {
       "title": "Show",

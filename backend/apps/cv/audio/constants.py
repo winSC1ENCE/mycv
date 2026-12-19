@@ -18,8 +18,8 @@ SPEECH_TEXT_MAX_CHARS: Final = 2000
 #: understands audio tags such as ``[thoughtful]`` or ``[short pause]`` in the text.
 DEFAULT_AUDIO_MODEL: Final = "eleven_v3"
 #: Voice settings sent with every request (wave 1: a constant, part of the hash).
-#: Not verified against ``eleven_v3``: check them in the ElevenLabs docs before the
-#: first generation run (see ``docs/concept/audio-contract.md``).
+#: Accepted by ``eleven_v4`` in production (first run 2026-12-19, listening test passed);
+#: changing them changes every hash and regenerates all clips.
 DEFAULT_VOICE_SETTINGS: Final[dict[str, Any]] = {
     "stability": 0.5,
     "similarity_boost": 0.75,

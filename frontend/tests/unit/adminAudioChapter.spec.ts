@@ -52,6 +52,7 @@ function st(id: number, over: Partial<SpeechText> = {}): SpeechText {
     characters: 30,
     estimated_seconds: 2,
     clip: null,
+    audio: { match: "none", differs: [] },
     updated_at: "2026-12-19T10:00:00Z",
     ...over,
   };

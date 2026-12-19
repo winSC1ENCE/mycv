@@ -2,13 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createClipSpeech, showDurationMs, type ClipSpeechDeps } from "@/radio/audio/clipSpeech";
 import { FakeClock } from "@/radio/core/clock";
 import { createController } from "@/radio/core/controller";
-import {
-  initialState,
-  reduce,
-  type PlayerEvent,
-  type PlayerState,
-  type SeqItem,
-} from "@/radio/core/machine";
+import { initialState, reduce, type PlayerState, type SeqItem } from "@/radio/core/machine";
 import type { SpeechCue, SpeechPort } from "@/radio/player/ports";
 import type { AudioIntroKey, RadioAudio } from "@/radio/types";
 

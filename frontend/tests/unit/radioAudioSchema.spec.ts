@@ -24,6 +24,7 @@ describe("radio audio payload vs generated schema", () => {
       chapters: { "12": { en: "/media/audio/b.mp3?sig=x" } },
       intro: { all: { de: "/media/audio/c.mp3" } },
       outro: {},
+      durations: { "/media/audio/a.mp3": 1500 },
     };
     const audio = asRadioAudio(payload);
     expect(clipUrl(audio, { kind: "station", id: "role" }, "de", "all")).toBe("/media/audio/a.mp3");

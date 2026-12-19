@@ -9,8 +9,10 @@ import {
   reduce,
   type Effect,
   type IntervalName,
+  type Mode,
   type PlayerEvent,
   type PlayerState,
+  type SeqItem,
   type TimerName,
 } from "./machine";
 import type { FxPort, SpeechCue, SpeechPort } from "../player/ports";
@@ -78,7 +80,7 @@ export function createController(options: ControllerOptions): PlayerController {
       const dt = Math.min(DT_CAP_MS, now - lastFrame);
       lastFrame = now;
       loopFrame = clock.requestFrame(step);
-      dispatch({ type: "TICK", dt });
+      dispatch({ type: "TICK", dt, speech: speech.position?.() ?? null });
     };
     loopFrame = clock.requestFrame(step);
   }
@@ -177,8 +179,16 @@ export function createController(options: ControllerOptions): PlayerController {
         break;
       case "speechSay":
         void speech
-          .say(options.lineAt?.(effect.index) ?? "", options.lang?.() ?? "de", cueAt(effect.index))
+          .say(
+            options.lineAt?.(effect.index) ?? "",
+            options.lang?.() ?? "de",
+            cueAt(effect.index),
+            effect.at ?? 0,
+          )
           .then(() => dispatch({ type: "SPEECH_DONE", token: effect.token }));
+        break;
+      case "speechSeek":
+        speech.seek?.(effect.ms);
         break;
       case "speechOutro":
         void speech.say("", options.lang?.() ?? "de", { kind: "outro" });
@@ -209,6 +219,44 @@ export function createController(options: ControllerOptions): PlayerController {
       case "dispatch":
         dispatch(effect.event);
         break;
+    }
+  }
+
+  /** Cue of a sequence item without touching the pending intro. */
+  function cueOf(mode: Mode, item: SeqItem): SpeechCue {
+    return mode === "cv"
+      ? { kind: "station", id: item.id as StationId }
+      : { kind: "episode", id: Number(item.id), intro: false };
+  }
+
+  /**
+   * Durations of a sequence: the clip length where a clip would speak now, else
+   * the text duration (`base`). Without `clipMs` the sequence stays as it is.
+   */
+  function withClipDur(mode: Mode, seq: SeqItem[]): SeqItem[] {
+    if (speech.clipMs === undefined) return seq;
+    const lang = options.lang?.() ?? "de";
+    return seq.map((item) => {
+      const base = item.base ?? item.dur;
+      const clip = speech.clipMs?.(cueOf(mode, item), lang) ?? null;
+      return { ...item, base, dur: clip ?? base };
+    });
+  }
+
+  /** Events that bring a sequence get the clip durations. */
+  function withDurations(event: PlayerEvent): PlayerEvent {
+    switch (event.type) {
+      case "OPEN":
+        return { ...event, seq: withClipDur(event.mode, event.seq) };
+      case "FILTER_CHANGED":
+      case "DATA_CHANGED":
+        return { ...event, seq: withClipDur(state.mode, event.seq) };
+      case "SPEECH_ACTIVE_CHANGED":
+        return speech.clipMs === undefined
+          ? event
+          : { ...event, seq: withClipDur(state.mode, state.seq) };
+      default:
+        return event;
     }
   }
 
@@ -253,7 +301,7 @@ export function createController(options: ControllerOptions): PlayerController {
     else if (event.type === "FILTER_CHANGED" && state.open && state.mode === "time") {
       introPending = true;
     }
-    const result = reduce(state, event);
+    const result = reduce(state, withDurations(event));
     state = result.state;
     options.onState?.(state);
     for (const effect of result.effects) run(effect);

@@ -43,7 +43,22 @@
         "opening": "Gleicher Satzanfang wie {others}: \"{phrase}\"",
         "sequence": "Gleiche Wortfolge wie {others}: \"{phrase}\""
       },
-      "tagsHint": "Tags in eckigen Klammern wie [pause] oder [thoughtful] sind erlaubt: Sie sind Anweisungen an die Stimme und werden nicht vorgelesen, zählen aber als Zeichen (Kosten)."
+      "tagsHint": "Tags in eckigen Klammern wie [pause] oder [thoughtful] sind erlaubt: Sie sind Anweisungen an die Stimme und werden nicht vorgelesen, zählen aber als Zeichen (Kosten).",
+      "audioOf": "Audio {lang}:",
+      "generate": "Audio erzeugen",
+      "cancel": "Abbrechen",
+      "audio": {
+        "current": "Audio passt",
+        "outdated": "Audio veraltet",
+        "outdatedBy": "Audio veraltet: {what} geändert",
+        "none": "Kein Audio",
+        "differs": {
+          "text": "Text",
+          "voice": "Stimme",
+          "model": "Modell",
+          "settings": "Einstellungen"
+        }
+      }
     },
     "show": {
       "title": "Sendung",

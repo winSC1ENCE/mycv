@@ -25,6 +25,7 @@
       "on": "Ton: an. Zum Ausschalten aktivieren",
       "off": "Ton: aus. Zum Einschalten aktivieren"
     },
+    "seek": "Position im Kapitel",
     "rest": "Noch {time} bis zum Ende",
     "end": {
       "title": {

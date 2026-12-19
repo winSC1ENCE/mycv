@@ -130,6 +130,7 @@ def test_audio_payload_empty_maps_and_langs(person: models.Person) -> None:
         "chapters": {},
         "intro": {},
         "outro": {},
+        "durations": {},
     }
 
 

@@ -44,10 +44,22 @@ export type SpeechCue =
   | { kind: "episode"; id: number; intro: boolean }
   | { kind: "outro" };
 
+/** Position of the running `say` over all its clips (intro and main clip). */
+export interface SpeechPosition {
+  /** Played time [ms]. */
+  ms: number;
+  /** Length of all clips of the say [ms]. */
+  total: number;
+}
+
 /** Spoken track (pre-generated mp3 clips); `noopSpeech` without audio. */
 export interface SpeechPort {
-  /** Speak the line of the current chapter; resolves when finished. */
-  say(line: string, lang: "de" | "en", cue?: SpeechCue): Promise<void>;
+  /**
+   * Speak the line of the current chapter; resolves when finished.
+   *
+   * @param at Start position inside the clips [ms] (seek before the start); default 0.
+   */
+  say(line: string, lang: "de" | "en", cue?: SpeechCue, at?: number): Promise<void>;
   /** Stop speaking. */
   stop(): void;
   /** Pause speaking. */
@@ -56,6 +68,15 @@ export interface SpeechPort {
   resume(): void;
   /** True when say() can make sound now (audio on, a clip in this language, sound on). */
   active?(): boolean;
+  /**
+   * Length of what `say` would play for `cue` now [ms], or null when it would stay
+   * silent or a length is unknown (the chapter then keeps its text duration).
+   */
+  clipMs?(cue: SpeechCue, lang: "de" | "en"): number | null;
+  /** Position of the running say, or null when nothing is playing. */
+  position?(): SpeechPosition | null;
+  /** Move the running say to `ms`; false when no say is running. */
+  seek?(ms: number): boolean;
 }
 
 /** No-op `FxPort`. */

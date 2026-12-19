@@ -26,7 +26,13 @@ from django.utils import timezone
 from apps.cv import models
 
 from . import elevenlabs, state
-from .constants import AUDIO_LANGS, DEFAULT_VOICE_SETTINGS, PLAN_TOKEN_MAX_AGE, estimated_seconds
+from .constants import (
+    AUDIO_LANGS,
+    DEFAULT_VOICE_SETTINGS,
+    PLAN_TOKEN_MAX_AGE,
+    clip_duration_ms,
+    estimated_seconds,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -52,15 +58,22 @@ class PlanScope:
         kind: Speech text kind (``chapter``, ``station``, ``intro``, ``outro``).
         chapter_kind: Chapter kind (``work``, ``education``, ...); only chapter texts.
         lang: ``de`` or ``en``.
+        speech_text: Id of one speech text (the "generate" button of an entry).
     """
 
     kind: str | None = None
     chapter_kind: str | None = None
     lang: str | None = None
+    speech_text: int | None = None
 
-    def as_dict(self) -> dict[str, str | None]:
+    def as_dict(self) -> dict[str, str | int | None]:
         """Scope as a JSON-serialisable mapping."""
-        return {"kind": self.kind, "chapter_kind": self.chapter_kind, "lang": self.lang}
+        return {
+            "kind": self.kind,
+            "chapter_kind": self.chapter_kind,
+            "lang": self.lang,
+            "speech_text": self.speech_text,
+        }
 
 
 def scope_errors(scope: PlanScope) -> dict[str, str]:
@@ -72,16 +85,26 @@ def scope_errors(scope: PlanScope) -> dict[str, str]:
     Returns:
         Field name to error message; empty when valid.
     """
+    errors: dict[str, str] = {}
+    if scope.speech_text is not None and (
+        isinstance(scope.speech_text, bool)
+        or not isinstance(scope.speech_text, int)
+        or scope.speech_text < 1
+    ):
+        errors["speech_text"] = "Must be a positive integer."
     allowed = {
         "kind": models.SpeechText.Kind.values,
         "chapter_kind": models.Chapter.Kind.values,
         "lang": list(AUDIO_LANGS),
     }
-    return {
-        name: f"Must be one of {values}."
-        for name, values in allowed.items()
-        if (value := scope.as_dict()[name]) is not None and value not in values
-    }
+    errors.update(
+        {
+            name: f"Must be one of {values}."
+            for name, values in allowed.items()
+            if (value := scope.as_dict()[name]) is not None and value not in values
+        }
+    )
+    return errors
 
 
 @dataclass(frozen=True)
@@ -138,6 +161,8 @@ def _scoped_texts(person: models.Person, scope: PlanScope) -> list[models.Speech
         qs = qs.filter(kind=scope.kind)
     if scope.chapter_kind is not None:
         qs = qs.filter(kind=models.SpeechText.Kind.CHAPTER, chapter__kind=scope.chapter_kind)
+    if scope.speech_text is not None:
+        qs = qs.filter(pk=scope.speech_text)
     return list(qs)
 
 
@@ -296,6 +321,7 @@ def _store_clip(item: PlanItem, plan: Plan, audio: bytes) -> models.AudioClip:
         model=plan.model,
         settings=dict(DEFAULT_VOICE_SETTINGS),
         characters=len(st.text),
+        duration_ms=clip_duration_ms(len(audio)),
     )
     try:
         with transaction.atomic():

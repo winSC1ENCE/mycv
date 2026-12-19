@@ -36,7 +36,11 @@ def _person() -> models.Person:
 
 def _texts_data(texts: list[models.SpeechText], person: models.Person) -> list[Any]:
     """Serialize speech texts with one clip query."""
-    context = {"person": person, "clips": state.clips_for(texts, person)}
+    context = {
+        "person": person,
+        "clips": state.clips_for(texts, person),
+        "latest": state.latest_clips(texts),
+    }
     return list(s.SpeechTextSerializer(texts, many=True, context=context).data)
 
 
@@ -219,12 +223,23 @@ class AudioSummaryView(APIView):
         )
 
 
+def _int_param(value: str | None) -> int | None:
+    """Parse an optional integer query parameter; invalid input fails the scope check."""
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return -1
+
+
 def _scope(request: Request) -> planning.PlanScope:
     params = request.query_params
     scope = planning.PlanScope(
         kind=params.get("kind") or None,
         chapter_kind=params.get("chapter_kind") or None,
         lang=params.get("lang") or None,
+        speech_text=_int_param(params.get("speech_text")),
     )
     errors = planning.scope_errors(scope)
     if errors:
@@ -242,6 +257,9 @@ class AudioPlanView(APIView):
             OpenApiParameter("kind", OpenApiTypes.STR, description="Speech text kind."),
             OpenApiParameter("chapter_kind", OpenApiTypes.STR, description="Chapter kind."),
             OpenApiParameter("lang", OpenApiTypes.STR, description="de or en."),
+            OpenApiParameter(
+                "speech_text", OpenApiTypes.INT, description="Only this speech text (id)."
+            ),
         ],
         responses=s.AudioPlanSerializer,
     )

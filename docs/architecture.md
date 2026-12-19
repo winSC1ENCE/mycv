@@ -73,7 +73,7 @@ GET /  →  Caddy  →  Vue (nginx serves dist/)
 
 ### Admin frontend (U3)
 
-`views/admin/AdminLayout.vue` is the shell (sidebar, theme, save-status pill, undo toast). It loads the person's `radio_palette` tokens once on startup (`designApi.load`, `useAdminPalette`) and applies them as CSS variables on the admin root, so every admin page shows the chosen palette. One folder per page under `views/admin/` (`overview`, `chapters`, `stack`, `person`, `design`, `applications`, `media`, `legal`, `access`), each with its own locale files merged at runtime (`registerLocales.ts`); API modules in `api/admin/`; shared building blocks in `components/admin/ui/` (see its README) and the composables `useAutosave`, `useSaveStatus`, `useUndoToast`, `useAdminTheme`, `useAdminPalette`. The application list and detail show and edit the status with `SegControl`.
+`views/admin/AdminLayout.vue` is the shell (sidebar, theme, save-status pill, undo toast). It loads the person's `radio_palette` tokens once on startup (`designApi.load`, `useAdminPalette`) and applies them as CSS variables on the admin root, so every admin page shows the chosen palette. One folder per page under `views/admin/` (`overview`, `chapters`, `stack`, `person`, `design`, `applications`, `media`, `legal`, `audio`, `access`), each with its own locale files merged at runtime (`registerLocales.ts`); API modules in `api/admin/`; shared building blocks in `components/admin/ui/` (see its README) and the composables `useAutosave`, `useSaveStatus`, `useUndoToast`, `useAdminTheme`, `useAdminPalette`. The application list and detail show and edit the status with `SegControl`.
 
 ### Admin write
 
@@ -140,7 +140,7 @@ The active theme is applied to `<html data-theme="...">` by `useThemeStore`, per
 
 ## Radio frontend (CV Radio bynico.ch)
 
-New public start page at `/` (route `home`, lazy, `meta.layout = 'radio'`). The old `HomeView` was removed with story #173: `/classic` answers `301` to `/` (`frontend/nginx.conf`, `Caddyfile.example`; router fallback `redirect: "/"`), `/projects/:slug` is gone (nothing in the radio links to it), and so are the funny themes, the Easter eggs and the admin views for experiences, education, projects and the old timeline. `/radio` redirects to `/`. The radio looks and behaves like the POC `design/poc/index.html` (fixed frame, six stations, time travel, noise visual and audio); the spoken track (mp3, announcements, browser speech) is not built yet and sits behind the no-op `SpeechPort`. All code lives in `frontend/src/radio/`.
+New public start page at `/` (route `home`, lazy, `meta.layout = 'radio'`). The old `HomeView` was removed with story #173: `/classic` answers `301` to `/` (`frontend/nginx.conf`, `Caddyfile.example`; router fallback `redirect: "/"`), `/projects/:slug` is gone (nothing in the radio links to it), and so are the funny themes, the Easter eggs and the admin views for experiences, education, projects and the old timeline. `/radio` redirects to `/`. The radio looks and behaves like the POC `design/poc/index.html` (fixed frame, six stations, time travel, noise visual and audio); the spoken track plays pre-generated MP3 clips through `radio/audio/clipSpeech.ts` (see "Radio audio track (U5)"); without audio it behaves exactly like the no-op `SpeechPort`. All code lives in `frontend/src/radio/`.
 
 - Data: `GET /api/cv/` field `chapters` (contract `docs/concept/api-chapters.md`) via the existing client (`api/client.ts`, access key from `?key=` / `localStorage`). Outside production a missing field or failing request falls back to `radio/fixtures/chapters.json`; in production this is an error state.
 - `radio/chapters.ts`: pure logic. Lane mapping (`work`, `education`, `hobby`, `project`, `milestone`), stable sort (`order`, `start` descending, hobbies without `start` last, ongoing first, `id`), date format by precision (`1998`, `03/1998`, `04.03.1998`, `end=null` shows "bis heute" / "present"). `key` chapters are filtered again client-side when `access_granted` is false.
@@ -264,6 +264,23 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
   client (`audio/elevenlabs.py`) uses stdlib `urllib` only; tests patch `_urlopen`.
 - **Commands**: `speech_texts_export [--output]`, `speech_texts_import FILE [--dry-run]
   [--force]` (idempotent, atomic), `audio_generate [--kind] [--chapter-kind] [--lang] [--yes]`.
+- **Admin page** `/admin/audio` (`views/admin/audio/`, nav entry after Legal, namespace
+  `adminAudio`): cards Settings (switch, voice id, model, languages), Show (one text per station),
+  Intro and outro, Chapters (stale or missing texts), Repetitions, Generate (plan, then confirm;
+  the `409 no_api_key` dry run message is shown) and Clips (provenance, orphan flag, cleanup).
+  Speech texts are saved with `useAutosave` (created on first input); one `HTMLAudioElement` per
+  page, only on click. The chapter detail has a "Speech text" card (`ChapterSpeechCard.vue`); the
+  overview shows the `stale` and `draft` counts from `summary`. Types in `api/admin/audio.ts` come
+  from `components["schemas"]`.
+- **Radio**: `radio/audio/clipSpeech.ts` implements `SpeechPort` with one lazily created audio
+  element (`preload = "none"`, nothing before the first gesture, nothing with the sound switch
+  off). The controller passes a `SpeechCue` to `say` (station, or episode with `intro` on the first
+  episode after opening the time travel and after each filter change), the machine emits
+  `speechOutro` at the end of an automatic time travel with speech, and `begin()`/`tuneAndBegin()`
+  set `speech` from `active()`, so the auto advance waits for the clip only while one can play.
+  The intro variant is the single active lane, else `all` (`introKeyOf`). The radio keeps its own
+  `RadioAudio` type; `tests/unit/radioAudioSchema.spec.ts` checks that the generated payload type
+  fits it.
 
 | Environment variable | Default | Purpose |
 |---|---|---|

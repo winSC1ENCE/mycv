@@ -1,7 +1,7 @@
 # Roadmap U5: Audio im CV Radio
 
 ## Vorgehen (Empfehlung: hybrid)
-- Welle 1 mit ultracode in einem Durchgang: alles ohne deinen Content (Modell, Admin, API, Player, Erzeugung im Trockenlauf). Kein Audio wird erzeugt, keine Kosten.
+- Welle 1 mit ultracode in einem Durchgang: alles ohne deinen Content (Modell, Admin, API, Player, Erzeugung im Trockenlauf). Kein Audio wird erzeugt, keine Kosten. **Erledigt 2026-12-19** (Vertrag und Stand: `audio-contract.md`).
 - Welle 2 iterativ mit dir: Texte. Ich schreibe Entwuerfe aus deinem CV, du nimmst in Paketen ab (Sendung, dann Beruf, Ausbildung, Hobby, Projekte, Meilensteine).
 - Welle 3: Erzeugung pro Paket nach Kostenanzeige und deiner Freigabe, dann Hoertest. Release erst nach Abnahme.
 

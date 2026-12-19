@@ -557,4 +557,52 @@ Vertrags, nicht gegen `generated.d.ts`.
 
 ## Stand
 
-Vertrag geschrieben, Umsetzung offen.
+**Umgesetzt** (2026-12-19, Welle 1), integriert auf `feature/radio-audio` aus den Branches
+`feature/radio-audio-backend`, `feature/radio-audio-admin` und `feature/radio-audio-radio`.
+Kein Clip erzeugt, kein ElevenLabs-Aufruf; Welle 2 (Texte) und 3 (Erzeugung) offen.
+
+Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
+
+- **Verwaist**: ein Clip ist verwaist, wenn **kein** SpeechText mit diesem `current_hash`
+  existiert. Zwei Texte mit gleichem Wortlaut (gleiche Stimme, gleiches Modell) teilen sich
+  einen Clip; er wird nur einmal erzeugt und beim Aufraeumen nicht geloescht, solange ihn ein
+  Text nutzt. `clip_level` gibt einem geteilten Clip die offenste Stufe der Texte, die ihn
+  nutzen.
+- **Wiederholungen**: "schon als `opening` gemeldet" heisst: die 4-Wort-Folge am Satzanfang
+  eines Satzes, dessen 3-Wort-Anfang gemeldet wurde, wird nicht zusaetzlich als `sequence`
+  gemeldet.
+- **Range**: jede andere Form als `bytes=a-b` oder `bytes=a-` (Suffix `bytes=-n`, mehrere
+  Bereiche, andere Einheit) antwortet `416`.
+- **Admin-API**: Ein PATCH darf `kind`, `chapter`, `key`, `lang` unveraendert mitsenden (nur
+  ein anderer Wert -> 400). `radio_audio_langs` darf nicht leer sein (400). Sprachen werden
+  sortiert gespeichert (de vor en). Zielregeln in `apps/cv/audio/rules.py` (Modell, Serializer,
+  Import). Das `audio`-Feld ist auch auf `/api/admin/cv/` `null`, solange Audio aus ist.
+  Person fuer Clip-Auslieferung und Datenschutz = erste veroeffentlichte Person; Admin-Endpunkte
+  = erste Person nach Ordnung.
+- **Schema**: neue Enums `SpeechKindEnum`, `SpeechStatusEnum`, `AudioLangEnum`, `StateEnum`,
+  `RepetitionTypeEnum`, `ProblemsEnum`; die bestehenden `LangEnum`, `StatusEnum`, `TypeEnum`
+  sind in `ENUM_NAME_OVERRIDES` festgehalten. `AudioClip.lang` ist `AudioLangEnum`, `settings`
+  (Clip und Plan) ist im Schema eine Map auf `number | boolean`.
+- **Admin-Frontend**: Die Typen in `frontend/src/api/admin/audio.ts` kommen aus
+  `components["schemas"][...]` (Integrator); handgeschrieben bleiben nur die Filter
+  (`SpeechTextFilter`, `AudioPlanScope`). `AudioSettings` = `Required<...>` (das Schema fuehrt
+  Felder mit Vorgabe als optional). Locale-Registrierung heisst `registerAudioLocales()`.
+  `unapprove` sendet `{}`, `generate` hat 600 s Timeout. Bei 409 im Trockenlauf zeigt die Seite
+  den uebersetzten `no_api_key`-Text, nicht `detail`. Die Wiederholungen werden einmal fuer
+  beide Sprachen geladen und im Client je Sprache aufgeteilt.
+- **Radio**: Das Intro-Flag wird bei `OPEN` (Modus `time`) **und** bei jedem
+  `FILTER_CHANGED` waehrend offener Zeitreise gesetzt; sonst koennte nur `intro.all` je
+  spielen, weil `OPEN` den Filter zuruecksetzt. `ClipSpeechDeps` hat zusaetzlich optional
+  `lang` (fuer `active()`); `introUrl` und `introKeyOf` sind zusaetzliche Exporte, `clipUrl`
+  ignoriert `introKey` (Intro ueber `introUrl`). `stop()` leert per `removeAttribute("src")` und
+  `load()`. `reloadForMedia()` laedt auch `audio` neu (signierte Kapitel-URLs laufen ab). Der
+  Radio-Typ `RadioAudio` bleibt handgeschrieben; `tests/unit/radioAudioSchema.spec.ts` prueft
+  per `vue-tsc`, dass der generierte Typ passt.
+
+Offene Punkte:
+
+- Die Kapitel-Liste der Audio-Seite liest per `adminChapterApi.list()` nur die erste Seite,
+  falls der Endpunkt je paginiert.
+- `duration_ms` bleibt in Welle 1 `null` (keine MP3-Analyse).
+- Echte Wiedergabe gegen erzeugte Clips (Safari Range, Lautstaerke, Uebergaenge) erst in Welle
+  3 pruefbar.

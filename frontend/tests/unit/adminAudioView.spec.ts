@@ -252,6 +252,7 @@ describe("AdminAudioView", () => {
       "Intro und Outro",
       "Kapitel",
       "Wiederholungen",
+      "Entwürfe abnehmen",
       "Erzeugen",
       "Clips",
     ]);

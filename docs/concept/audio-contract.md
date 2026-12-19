@@ -218,6 +218,7 @@ Code in `apps/cv/audio/serializers.py` und `apps/cv/audio/views.py`, Routen in
 | `GET/PATCH/DELETE /api/admin/speech-texts/{id}/` | lesen, aendern (nur `text`), loeschen (204) |
 | `POST /api/admin/speech-texts/{id}/approve/` | Body `{expected_updated_at?}`; setzt `approved`, `approved_at=now`, `approved_source_hash` (Kapitel: aktueller Quell-Hash, sonst `""`); leerer Text -> 400 `{"code": "empty_text"}` |
 | `POST /api/admin/speech-texts/{id}/unapprove/` | zurueck auf `draft`, `approved_at=null`, `approved_source_hash=""` |
+| `POST /api/admin/speech-texts/approve-drafts/` | Body `{preview?: bool}`; nimmt alle Entwuerfe mit Text ab wie `approve` (Kapitel mit aktuellem Quell-Hash); leere Entwuerfe bleiben. Antwort `{count, preview}`; `preview=true` zaehlt nur. Admin-Karte "Entwuerfe abnehmen": zaehlen, dann bestaetigen |
 | `GET /api/admin/speech-texts/repetitions/?lang=de` | Wiederholungspruefung (`lang` optional = beide) |
 | `GET/PATCH /api/admin/audio/settings/` | Audio-Einstellungen der Person (eigener Endpunkt, nicht `/api/cv/`) |
 | `GET /api/admin/audio/summary/` | Zaehler fuer Uebersicht und Audio-Seite |

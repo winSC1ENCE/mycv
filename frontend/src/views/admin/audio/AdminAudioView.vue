@@ -118,6 +118,8 @@
         </template>
       </AdminCard>
 
+      <AudioApproveDraftsCard @approved="refreshAll" />
+
       <AudioGenerateCard :label-of="labelOf" @generated="refreshAll" />
 
       <AudioClipsCard :clips="clips" :label-of="labelOf" @changed="refreshAll" />
@@ -148,6 +150,7 @@ import {
 } from "@/api/admin/audio";
 import { adminChapterApi, type AdminChapter } from "@/api/adminChapters";
 import AudioClipsCard from "./AudioClipsCard.vue";
+import AudioApproveDraftsCard from "./AudioApproveDraftsCard.vue";
 import AudioGenerateCard from "./AudioGenerateCard.vue";
 import AudioSettingsCard from "./AudioSettingsCard.vue";
 import SpeechTextPair from "./SpeechTextPair.vue";

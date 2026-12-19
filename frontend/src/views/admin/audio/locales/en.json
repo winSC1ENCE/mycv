@@ -171,6 +171,19 @@
       "cleanupNo": "Cancel",
       "cleaned": "{n} clip deleted | {n} clips deleted",
       "cleanupFailed": "Cleaning up failed."
+    },
+    "approveDrafts": {
+      "title": "Approve drafts",
+      "hint": "Approves every draft with a text at once. Count first, then confirm. Generate them afterwards in the Generate card.",
+      "count": "Count drafts",
+      "counting": "Counting …",
+      "found": "One draft will be approved. | {n} drafts will be approved.",
+      "none": "No drafts with a text.",
+      "confirm": "Approve all",
+      "approving": "Approving …",
+      "cancel": "Cancel",
+      "done": "One draft approved. | {n} drafts approved.",
+      "failed": "Approval failed."
     }
   }
 }

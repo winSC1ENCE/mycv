@@ -448,6 +448,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/speech-texts/approve-drafts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Approve every draft with a text at once (``preview``: only count them). */
+        post: operations["admin_speech_texts_approve_drafts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/speech-texts/repetitions/": {
         parameters: {
             query?: never;
@@ -1141,6 +1158,16 @@ export interface components {
             order?: number;
             technology_ids?: number[];
             show_in_pdf?: boolean;
+        };
+        /** @description Answer of ``approve-drafts``: number of drafts (approved unless ``preview``). */
+        ApproveDrafts: {
+            count: number;
+            preview: boolean;
+        };
+        /** @description Body of ``approve-drafts``: ``preview`` only counts, nothing changes. */
+        ApproveDraftsOptionsRequest: {
+            /** @default false */
+            preview: boolean;
         };
         AudioCleanupPreview: {
             count: number;
@@ -4095,6 +4122,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_approve_drafts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApproveDraftsOptionsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApproveDraftsOptionsRequest"];
+                "multipart/form-data": components["schemas"]["ApproveDraftsOptionsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveDrafts"];
                 };
             };
         };

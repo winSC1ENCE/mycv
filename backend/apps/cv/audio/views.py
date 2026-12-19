@@ -139,6 +139,30 @@ class SpeechTextViewSet(viewsets.ModelViewSet[models.SpeechText]):
         st.save()
         return self._one(st)
 
+    @extend_schema(request=s.ApproveDraftsOptionsSerializer, responses=s.ApproveDraftsSerializer)
+    @action(detail=False, methods=["post"], url_path="approve-drafts")
+    def approve_drafts(self, request: Request) -> Response:
+        """Approve every draft with a text at once (``preview``: only count them)."""
+        body = s.ApproveDraftsOptionsSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        drafts = [
+            st
+            for st in models.SpeechText.objects.filter(
+                status=models.SpeechText.Status.DRAFT
+            ).select_related("chapter")
+            if st.text.strip()
+        ]
+        if not body.validated_data["preview"]:
+            now = timezone.now()
+            for st in drafts:
+                st.status = models.SpeechText.Status.APPROVED
+                st.approved_at = now
+                st.approved_source_hash = (
+                    "" if st.chapter is None else chapter_source_hash(st.chapter, st.lang)
+                )
+                st.save()
+        return Response({"count": len(drafts), "preview": body.validated_data["preview"]})
+
     @extend_schema(request=s.ExpectedUpdatedAtSerializer, responses=s.SpeechTextSerializer)
     @action(detail=True, methods=["post"])
     def unapprove(self, request: Request, pk: str | None = None) -> Response:

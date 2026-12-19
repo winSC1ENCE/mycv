@@ -171,6 +171,19 @@
       "cleanupNo": "Abbrechen",
       "cleaned": "{n} Clip gelöscht | {n} Clips gelöscht",
       "cleanupFailed": "Aufräumen fehlgeschlagen."
+    },
+    "approveDrafts": {
+      "title": "Entwürfe abnehmen",
+      "hint": "Nimmt alle Entwürfe mit Text auf einmal ab. Zuerst zählen, dann bestätigen. Erzeugt wird danach in der Karte Erzeugen.",
+      "count": "Entwürfe zählen",
+      "counting": "Zähle …",
+      "found": "Ein Entwurf wird abgenommen. | {n} Entwürfe werden abgenommen.",
+      "none": "Keine Entwürfe mit Text.",
+      "confirm": "Alle abnehmen",
+      "approving": "Nehme ab …",
+      "cancel": "Abbrechen",
+      "done": "Ein Entwurf abgenommen. | {n} Entwürfe abgenommen.",
+      "failed": "Abnehmen fehlgeschlagen."
     }
   }
 }

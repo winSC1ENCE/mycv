@@ -27,7 +27,9 @@ def media_root(settings: Any, tmp_path: Path) -> Path:
 
 @pytest.fixture()
 def person() -> models.Person:
-    return PersonFactory(radio_audio_enabled=True, radio_voice_id="abc")
+    return PersonFactory(
+        radio_audio_show_enabled=True, radio_audio_timetravel_enabled=True, radio_voice_id="abc"
+    )
 
 
 @pytest.fixture()
@@ -240,16 +242,17 @@ def test_audio_settings(person: models.Person, staff: APIClient) -> None:
     url = "/api/admin/audio/settings/"
     got = staff.get(url).json()
     assert got == {
-        "radio_audio_enabled": True,
+        "radio_audio_show_enabled": True,
+        "radio_audio_timetravel_enabled": True,
         "radio_voice_id": "abc",
-        "radio_audio_model": "eleven_multilingual_v2",
+        "radio_audio_model": "eleven_v3",
         "radio_audio_langs": ["de", "en"],
         "updated_at": got["updated_at"],
     }
     changed = staff.patch(
         url,
         {
-            "radio_audio_enabled": False,
+            "radio_audio_show_enabled": False,
             "radio_voice_id": "e2eVoice",
             "radio_audio_langs": ["en", "de"],
         },
@@ -258,7 +261,8 @@ def test_audio_settings(person: models.Person, staff: APIClient) -> None:
     assert changed.status_code == 200, changed.content
     assert changed.json()["radio_audio_langs"] == ["de", "en"]
     person.refresh_from_db()
-    assert person.radio_voice_id == "e2eVoice" and not person.radio_audio_enabled
+    assert person.radio_voice_id == "e2eVoice" and not person.radio_audio_show_enabled
+    assert person.radio_audio_timetravel_enabled
     for body in (
         {"radio_audio_langs": []},
         {"radio_audio_langs": ["de", "de"]},
@@ -284,7 +288,8 @@ def test_audio_summary(person: models.Person, staff: APIClient) -> None:
     AudioClipFactory(text="orphan")
     summary = staff.get("/api/admin/audio/summary/").json()
     assert summary == {
-        "enabled": True,
+        "show": True,
+        "timetravel": True,
         "langs": ["de", "en"],
         "counts": {"draft": 2, "approved": 0, "generated": 1, "stale": 0},
         "missing": 3,

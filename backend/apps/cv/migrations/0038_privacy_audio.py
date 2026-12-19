@@ -1,6 +1,7 @@
 """Privacy section "audio" (U5): how the radio audio track is made and delivered.
 
-The public privacy page shows it only while ``Person.radio_audio_enabled`` is on.
+The public privacy page shows it only while ``Person.radio_audio_show_enabled`` or
+``Person.radio_audio_timetravel_enabled`` is on.
 """
 
 from typing import Any

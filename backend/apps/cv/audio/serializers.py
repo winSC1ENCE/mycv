@@ -40,9 +40,12 @@ class AudioUrlsSerializer(serializers.Serializer[Any]):
 
 
 class RadioAudioSerializer(serializers.Serializer[Any]):
-    """``audio`` block of ``GET /api/cv/`` (null when audio is off)."""
+    """``audio`` block of ``GET /api/cv/`` (null when both audio switches are off)."""
 
-    enabled = serializers.BooleanField()
+    show = serializers.BooleanField(help_text="Station speech on (Start show).")
+    timetravel = serializers.BooleanField(
+        help_text="Time travel speech on (chapters, intro, outro)."
+    )
     langs = serializers.ListField(child=serializers.ChoiceField(choices=_LANG_CHOICES))
     stations = serializers.DictField(child=AudioUrlsSerializer(), help_text="Key = station id.")
     chapters = serializers.DictField(
@@ -302,7 +305,8 @@ class AudioSettingsSerializer(serializers.ModelSerializer[models.Person]):
     class Meta:
         model = models.Person
         fields = [
-            "radio_audio_enabled",
+            "radio_audio_show_enabled",
+            "radio_audio_timetravel_enabled",
             "radio_voice_id",
             "radio_audio_model",
             "radio_audio_langs",
@@ -331,7 +335,8 @@ class StateCountsSerializer(serializers.Serializer[Any]):
 
 
 class AudioSummarySerializer(serializers.Serializer[Any]):
-    enabled = serializers.BooleanField()
+    show = serializers.BooleanField()
+    timetravel = serializers.BooleanField()
     langs = serializers.ListField(child=serializers.ChoiceField(choices=_LANG_CHOICES))
     counts = StateCountsSerializer()
     missing = serializers.IntegerField(

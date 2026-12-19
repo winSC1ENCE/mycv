@@ -15,8 +15,18 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name="person",
-            name="radio_audio_enabled",
-            field=models.BooleanField(default=False),
+            name="radio_audio_show_enabled",
+            field=models.BooleanField(
+                default=False, help_text="Speech of the six stations (Start show)."
+            ),
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="radio_audio_timetravel_enabled",
+            field=models.BooleanField(
+                default=False,
+                help_text="Speech of the time travel episodes incl. intro and outro (podcast).",
+            ),
         ),
         migrations.AddField(
             model_name="person",
@@ -31,7 +41,7 @@ class Migration(migrations.Migration):
             model_name="person",
             name="radio_audio_model",
             field=models.CharField(
-                default="eleven_multilingual_v2",
+                default="eleven_v3",
                 help_text="ElevenLabs model id.",
                 max_length=64,
                 validators=[

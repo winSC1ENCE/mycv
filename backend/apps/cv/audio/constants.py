@@ -14,9 +14,12 @@ INTRO_KEYS: Final = ("all", "work", "education", "hobby", "project", "milestone"
 OUTRO_KEYS: Final = ("all",)
 #: Maximum length of one speech text [characters].
 SPEECH_TEXT_MAX_CHARS: Final = 2000
-#: ElevenLabs model used when the admin has not chosen another one.
-DEFAULT_AUDIO_MODEL: Final = "eleven_multilingual_v2"
+#: ElevenLabs model used when the admin has not chosen another one. ``eleven_v3``
+#: understands audio tags such as ``[thoughtful]`` or ``[short pause]`` in the text.
+DEFAULT_AUDIO_MODEL: Final = "eleven_v3"
 #: Voice settings sent with every request (wave 1: a constant, part of the hash).
+#: Not verified against ``eleven_v3``: check them in the ElevenLabs docs before the
+#: first generation run (see ``docs/concept/audio-contract.md``).
 DEFAULT_VOICE_SETTINGS: Final[dict[str, Any]] = {
     "stability": 0.5,
     "similarity_boost": 0.75,

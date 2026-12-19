@@ -1236,7 +1236,10 @@ export interface components {
         };
         /** @description Audio settings of the person (``/api/admin/audio/settings/``). */
         AudioSettings: {
-            radio_audio_enabled?: boolean;
+            /** @description Speech of the six stations (Start show). */
+            radio_audio_show_enabled?: boolean;
+            /** @description Speech of the time travel episodes incl. intro and outro (podcast). */
+            radio_audio_timetravel_enabled?: boolean;
             /** @description ElevenLabs voice id. */
             radio_voice_id?: string;
             /** @description ElevenLabs model id. */
@@ -1246,7 +1249,8 @@ export interface components {
             readonly updated_at: string;
         };
         AudioSummary: {
-            enabled: boolean;
+            show: boolean;
+            timetravel: boolean;
             langs: components["schemas"]["AudioLangEnum"][];
             counts: components["schemas"]["StateCounts"];
             /** @description Non-private chapter x enabled language without a non-empty speech text. */
@@ -1968,7 +1972,10 @@ export interface components {
         };
         /** @description Audio settings of the person (``/api/admin/audio/settings/``). */
         PatchedAudioSettingsRequest: {
-            radio_audio_enabled?: boolean;
+            /** @description Speech of the six stations (Start show). */
+            radio_audio_show_enabled?: boolean;
+            /** @description Speech of the time travel episodes incl. intro and outro (podcast). */
+            radio_audio_timetravel_enabled?: boolean;
             /** @description ElevenLabs voice id. */
             radio_voice_id?: string;
             /** @description ElevenLabs model id. */
@@ -2488,9 +2495,12 @@ export interface components {
             /** Format: int64 */
             order?: number;
         };
-        /** @description ``audio`` block of ``GET /api/cv/`` (null when audio is off). */
+        /** @description ``audio`` block of ``GET /api/cv/`` (null when both audio switches are off). */
         RadioAudio: {
-            enabled: boolean;
+            /** @description Station speech on (Start show). */
+            show: boolean;
+            /** @description Time travel speech on (chapters, intro, outro). */
+            timetravel: boolean;
             langs: components["schemas"]["AudioLangEnum"][];
             /** @description Key = station id. */
             stations: {

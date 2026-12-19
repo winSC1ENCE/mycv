@@ -9,6 +9,11 @@ audible. The check is a plain n-gram comparison:
 - ``sequence``: four consecutive words within a sentence that another text also
   contains. A sequence that starts a sentence whose opening is already reported
   is not reported again.
+
+Square-bracket audio tags such as ``[pause]`` or ``[thoughtful]`` are
+instructions for ElevenLabs (``eleven_v3``), not spoken words: they are removed
+before openings and sequences are computed, so two texts that share only a tag
+do not warn.
 """
 
 from __future__ import annotations
@@ -25,6 +30,20 @@ MAX_WARNINGS: Final = 20
 
 _SENTENCE_SPLIT: Final = re.compile(r"(?<=[.!?])\s+")
 _WORD: Final = re.compile(r"\w+")
+#: An ElevenLabs audio tag, e.g. ``[short pause]`` (no nesting, no line break).
+AUDIO_TAG: Final = re.compile(r"\[[^\[\]\n]*\]")
+
+
+def strip_tags(text: str) -> str:
+    """Remove audio tags from a speech text.
+
+    Args:
+        text: Speech text, possibly with tags like ``[pause]``.
+
+    Returns:
+        The text with every tag replaced by one space.
+    """
+    return AUDIO_TAG.sub(" ", text)
 
 
 @dataclass(frozen=True)
@@ -40,7 +59,7 @@ def _phrases(text: str) -> _Phrases:
     openings: set[str] = set()
     sequences: set[str] = set()
     leading: dict[str, str] = {}
-    for sentence in _SENTENCE_SPLIT.split(text.strip()):
+    for sentence in _SENTENCE_SPLIT.split(strip_tags(text).strip()):
         words = _WORD.findall(sentence.lower())
         if len(words) >= OPENING_WORDS:
             openings.add(" ".join(words[:OPENING_WORDS]))
@@ -62,7 +81,7 @@ def check(texts: Iterable[tuple[int, str]]) -> list[dict[str, Any]]:
         warnings only, ascending by id; warnings sorted by type, then phrase, at
         most :data:`MAX_WARNINGS` per text.
     """
-    phrases = {pk: _phrases(text) for pk, text in texts if text.strip()}
+    phrases = {pk: _phrases(text) for pk, text in texts if strip_tags(text).strip()}
     by_opening: dict[str, set[int]] = defaultdict(set)
     by_sequence: dict[str, set[int]] = defaultdict(set)
     for pk, found in phrases.items():

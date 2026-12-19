@@ -5149,8 +5149,13 @@
                 "type": "object",
                 "description": "Audio settings of the person (``/api/admin/audio/settings/``).",
                 "properties": {
-                    "radio_audio_enabled": {
-                        "type": "boolean"
+                    "radio_audio_show_enabled": {
+                        "type": "boolean",
+                        "description": "Speech of the six stations (Start show)."
+                    },
+                    "radio_audio_timetravel_enabled": {
+                        "type": "boolean",
+                        "description": "Speech of the time travel episodes incl. intro and outro (podcast)."
                     },
                     "radio_voice_id": {
                         "type": "string",
@@ -5184,7 +5189,10 @@
             "AudioSummary": {
                 "type": "object",
                 "properties": {
-                    "enabled": {
+                    "show": {
+                        "type": "boolean"
+                    },
+                    "timetravel": {
                         "type": "boolean"
                     },
                     "langs": {
@@ -5210,10 +5218,11 @@
                 "required": [
                     "clips",
                     "counts",
-                    "enabled",
                     "langs",
                     "missing",
-                    "orphan_clips"
+                    "orphan_clips",
+                    "show",
+                    "timetravel"
                 ]
             },
             "AudioUrls": {
@@ -7136,8 +7145,13 @@
                 "type": "object",
                 "description": "Audio settings of the person (``/api/admin/audio/settings/``).",
                 "properties": {
-                    "radio_audio_enabled": {
-                        "type": "boolean"
+                    "radio_audio_show_enabled": {
+                        "type": "boolean",
+                        "description": "Speech of the six stations (Start show)."
+                    },
+                    "radio_audio_timetravel_enabled": {
+                        "type": "boolean",
+                        "description": "Speech of the time travel episodes incl. intro and outro (podcast)."
                     },
                     "radio_voice_id": {
                         "type": "string",
@@ -8546,10 +8560,15 @@
             },
             "RadioAudio": {
                 "type": "object",
-                "description": "``audio`` block of ``GET /api/cv/`` (null when audio is off).",
+                "description": "``audio`` block of ``GET /api/cv/`` (null when both audio switches are off).",
                 "properties": {
-                    "enabled": {
-                        "type": "boolean"
+                    "show": {
+                        "type": "boolean",
+                        "description": "Station speech on (Start show)."
+                    },
+                    "timetravel": {
+                        "type": "boolean",
+                        "description": "Time travel speech on (chapters, intro, outro)."
                     },
                     "langs": {
                         "type": "array",
@@ -8584,11 +8603,12 @@
                 },
                 "required": [
                     "chapters",
-                    "enabled",
                     "intro",
                     "langs",
                     "outro",
-                    "stations"
+                    "show",
+                    "stations",
+                    "timetravel"
                 ]
             },
             "RadioPalette": {

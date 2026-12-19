@@ -208,7 +208,8 @@ class AudioSummaryView(APIView):
         all_clips = list(models.AudioClip.objects.values_list("text_hash", flat=True))
         return Response(
             {
-                "enabled": person.radio_audio_enabled,
+                "show": person.radio_audio_show_enabled,
+                "timetravel": person.radio_audio_timetravel_enabled,
                 "langs": langs,
                 "counts": {name: counts.get(name, 0) for name in state.STATES},
                 "missing": chapters.count() * len(langs) - covered,

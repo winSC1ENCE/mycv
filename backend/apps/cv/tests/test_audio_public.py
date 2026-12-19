@@ -36,7 +36,9 @@ def media_root(settings: Any, tmp_path: Path) -> Path:
 
 @pytest.fixture()
 def person() -> models.Person:
-    return PersonFactory(radio_audio_enabled=True, radio_voice_id="abc")
+    return PersonFactory(
+        radio_audio_show_enabled=True, radio_audio_timetravel_enabled=True, radio_voice_id="abc"
+    )
 
 
 def _approved(**kwargs: Any) -> models.SpeechText:
@@ -84,9 +86,14 @@ def _staff() -> Client:
 # ---------------------------------------------------------------- payload
 
 
-def test_audio_null_when_off(person: models.Person) -> None:
-    person.radio_audio_enabled = False
+def _switch(person: models.Person, *, show: bool, timetravel: bool) -> None:
+    person.radio_audio_show_enabled = show
+    person.radio_audio_timetravel_enabled = timetravel
     person.save()
+
+
+def test_audio_null_when_off(person: models.Person) -> None:
+    _switch(person, show=False, timetravel=False)
     _generated(person)
     assert APIClient().get("/api/cv/").json()["audio"] is None
 
@@ -100,7 +107,7 @@ def test_audio_payload_shape_only_generated(person: models.Person) -> None:
     _approved(kind="station", key="stack", lang="de")  # approved, no clip
     SpeechTextFactory(kind="station", key="exp", lang="de")  # draft
     audio = APIClient().get("/api/cv/").json()["audio"]
-    assert audio["enabled"] is True
+    assert audio["show"] is True and audio["timetravel"] is True
     assert audio["langs"] == ["de", "en"]
     assert set(audio["stations"]) == {"role"}
     assert audio["stations"]["role"]["de"] == f"/media/{role.file.name}"
@@ -116,13 +123,68 @@ def test_audio_payload_empty_maps_and_langs(person: models.Person) -> None:
     _generated(person, kind="station", key="role", lang="de")
     audio = APIClient().get("/api/cv/").json()["audio"]
     assert audio == {
-        "enabled": True,
+        "show": True,
+        "timetravel": True,
         "langs": ["en"],
         "stations": {},
         "chapters": {},
         "intro": {},
         "outro": {},
     }
+
+
+def test_audio_payload_per_switch(person: models.Person) -> None:
+    """Show switch = stations only, time travel switch = chapters, intro, outro only."""
+    chapter, _clip = _chapter_text(person, "public")
+    _generated(person, kind="station", key="role", lang="de")
+    _generated(person, kind="intro", key="all", lang="de")
+    _generated(person, kind="outro", key="all", lang="de")
+
+    _switch(person, show=True, timetravel=False)
+    audio = APIClient().get("/api/cv/").json()["audio"]
+    assert (audio["show"], audio["timetravel"]) == (True, False)
+    assert set(audio["stations"]) == {"role"}
+    assert (audio["chapters"], audio["intro"], audio["outro"]) == ({}, {}, {})
+
+    _switch(person, show=False, timetravel=True)
+    audio = APIClient().get("/api/cv/").json()["audio"]
+    assert (audio["show"], audio["timetravel"]) == (False, True)
+    assert audio["stations"] == {}
+    assert set(audio["chapters"]) == {str(chapter.pk)}
+    assert set(audio["intro"]) == {"all"} and set(audio["outro"]) == {"de"}
+
+
+@pytest.mark.parametrize("with_key", [False, True])
+def test_speech_text_and_voice_never_public(person: models.Person, with_key: bool) -> None:
+    """Neither a speech text nor the voice id leaks into ``/api/cv/`` (both switches on)."""
+    texts = {
+        "station": "Stationstext role sagt etwas Unverwechselbares.",
+        "intro": "[thoughtful] Introtext mit Zeitreise Kennung.",
+        "outro": "Outrotext Abschied Kennung [short pause] tschuess.",
+        "public": "Kapiteltext oeffentlich Kennung eins.",
+        "key": "Kapiteltext Schluessel Kennung zwei.",
+        "private": "Kapiteltext privat Kennung drei.",
+        "draft": "Entwurfstext Kennung vier.",
+    }
+    person.radio_voice_id = "SecretVoice42"
+    person.save()
+    _generated(person, kind="station", key="role", text=texts["station"])
+    _generated(person, kind="intro", key="all", text=texts["intro"])
+    _generated(person, kind="outro", key="all", text=texts["outro"])
+    for visibility in ("public", "key", "private"):
+        chapter = ChapterFactory(person=person, visibility=visibility)
+        _generated(person, kind="chapter", chapter=chapter, key="", text=texts[visibility])
+    SpeechTextFactory(kind="station", key="stack", text=texts["draft"])
+    params = {"key": _valid_key(person)} if with_key else {}
+    resp = APIClient().get("/api/cv/", params)
+    assert resp.status_code == 200
+    body = resp.content.decode("utf-8")
+    assert resp.json()["audio"]["stations"]  # the block is there
+    for text in texts.values():
+        assert text not in body
+        for fragment in ("Kennung", "Unverwechselbares"):
+            assert fragment not in body
+    assert "SecretVoice42" not in body
 
 
 def test_audio_payload_chapter_visibility_per_channel(person: models.Person) -> None:
@@ -179,9 +241,14 @@ def test_clip_level(person: models.Person) -> None:
     person.radio_audio_langs = ["en"]
     person.save()
     assert access.clip_level(station_clip) == media_access.PRIVATE
-    person.radio_audio_enabled = False
     person.radio_audio_langs = ["de", "en"]
-    person.save()
+    _switch(person, show=False, timetravel=True)
+    assert access.clip_level(station_clip) == media_access.PRIVATE
+    assert access.clip_level(public_clip) == media_access.PUBLIC
+    _switch(person, show=True, timetravel=False)
+    assert access.clip_level(station_clip) == media_access.PUBLIC
+    assert access.clip_level(public_clip) == media_access.PRIVATE
+    _switch(person, show=False, timetravel=False)
     assert access.clip_level(station_clip) == media_access.PRIVATE
     models.Person.objects.update(is_published=False)
     assert access.clip_level(station_clip) == media_access.PRIVATE
@@ -284,8 +351,7 @@ def test_serve_clip_orphan_off_and_missing(person: models.Person, media_root: Pa
     staff = _staff()
     assert staff.get(_url(orphan)).status_code == 200
     _st, clip = _generated(person, kind="station", key="role")
-    person.radio_audio_enabled = False
-    person.save()
+    _switch(person, show=False, timetravel=True)
     assert Client().get(_url(clip)).status_code == 404
     assert staff.get(_url(clip)).status_code == 200
     assert Client().get("/media/audio/unknown.mp3").status_code == 404
@@ -301,10 +367,15 @@ def test_privacy_audio_section_hidden_while_off(person: models.Person) -> None:
         return [s["key"] for s in APIClient().get("/api/privacy-sections/").json()]
 
     assert "audio" in keys()
-    person.radio_audio_enabled = False
-    person.save()
+    _switch(person, show=False, timetravel=True)
+    assert "audio" in keys()
+    _switch(person, show=True, timetravel=False)
+    assert "audio" in keys()
+    _switch(person, show=False, timetravel=False)
     assert "audio" not in keys()
-    models.Person.objects.update(is_published=False, radio_audio_enabled=True)
+    models.Person.objects.update(
+        is_published=False, radio_audio_show_enabled=True, radio_audio_timetravel_enabled=True
+    )
     assert "audio" not in keys()
     staff = APIClient()
     staff.force_authenticate(get_user_model().objects.create_user("b", password="x", is_staff=True))

@@ -156,7 +156,7 @@ class AudioClipFactory(DjangoModelFactory):
     text = "Text"
     lang = "de"
     voice_id = "voice1"
-    model = "eleven_multilingual_v2"
+    model = "eleven_v3"
     settings = factory.LazyFunction(dict)
     file = factory.django.FileField(filename="clip.mp3", data=b"ID3-audio-bytes")
     characters = 4

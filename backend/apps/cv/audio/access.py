@@ -5,6 +5,10 @@ Chapter clips follow the visibility of their chapter exactly like
 a valid access key, ``private`` only in the admin). Station, intro and outro clips
 are ``public``. Only texts in the state ``generated`` and in an enabled language
 are delivered.
+
+Two independent switches of the person decide which part speaks at all:
+``radio_audio_show_enabled`` (stations, "Start show") and
+``radio_audio_timetravel_enabled`` (chapters, intro and outro, "Time travel podcast").
 """
 
 from __future__ import annotations
@@ -29,6 +33,30 @@ def _chapter_level(chapter: models.Chapter) -> str:
     return media_access.PRIVATE
 
 
+def show_on(person: models.Person) -> bool:
+    """True when the station speech ("Start show") is switched on."""
+    return bool(person.radio_audio_show_enabled)
+
+
+def timetravel_on(person: models.Person) -> bool:
+    """True when the time travel speech (chapters, intro, outro) is switched on."""
+    return bool(person.radio_audio_timetravel_enabled)
+
+
+def any_on(person: models.Person) -> bool:
+    """True when at least one of the two audio switches is on."""
+    return show_on(person) or timetravel_on(person)
+
+
+def _kinds_on(person: models.Person) -> list[str]:
+    kinds: list[str] = []
+    if show_on(person):
+        kinds.append(_Kind.STATION)
+    if timetravel_on(person):
+        kinds.extend([_Kind.CHAPTER, _Kind.INTRO, _Kind.OUTRO])
+    return kinds
+
+
 def _text_level(st: models.SpeechText) -> str:
     if st.kind == _Kind.CHAPTER and st.chapter is not None:
         return _chapter_level(st.chapter)
@@ -46,11 +74,12 @@ def audio_payload(
         include_private: True only for the admin endpoint (adds ``private`` chapters).
 
     Returns:
-        ``None`` when audio is off, else ``{"enabled", "langs", "stations",
-        "chapters", "intro", "outro"}`` with clip URLs; missing clips are
-        missing keys (never null or empty).
+        ``None`` when both switches are off, else ``{"show", "timetravel", "langs",
+        "stations", "chapters", "intro", "outro"}`` with clip URLs; missing clips
+        are missing keys (never null or empty). ``stations`` stays empty while the
+        show is off, ``chapters``, ``intro`` and ``outro`` while time travel is off.
     """
-    if not person.radio_audio_enabled:
+    if not any_on(person):
         return None
     langs = [lang for lang in person.radio_audio_langs if lang in ("de", "en")]
     allowed = [_Visibility.PUBLIC]
@@ -59,7 +88,9 @@ def audio_payload(
     if include_private:
         allowed.append(_Visibility.PRIVATE)
     texts = list(
-        models.SpeechText.objects.filter(status=models.SpeechText.Status.APPROVED, lang__in=langs)
+        models.SpeechText.objects.filter(
+            status=models.SpeechText.Status.APPROVED, lang__in=langs, kind__in=_kinds_on(person)
+        )
         .filter(
             Q(chapter__isnull=True) | Q(chapter__person=person, chapter__visibility__in=allowed)
         )
@@ -67,7 +98,8 @@ def audio_payload(
     )
     clips = state.clips_for(texts, person)
     payload: dict[str, Any] = {
-        "enabled": True,
+        "show": show_on(person),
+        "timetravel": timetravel_on(person),
         "langs": langs,
         "stations": {},
         "chapters": {},
@@ -101,7 +133,9 @@ def clip_level(clip: models.AudioClip) -> str:
     """Return the access level of a clip file.
 
     ``private`` when no speech text uses the clip (orphan), its text is not
-    ``generated``, audio is off or its language is not enabled; otherwise the
+    ``generated``, the switch of its part is off (show for station texts, time
+    travel for chapter, intro and outro texts) or its language is not enabled;
+    otherwise the
     chapter visibility for chapter clips and ``public`` for station, intro and
     outro clips. When several texts share the clip, the least strict level wins;
     chapter texts of another person do not count (same rule as :func:`audio_payload`).
@@ -113,10 +147,12 @@ def clip_level(clip: models.AudioClip) -> str:
         ``public``, ``key`` or ``private``.
     """
     person = state.primary_person(published_only=True)
-    if person is None or not person.radio_audio_enabled:
+    if person is None or not any_on(person):
         return media_access.PRIVATE
     candidates = (
-        models.SpeechText.objects.filter(text=clip.text, lang__in=person.radio_audio_langs)
+        models.SpeechText.objects.filter(
+            text=clip.text, lang__in=person.radio_audio_langs, kind__in=_kinds_on(person)
+        )
         .filter(Q(chapter__isnull=True) | Q(chapter__person=person))
         .select_related("chapter")
     )

@@ -356,8 +356,15 @@ class Person(Orderable):
         blank=True,
         help_text="Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
     )
-    # Radio audio track (U5); off = silent radio, clips 404 for visitors.
-    radio_audio_enabled = models.BooleanField(default=False)
+    # Radio audio track (U5), two independent switches; off = that part stays silent and
+    # its clips 404 for visitors. Noise and transition sound do not depend on them.
+    radio_audio_show_enabled = models.BooleanField(
+        default=False, help_text="Speech of the six stations (Start show)."
+    )
+    radio_audio_timetravel_enabled = models.BooleanField(
+        default=False,
+        help_text="Speech of the time travel episodes incl. intro and outro (podcast).",
+    )
     radio_voice_id = models.CharField(
         max_length=64,
         blank=True,

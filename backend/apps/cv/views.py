@@ -18,6 +18,7 @@ from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 
 from . import models, serializers
+from .audio import access as audio_access
 from .concurrency import OptimisticLockMixin
 from .permissions import IsAdminOrReadOnly
 
@@ -372,9 +373,9 @@ class PublicPrivacySectionListView(generics.ListAPIView[models.PrivacySection]):
     pagination_class = None
 
     def get_queryset(self) -> QuerySet[models.PrivacySection]:
-        """Hide the ``audio`` section while the radio audio track is off (U5)."""
+        """Hide the ``audio`` section while both radio audio switches are off (U5)."""
         qs = super().get_queryset()
         person = _default_person()
-        if person is None or not person.radio_audio_enabled:
+        if person is None or not audio_access.any_on(person):
             qs = qs.exclude(key=AUDIO_PRIVACY_KEY)
         return qs

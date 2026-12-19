@@ -30,7 +30,9 @@ def media_root(settings: Any, tmp_path: Path) -> Path:
 
 @pytest.fixture()
 def person() -> models.Person:
-    return PersonFactory(radio_audio_enabled=True, radio_voice_id="abc")
+    return PersonFactory(
+        radio_audio_show_enabled=True, radio_audio_timetravel_enabled=True, radio_voice_id="abc"
+    )
 
 
 def _clip_for(st: models.SpeechText, person: models.Person) -> models.AudioClip:
@@ -42,9 +44,10 @@ def _clip_for(st: models.SpeechText, person: models.Person) -> models.AudioClip:
 
 def test_person_audio_defaults() -> None:
     person = PersonFactory()
-    assert person.radio_audio_enabled is False
+    assert person.radio_audio_show_enabled is False
+    assert person.radio_audio_timetravel_enabled is False
     assert person.radio_voice_id == ""
-    assert person.radio_audio_model == "eleven_multilingual_v2"
+    assert person.radio_audio_model == "eleven_v3"
     assert person.radio_audio_langs == ["de", "en"]
     assert models.default_audio_langs() is not models.default_audio_langs()
 
@@ -269,6 +272,34 @@ def test_repetition_ignores_short_sentences_and_caps_warnings() -> None:
     words = " ".join(f"w{i}" for i in range(40))
     results = repetition.check([(1, words), (2, words)])
     assert len(results[0]["warnings"]) == repetition.MAX_WARNINGS
+
+
+def test_repetition_ignores_audio_tags() -> None:
+    """Tags like ``[pause]`` are instructions, not words: no warning from tags alone."""
+    tagged = [
+        (1, "[thoughtful] [short pause] Bern war der Anfang."),
+        (2, "[thoughtful] [short pause] Zuerich kam danach."),
+        (3, "[pause]"),
+    ]
+    assert repetition.check(tagged) == []
+    assert repetition.strip_tags("A [sighing] B [short pause].") == "A   B  ."
+    # The opening is the first three spoken words, a tag in between does not split them.
+    results = repetition.check(
+        [
+            (1, "[excited] Ich baute grosse Messplaetze."),
+            (2, "Ich baute [chuckling] grosse Roboter."),
+        ]
+    )
+    assert results == [
+        {
+            "id": 1,
+            "warnings": [{"type": "opening", "phrase": "ich baute grosse", "other_ids": [2]}],
+        },
+        {
+            "id": 2,
+            "warnings": [{"type": "opening", "phrase": "ich baute grosse", "other_ids": [1]}],
+        },
+    ]
 
 
 # ---------------------------------------------------------------- privacy migration

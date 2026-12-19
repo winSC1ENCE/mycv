@@ -80,7 +80,7 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> FakeOpener:
 
 @pytest.fixture()
 def person() -> models.Person:
-    return PersonFactory(radio_audio_enabled=False, radio_voice_id="abc")
+    return PersonFactory(radio_voice_id="abc")
 
 
 @pytest.fixture()
@@ -130,7 +130,7 @@ def test_plan_scope_costs_and_problems(
     assert plan["currency"] == "USD"
     assert plan["ready"] is True and plan["problems"] == ["no_api_key"]
     assert plan["api_key_present"] is False
-    assert plan["voice_id"] == "abc" and plan["model"] == "eleven_multilingual_v2"
+    assert plan["voice_id"] == "abc" and plan["model"] == "eleven_v3"
     assert plan["settings"] == DEFAULT_VOICE_SETTINGS
     first = plan["items"][0]
     assert first == {
@@ -157,6 +157,21 @@ def test_plan_scope_costs_and_problems(
     assert staff.get(PLAN).json()["count"] == 2
     bad = staff.get(PLAN, {"kind": "x", "chapter_kind": "y", "lang": "fr"})
     assert bad.status_code == 400 and set(bad.json()) == {"kind", "chapter_kind", "lang"}
+
+
+def test_plan_counts_audio_tags_as_billed_characters(
+    person: models.Person, staff: APIClient, settings: Any
+) -> None:
+    """Tags are sent to ElevenLabs and billed: characters and cost include them."""
+    text = "[thoughtful] Hallo. [short pause] Tschuess."
+    st = _approved(kind="station", key="role", lang="de", text=text)
+    settings.ELEVENLABS_PRICE_PER_1K_CHARS = 1000.0
+    plan = staff.get(PLAN).json()
+    assert plan["characters"] == len(text) == 43
+    assert plan["items"][0]["characters"] == len(text)
+    assert plan["estimated_cost"] == 43.0
+    listed = staff.get(f"/api/admin/speech-texts/{st.pk}/").json()
+    assert listed["characters"] == len(text)
 
 
 def test_plan_not_ready_without_voice_or_items(
@@ -270,7 +285,7 @@ def test_generate_success_then_cache_hit(
     assert request.get_header("Content-type") == "application/json"
     assert json.loads(request.data or b"") == {
         "text": "Grüezi mitenand.",
-        "model_id": "eleven_multilingual_v2",
+        "model_id": "eleven_v3",
         "voice_settings": DEFAULT_VOICE_SETTINGS,
     }
     assert staff.get(f"/api/admin/speech-texts/{st.pk}/").json()["state"] == "generated"

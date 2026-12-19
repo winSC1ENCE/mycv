@@ -246,13 +246,19 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
 - **Data**: `SpeechText` (per chapter, station, intro, outro and language) and `AudioClip`
   (cached MP3 by content hash), see [erd.md](erd.md). The state `generated` is derived: approved,
   not stale (chapter unchanged since approval) and a clip with the current hash exists.
-- **Public payload**: `GET /api/cv/` and `/api/admin/cv/` carry `audio` (`null` while
-  `Person.radio_audio_enabled` is off). Only `generated` texts in an enabled language appear;
+- **Switches**: two independent admin switches, `Person.radio_audio_show_enabled` (station
+  speech, "Start show") and `Person.radio_audio_timetravel_enabled` (chapter, intro and outro
+  speech, "Time travel podcast"). Noise, burst and transition sound (FxPort) and the visitor's
+  sound switch do not depend on them. The radio shows no transcript: speech is audio only.
+- **Public payload**: `GET /api/cv/` and `/api/admin/cv/` carry `audio` (`null` while both
+  switches are off; otherwise `show` and `timetravel` booleans, `stations` only with `show`,
+  `chapters`, `intro`, `outro` only with `timetravel`, empty maps otherwise). Speech texts and
+  the voice id never appear in it. Only `generated` texts in an enabled language appear;
   chapter clips follow `visible_chapters` (public plain URL, `key` signed with `?sig=` only with
   a valid key, `private` only in the admin). Built with two queries in
   `audio/access.py: audio_payload`.
 - **Delivery**: `/media/audio/<hash>.mp3` goes through `serve_protected_media`; the level comes
-  from `audio/access.py: clip_level` (orphan, not generated, audio off or language off =
+  from `audio/access.py: clip_level` (orphan, not generated, switch of its part off or language off =
   `private`, i.e. staff only). Single byte ranges (`bytes=a-b`, `bytes=a-`, `bytes=-n`) answer
   `206` (`416` when the range starts at or after the end) with `Accept-Ranges: bytes` and
   `audio/mpeg`; an unsupported Range header (several ranges, other unit) is ignored (`200`).
@@ -273,13 +279,16 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
 - **Commands**: `speech_texts_export [--output]`, `speech_texts_import FILE [--dry-run]
   [--force]` (idempotent, atomic), `audio_generate [--kind] [--chapter-kind] [--lang] [--yes]`.
 - **Admin page** `/admin/audio` (`views/admin/audio/`, nav entry after Legal, namespace
-  `adminAudio`): cards Settings (switch, voice id, model, languages), Show (one text per station),
+  `adminAudio`): cards Settings (switches "Start show" and "Time travel podcast", voice id, model,
+  languages), Show (one text per station),
   Intro and outro, Chapters (stale or missing texts), Repetitions, Generate (plan, then confirm;
   the `409 no_api_key` dry run message is shown) and Clips (provenance, orphan flag, cleanup).
   Speech texts are saved with `useAutosave` (created on first input); one `HTMLAudioElement` per
   page, only on click. The chapter detail has a "Speech text" card (`ChapterSpeechCard.vue`); the
   overview shows the `stale` and `draft` counts from `summary`. Types in `api/admin/audio.ts` come
-  from `components["schemas"]`.
+  from `components["schemas"]`. Each speech text field carries a hint that audio tags like
+  `[pause]` are instructions for the voice, not read aloud; the repetition check strips them,
+  characters and cost count them (billed).
 - **Radio**: `radio/audio/clipSpeech.ts` implements `SpeechPort` with one lazily created audio
   element (`preload = "none"`, nothing before the first gesture, nothing with the sound switch
   off). The controller passes a `SpeechCue` to `say` (station, or episode with `intro` on the first
@@ -288,6 +297,8 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
   set `speech` from `active()`, so the auto advance waits for the clip only while one can play;
   while the player is open, a change of the sound switch, the `audio` block (key) or the language
   updates it (`SPEECH_ACTIVE_CHANGED`).
+  Station cues speak only with `audio.show`, episodes, intro and outro only with
+  `audio.timetravel` (`cueOn`); `active()` counts clips of switched-on parts only.
   The intro variant is the single active lane, else `all` (`introKeyOf`). The radio keeps its own
   `RadioAudio` type; `tests/unit/radioAudioSchema.spec.ts` checks that the generated payload type
   fits it.

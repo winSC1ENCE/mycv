@@ -26,13 +26,22 @@ Docstrings; Backend 100 % Coverage.
 
 Backend-Konstanten (in `apps/cv/audio/constants.py`):
 `AUDIO_LANGS = ("de", "en")`, `STATION_KEYS`, `INTRO_KEYS`, `OUTRO_KEYS = ("all",)`,
-`SPEECH_TEXT_MAX_CHARS = 2000`, `DEFAULT_AUDIO_MODEL = "eleven_multilingual_v2"`,
+`SPEECH_TEXT_MAX_CHARS = 2000`, `DEFAULT_AUDIO_MODEL = "eleven_v3"` (Audio-Tags),
 `DEFAULT_VOICE_SETTINGS = {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0,
 "use_speaker_boost": True}`, `CHARS_PER_SECOND = 15` (Schaetzung der Sprechdauer),
 `OUTPUT_FORMAT = "mp3_44100_128"`, `PLAN_TOKEN_MAX_AGE = 900` (s).
 
 Die Stimmeinstellungen sind in Welle 1 eine Konstante (kein Personenfeld); sie gehen in den
-Hash und werden je Clip gespeichert (Herkunft).
+Hash und werden je Clip gespeichert (Herkunft). **Vor dem ersten Lauf pruefen**: die Felder
+von `DEFAULT_VOICE_SETTINGS` stammen aus der Zeit von `eleven_multilingual_v2`; ob `eleven_v3`
+alle Felder und Wertebereiche (z. B. `stability`, `style`, `use_speaker_boost`) gleich
+akzeptiert, ist nicht verifiziert. Vor der ersten Erzeugung gegen die ElevenLabs-Doku pruefen
+und bei Bedarf anpassen (aendert den Hash, also nur vor dem ersten Lauf kostenlos).
+
+Audio-Tags: eckige Klammern `[...]` im Sprechtext (z. B. `[thoughtful]`, `[short pause]`,
+`[chuckling]`) sind Anweisungen an `eleven_v3`, sie werden nicht vorgelesen. Sie gehen
+unveraendert an ElevenLabs und in den Hash, zaehlen bei Zeichen, Dauer-Schaetzung und Kosten
+mit (verrechnet) und werden von der Wiederholungspruefung entfernt.
 
 ## 2. Datenmodell (Backend, `apps/cv/models.py`, Migration `0037_audio`)
 
@@ -40,14 +49,17 @@ Hash und werden je Clip gespeichert (Herkunft).
 
 | Feld | Typ | Vorgabe |
 |---|---|---|
-| `radio_audio_enabled` | `BooleanField` | `False` |
+| `radio_audio_show_enabled` | `BooleanField` ("Sendung starten": Stationen) | `False` |
+| `radio_audio_timetravel_enabled` | `BooleanField` ("Zeitreise Podcast": Kapitel, Intro, Outro) | `False` |
 | `radio_voice_id` | `CharField(max_length=64, blank=True)`, Regex `^[A-Za-z0-9]*$` | `""` |
-| `radio_audio_model` | `CharField(max_length=64)`, Regex `^[a-z0-9_]+$` | `"eleven_multilingual_v2"` |
+| `radio_audio_model` | `CharField(max_length=64)`, Regex `^[a-z0-9_]+$` | `"eleven_v3"` |
 | `radio_audio_langs` | `JSONField` (Liste, Teilmenge von `["de","en"]`, ohne Duplikate, Reihenfolge de vor en) | `["de", "en"]` (callable `default_audio_langs`) |
 
-Aus (`radio_audio_enabled=False`): `/api/cv/` liefert `"audio": null`, das Radio nutzt den
-stummen SpeechPort, Clip-Dateien sind fuer Besucher 404 (Staff darf weiter anhoeren).
-Rauschen, Burst, Warp (FxPort) und der Ton-Schalter des Besuchers bleiben unveraendert.
+Beide aus: `/api/cv/` liefert `"audio": null`, das Radio nutzt den stummen SpeechPort,
+Clip-Dateien sind fuer Besucher 404 (Staff darf weiter anhoeren). Nur einer aus: dieser Teil
+bleibt stumm (Stationen bei `show` aus; Kapitel, Intro, Outro bei `timetravel` aus), seine
+Clips sind fuer Besucher 404. Rauschen, Burst, Warp (FxPort, Uebergangston) und der
+Ton-Schalter des Besuchers bleiben unveraendert. Das Radio zeigt keinen Text zum Mitlesen.
 
 ### SpeechText
 
@@ -130,14 +142,16 @@ Verwaist (`orphan`) ist ein Clip, wenn `speech_text` null ist oder sein `text_ha
 
 ## 3. Oeffentliches Payload `GET /api/cv/` (und `/api/admin/cv/`)
 
-`PersonDetailSerializer` bekommt das Feld `audio` (immer vorhanden, `null` wenn aus).
+`PersonDetailSerializer` bekommt das Feld `audio` (immer vorhanden, `null` wenn beide Schalter
+aus). Sprechtexte und Voice-ID erscheinen nie darin (Test mit und ohne Schluessel).
 Serializer `RadioAudioSerializer` (drf-spectacular Komponente `RadioAudio`, nullable).
 Builder: `apps/cv/audio/access.py: audio_payload(person, *, access_granted: bool,
 include_private: bool) -> dict | None`, konstante Query-Anzahl.
 
 ```json
 "audio": {
-  "enabled": true,
+  "show": true,
+  "timetravel": true,
   "langs": ["de", "en"],
   "stations": { "role": { "de": "/media/audio/<hash>.mp3", "en": "/media/audio/<hash>.mp3" } },
   "chapters": { "12": { "de": "/media/audio/<hash>.mp3?sig=<token>" } },
@@ -146,6 +160,7 @@ include_private: bool) -> dict | None`, konstante Query-Anzahl.
 }
 ```
 
+- `stations` nur bei `show`, `chapters`, `intro`, `outro` nur bei `timetravel`, sonst `{}`.
 - Eintraege nur fuer `state == generated` und `lang in radio_audio_langs`; fehlende Clips
   fehlen als Schluessel (nie `null`, nie `""`). Leere Maps bleiben `{}`.
 - Kapitel-Schluessel = Kapitel-`id` als String. Sichtbarkeit exakt wie
@@ -162,7 +177,8 @@ export type AudioLang = "de" | "en";
 export type AudioIntroKey = "all" | TimeLane;
 export type AudioUrls = Partial<Record<AudioLang, string>>;
 export interface RadioAudio {
-  enabled: boolean;
+  show: boolean;
+  timetravel: boolean;
   langs: AudioLang[];
   stations: Partial<Record<StationId, AudioUrls>>;
   /** Key = chapter id as string. */
@@ -177,7 +193,8 @@ export interface RadioAudio {
 
 - `serve_protected_media`: Pfade unter `audio/` werden ueber `AudioClip.file` aufgeloest (nicht
   `MediaAsset`). Stufe aus `apps/cv/audio/access.py: clip_level(clip) -> str`:
-  `private`, wenn Clip verwaist, SpeechText nicht `generated`, Audio aus oder Sprache nicht in
+  `private`, wenn Clip verwaist, SpeechText nicht `generated`, der Schalter seines Teils aus
+  (Station: `show`; Kapitel, Intro, Outro: `timetravel`) oder Sprache nicht in
   `radio_audio_langs`; sonst Kapitel-Clip = Kapitel-Sichtbarkeit, Station/Intro/Outro = `public`.
 - Zugriff wie bisher (`_allowed`): `public` frei, Staff alles, `key` nur mit gueltiger
   Signatur, `private` nur Staff. Alles andere 404.
@@ -261,7 +278,8 @@ export interface RepetitionResult { id: number; warnings: RepetitionWarning[]; }
 export interface RepetitionReport { lang: AudioLang | null; results: RepetitionResult[]; }
 
 export interface AudioSettings {
-  radio_audio_enabled: boolean;
+  radio_audio_show_enabled: boolean;
+  radio_audio_timetravel_enabled: boolean;
   radio_voice_id: string;
   radio_audio_model: string;
   radio_audio_langs: AudioLang[];
@@ -270,7 +288,8 @@ export interface AudioSettings {
 export type AudioSettingsPatch = Partial<Omit<AudioSettings, "updated_at">> & { expected_updated_at?: string };
 
 export interface AudioSummary {
-  enabled: boolean;
+  show: boolean;
+  timetravel: boolean;
   langs: AudioLang[];
   counts: Record<SpeechState, number>;
   /** Non-private chapter x enabled language without a non-empty speech text. */
@@ -332,6 +351,7 @@ Kapitel steht der Titel in `SpeechText.chapter_title`.
 
 - Basis: alle SpeechTexts einer Sprache mit nicht leerem Text (alle Arten, Entwurf und
   abgenommen). Nur Treffer zwischen **verschiedenen** Texten zaehlen.
+- Audio-Tags `[...]` werden vorher entfernt (`repetition.strip_tags`), Tags allein warnen nie.
 - Normalisierung: Kleinschreibung, Woerter = `re.findall(r"\w+", text.lower())` (Unicode).
 - Saetze: `re.split(r"(?<=[.!?])\s+", text.strip())`.
 - `opening`: die ersten 3 Woerter eines Satzes (Saetze mit weniger als 3 Woertern zaehlen
@@ -420,7 +440,7 @@ Legt `PrivacySection(key="audio")` an, falls nicht vorhanden, `order` = bisherig
   Dritte. Ton gibt es erst, nachdem du das Radio gestartet hast, und der Ton-Schalter schaltet
   ihn ab."
 
-`PublicPrivacySectionListView` blendet `key="audio"` aus, solange `radio_audio_enabled=False`.
+`PublicPrivacySectionListView` blendet `key="audio"` aus, solange beide Schalter aus sind.
 Im Admin (Rechtliches) bleibt der Abschnitt normal editierbar.
 
 ## 6. Admin-Frontend
@@ -433,8 +453,11 @@ Route `/admin/audio`, Name `admin-audio`, Komponente
 `AdminCard`, `BiTextField`, `SwitchToggle`, `ChipToggle` wiederverwenden.
 
 Seite Audio (Karten in dieser Reihenfolge):
-1. **Einstellungen**: Schalter Audio ein/aus, Voice-ID, Modell (Freitext, Vorgabe
-   `eleven_multilingual_v2`), Sprachen (Chips DE/EN, mindestens eine).
+1. **Einstellungen**: zwei Schalter "Sendung starten" / "Start show" und "Zeitreise Podcast" /
+   "Time travel podcast" mit Hinweis, dass Rauschen und Uebergangston unveraendert bleiben;
+   Voice-ID (Stimme aus der ElevenLabs-Bibliothek), Modell (Freitext, Vorgabe `eleven_v3`),
+   Sprachen (Chips DE/EN, mindestens eine). Jedes Sprechtext-Feld zeigt den Hinweis, dass Tags
+   wie `[pause]` erlaubt sind und als Anweisung gesprochen, nicht vorgelesen werden.
 2. **Sendung**: je Station ein Sprechtext DE/EN mit Zeichenzaehler und geschaetzter Dauer,
    Status-Chip (`state`), Abnehmen/Zuruecknehmen, Anhoeren (wenn `clip`), Warnungen.
 3. **Intro und Outro**: 6 Intro-Texte (je Filter) und 1 Outro, gleich wie Sendung.
@@ -511,13 +534,14 @@ export function clipUrl(audio: RadioAudio, cue: SpeechCue, lang: AudioLang, intr
 - `introKey` in `RadioView` ohne Import des Zeitreise-Stores (eigener Chunk): Lanes der
   Episoden in `player.state.seq` (ids ueber `model.episodes`); genau eine Lane und das Modell
   hat mehr als eine -> diese Lane, sonst `"all"`. Das entspricht dem Einzelfilter der Chips.
-- `say`: ohne Audio, `enabled=false`, Ton aus, ohne Geste oder ohne URL -> sofort aufgeloest,
+- `say`: ohne Audio, Schalter des Cues aus (`cueOn`: Station -> `show`, Folge/Outro ->
+  `timetravel`), Ton aus, ohne Geste oder ohne URL -> sofort aufgeloest,
   kein Audio-Element. Sonst ein einziges, lazy erzeugtes Element (`preload = "none"`), kein
   Autoplay vor der ersten Geste. Bei `intro: true` zuerst das Intro, dann der Episoden-Clip;
   aufgeloest nach `ended` oder `error` (auch bei abgelehntem `play()`).
 - `stop()` haelt an, leert `src` und loest das offene `say` auf; `pause()`/`resume()` wirken
   auf das Element. Ein neues `say` beendet das vorherige zuerst.
-- `active()`: Audio an, Ton an und mindestens eine URL in der aktuellen Sprache.
+- `active()`: Ton an und mindestens eine URL eines eingeschalteten Teils in der aktuellen Sprache.
 - `RadioView.vue`: `provide(SPEECH_KEY, clipSpeech)` mit einem stabilen Adapter; ohne Audio
   (`audio` null, aus oder ohne Clips) verhaelt er sich exakt wie `noopSpeech`. Ein `watch`
   auf `sound.on`: aus -> `clipSpeech.stop()`.
@@ -624,7 +648,21 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
   - Radio: neues Ereignis `SPEECH_ACTIVE_CHANGED`; der Player-Store setzt `speech` neu, wenn
     sich bei offenem Player Ton-Schalter, `audio`-Block (Schluessel) oder Sprache aendern.
 
+- **Nachtrag Entscheide** (2026-12-19, nach Welle 1):
+  - Ein Schalter `radio_audio_enabled` ersetzt durch zwei: `radio_audio_show_enabled` und
+    `radio_audio_timetravel_enabled` (Migration `0037` in place geaendert, nichts deployt).
+    Payload: `enabled` ersetzt durch `show` und `timetravel`; `AudioSummary` ebenso.
+  - Vorgabe-Modell `eleven_v3` (Audio-Tags); Stimmeinstellungen vor dem ersten Lauf pruefen.
+  - Audio-Tags: Wiederholungspruefung ohne Tags, Zeichen und Kosten mit Tags.
+  - Englisch wird vertont; bestehende Bibliotheksstimmen statt eigener Stimme; kein
+    sichtbarer Text im Radio.
+
 Offene Punkte:
+
+- `DEFAULT_VOICE_SETTINGS` gegen die ElevenLabs-Doku fuer `eleven_v3` pruefen (nicht
+  verifiziert), vor dem ersten Erzeugungslauf.
+- `active()` kennt den Modus nicht: ist nur `show` an, wartet die Zeitreise trotzdem auf
+  `say` (loest sofort auf, kein Ton). Kein sichtbarer Effekt, nur zur Kenntnis.
 
 - Die Kapitel-Liste der Audio-Seite liest per `adminChapterApi.list()` nur die erste Seite,
   falls der Endpunkt je paginiert.

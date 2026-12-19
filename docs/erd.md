@@ -165,8 +165,10 @@ erDiagram
 Contract: `docs/concept/audio-contract.md`. Migrations `0037_audio` (schema),
 `0038_privacy_audio` (data) and `0039_audio_generate_lock` (schema).
 
-- `Person`: `radio_audio_enabled` (default off), `radio_voice_id` (ElevenLabs voice id,
-  letters and digits), `radio_audio_model` (default `eleven_multilingual_v2`),
+- `Person`: `radio_audio_show_enabled` (station speech, "Start show") and
+  `radio_audio_timetravel_enabled` (chapter, intro and outro speech, "Time travel podcast"), both
+  default off and independent; `radio_voice_id` (ElevenLabs library voice id, letters and
+  digits), `radio_audio_model` (default `eleven_v3`, needed for audio tags),
   `radio_audio_langs` (JSON list, subset of `["de", "en"]`, de before en),
   `radio_audio_generating_since` (0039, not editable: lock of the clip generation, null when
   free, stale after 180 s).

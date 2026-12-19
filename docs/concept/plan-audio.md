@@ -5,10 +5,10 @@
 - Welle 2 iterativ mit dir: Texte. Ich schreibe Entwuerfe aus deinem CV, du nimmst in Paketen ab (Sendung, dann Beruf, Ausbildung, Hobby, Projekte, Meilensteine).
 - Welle 3: Erzeugung pro Paket nach Kostenanzeige und deiner Freigabe, dann Hoertest. Release erst nach Abnahme.
 
-## Zwingend: Audio ein/aus im Admin
-- Neues Feld `Person.radio_audio_enabled` (Vorgabe aus), Schalter auf der Admin-Seite Design (oder eigene Seite "Audio").
-- Aus: der Player nutzt den stummen SpeechPort, nur sichtbarer Text wie heute. Rauschen, Burst und Warp (FxPort) bleiben unveraendert und haengen nur am bestehenden Ton-Schalter.
-- Ein: Sprechspur pro Folge und Station; der Ton-Schalter des Besuchers schaltet weiterhin alles stumm.
+## Zwingend: Audio ein/aus im Admin (zwei Schalter)
+- Zwei unabhaengige Felder auf der Admin-Seite Audio, beide Vorgabe aus: `Person.radio_audio_show_enabled` ("Sendung starten": Sprechspur der sechs Stationen) und `Person.radio_audio_timetravel_enabled` ("Zeitreise Podcast": Folgen samt Intro je Filter und Outro).
+- Aus: dieser Teil bleibt stumm, seine Clips gehen nicht an Besucher. Rauschen, Burst und Warp (FxPort, Uebergangston) bleiben unveraendert und haengen nur am bestehenden Ton-Schalter.
+- Ein: Sprechspur pro Folge bzw. Station; der Ton-Schalter des Besuchers schaltet weiterhin alles stumm.
 
 ## Text-Regeln (fuer Entwurf und Pruefung)
 - Pro Kapitel ein in sich geschlossener Sprechtext DE und EN, ohne Bezug auf Nachbarn ("danach", "wie erwaehnt"). So funktioniert jeder Filter (nur Beruf, nur Hobby) und jede Reihenfolge.
@@ -33,8 +33,11 @@
 ## Stories
 - #44 Textkonzept, #45 Texte, #46 Erzeugung anpassen; neu U5-4 Audio-Schalter, U5-5 Player-Sprechspur, U5-6 Admin-Editor.
 
-## Offen (deine Entscheide)
-- Stimme: eigene Stimme (deine) per ElevenLabs Voice Cloning, eine Stimme fuer DE und EN (Multilingual-Modell). Instant Cloning braucht wenige Minuten saubere Aufnahme, Professional Cloning deutlich mehr und eine Bestaetigung, dass es deine Stimme ist. Plan und Kosten vor dem Start bei ElevenLabs pruefen (mein Stand, nicht verifiziert). Vorher Probeclip DE und EN, Fallback "Charlie".
-- Auch Englisch vertonen oder nur Deutsch?
+## Entscheide
+- Entschieden (2026-12-19): Englisch wird auch vertont (DE und EN).
+- Entschieden (2026-12-19): bestehende Stimmen aus der ElevenLabs-Bibliothek statt eigener geklonter Stimme; die Voice-ID wird auf der Admin-Seite Audio eingetragen. Vorher Probeclip DE und EN.
+- Entschieden (2026-12-19): Modell `eleven_v3` (Vorgabe, im Admin aenderbar), weil es Audio-Tags in eckigen Klammern versteht (`[thoughtful]`, `[short pause]`, `[chuckling]` ...). Tags sind Anweisungen, werden nicht vorgelesen, zaehlen aber als Zeichen (Kosten); die Wiederholungspruefung ignoriert sie. Stimmeinstellungen vor dem ersten Lauf gegen die ElevenLabs-Doku pruefen.
+- Entschieden (2026-12-19): zwei Schalter statt einem, "Sendung starten" und "Zeitreise Podcast" (siehe oben).
+- Entschieden (2026-12-19): kein sichtbarer Text zum Mitlesen im Radio, nur Audio. Tags erscheinen damit nirgends oeffentlich; Sprechtexte und Voice-ID sind nie im oeffentlichen Payload (Test).
 - Entschieden: beide, die Sendung (je Station ein Sprechtext, im Admin editierbar) und die Zeitreise-Folgen.
 - Entschieden: Datenschutzseite bekommt einen Abschnitt (im Admin unter Rechtliches pflegbar): Sprechspur bei ElevenLabs erzeugt, ausgeliefert vom eigenen Server, beim Abspielen gehen keine Daten an Dritte.

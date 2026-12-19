@@ -25,7 +25,8 @@ import { msg } from "../core/text";
 import { createFxPort } from "../fx/fxPort";
 import { registerHomeMessages } from "../i18n";
 import { useReducedMotion } from "../motion";
-import { FX_KEY, SPEECH_KEY, noopSpeech } from "../player/ports";
+import { createClipSpeech, introKeyOf } from "../audio/clipSpeech";
+import { FX_KEY, SPEECH_KEY } from "../player/ports";
 import { KEY_REQUEST_KEY } from "../time/keyRequest";
 import { formatFrequency, type StationId } from "../stations";
 import { useRadioChaptersStore } from "../stores/chapters";
@@ -72,7 +73,6 @@ const fx = createFxPort({
   signalOff: () => home.leave(),
 });
 provide(FX_KEY, fx);
-provide(SPEECH_KEY, noopSpeech);
 
 /** Data ready (or fixture): before that every box is drawn as a skeleton. */
 const ready = computed(() => source.value !== null);
@@ -151,6 +151,25 @@ watch(
   },
 );
 
+// ---------- spoken track ----------
+// One stable clip port for the page; without audio (null, off, no clips) it acts like noopSpeech.
+// The intro variant comes from the playing sequence, not from the time travel store (own chunk).
+const clipSpeech = createClipSpeech({
+  audio: () => chapterStore.audio,
+  soundOn: () => sound.on,
+  gesture: () => sound.gesture,
+  introKey: () => introKeyOf(player.state.seq, model.value.episodes, model.value.lanes),
+  lang: () => locale.value,
+});
+provide(SPEECH_KEY, clipSpeech);
+// The sound switch also silences the voice; the show goes on without waiting for it.
+watch(
+  () => sound.on,
+  (on) => {
+    if (!on) clipSpeech.stop();
+  },
+);
+
 // ---------- access key ----------
 const keyOpen = ref(false);
 const keyDialog = ref<InstanceType<typeof HomeKeyDialog> | null>(null);
@@ -219,6 +238,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   disarmSound?.();
+  clipSpeech.stop();
   home.dispose();
 });
 </script>

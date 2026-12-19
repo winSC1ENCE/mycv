@@ -19,6 +19,16 @@ from .rules import target_errors
 _LANG_CHOICES = models.SpeechText.Lang.choices
 
 
+@extend_schema_field(
+    {
+        "type": "object",
+        "additionalProperties": {"oneOf": [{"type": "number"}, {"type": "boolean"}]},
+    }
+)
+class VoiceSettingsField(serializers.DictField):
+    """``voice_settings`` sent to ElevenLabs: numbers and flags by name."""
+
+
 # ---------------------------------------------------------------- public payload
 
 
@@ -348,7 +358,7 @@ class AudioPlanItemSerializer(serializers.Serializer[Any]):
 class AudioPlanSerializer(serializers.Serializer[Any]):
     voice_id = serializers.CharField(allow_blank=True)
     model = serializers.CharField()
-    settings = serializers.DictField()
+    settings = VoiceSettingsField()
     ready = serializers.BooleanField()
     problems = serializers.ListField(
         child=serializers.ChoiceField(
@@ -398,7 +408,8 @@ class AudioClipSerializer(serializers.ModelSerializer[models.AudioClip]):
     label = serializers.SerializerMethodField()  # type: ignore[assignment]
     url = serializers.SerializerMethodField()
     orphan = serializers.SerializerMethodField()
-    settings = serializers.DictField(read_only=True)
+    lang = serializers.ChoiceField(choices=_LANG_CHOICES, read_only=True)
+    settings = VoiceSettingsField(read_only=True)
 
     class Meta:
         model = models.AudioClip

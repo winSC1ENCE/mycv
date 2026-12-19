@@ -1,58 +1,24 @@
 import { http } from "@/api/http";
 
+import type { components } from "@/api/generated";
+
 /**
- * Admin API of the radio audio track (U5 wave 1). Types are hand-written after
- * `docs/concept/audio-contract.md` (section 5); the integrator may switch them to
- * `components["schemas"][...]` once the generated schema contains them.
+ * Admin API of the radio audio track (U5 wave 1, `docs/concept/audio-contract.md` section 5).
+ * The shapes come from the generated OpenAPI schema; only the request filters, which are
+ * query parameters, are written by hand.
  */
 
-export type AudioLang = "de" | "en";
-export type SpeechKind = "chapter" | "station" | "intro" | "outro";
-export type SpeechStatus = "draft" | "approved";
-export type SpeechState = "draft" | "approved" | "generated" | "stale";
+type Schemas = components["schemas"];
 
-export interface AudioClipBrief {
-  id: number;
-  url: string;
-  created_at: string;
-  duration_ms: number | null;
-}
+export type AudioLang = Schemas["AudioLangEnum"];
+export type SpeechKind = Schemas["SpeechKindEnum"];
+export type SpeechStatus = Schemas["SpeechStatusEnum"];
+export type SpeechState = Schemas["StateEnum"];
 
-export interface SpeechText {
-  id: number;
-  kind: SpeechKind;
-  chapter: number | null;
-  /** Chapter title in this language (fallback EN); "" for non-chapter texts. */
-  chapter_title: string;
-  key: string;
-  lang: AudioLang;
-  text: string;
-  status: SpeechStatus;
-  state: SpeechState;
-  approved_at: string | null;
-  approved_source_hash: string;
-  /** Current chapter source hash; "" for non-chapter texts. */
-  source_hash: string;
-  characters: number;
-  /** characters / 15, one decimal [s]. */
-  estimated_seconds: number;
-  /** Clip of the current hash, or null. */
-  clip: AudioClipBrief | null;
-  updated_at: string;
-}
-
-export interface SpeechTextCreate {
-  kind: SpeechKind;
-  chapter?: number | null;
-  key?: string;
-  lang: AudioLang;
-  text: string;
-}
-
-export interface SpeechTextPatch {
-  text: string;
-  expected_updated_at?: string;
-}
+export type AudioClipBrief = Schemas["AudioClipBrief"];
+export type SpeechText = Schemas["SpeechText"];
+export type SpeechTextCreate = Schemas["SpeechTextCreateRequest"];
+export type SpeechTextPatch = Schemas["PatchedSpeechTextPatchRequest"];
 
 export interface SpeechTextFilter {
   kind?: SpeechKind;
@@ -62,78 +28,21 @@ export interface SpeechTextFilter {
   status?: SpeechStatus;
 }
 
-export interface RepetitionWarning {
-  type: "opening" | "sequence";
-  /** Normalised phrase (lower case, words joined by one space). */
-  phrase: string;
-  /** Other speech texts with the same phrase, ascending. */
-  other_ids: number[];
-}
-export interface RepetitionResult {
-  id: number;
-  warnings: RepetitionWarning[];
-}
-export interface RepetitionReport {
-  lang: AudioLang | null;
-  results: RepetitionResult[];
-}
+export type RepetitionWarning = Schemas["RepetitionWarning"];
+export type RepetitionResult = Schemas["RepetitionResult"];
+export type RepetitionReport = Schemas["RepetitionReport"];
 
-export interface AudioSettings {
-  radio_audio_enabled: boolean;
-  radio_voice_id: string;
-  radio_audio_model: string;
-  radio_audio_langs: AudioLang[];
-  updated_at: string;
-}
-export type AudioSettingsPatch = Partial<Omit<AudioSettings, "updated_at">> & {
-  expected_updated_at?: string;
-};
+/** Every field is always present in the answer (the schema marks fields with defaults optional). */
+export type AudioSettings = Required<Schemas["AudioSettings"]>;
+export type AudioSettingsPatch = Schemas["PatchedAudioSettingsRequest"];
 
-export interface AudioSummary {
-  enabled: boolean;
-  langs: AudioLang[];
-  counts: Record<SpeechState, number>;
-  /** Non-private chapter x enabled language without a non-empty speech text. */
-  missing: number;
-  clips: number;
-  orphan_clips: number;
-}
+export type AudioSummary = Schemas["AudioSummary"];
 
-export interface AudioPlanItem {
-  speech_text_id: number;
-  kind: SpeechKind;
-  chapter: number | null;
-  key: string;
-  lang: AudioLang;
-  label: string;
-  characters: number;
-  text_hash: string;
-}
+export type AudioPlanItem = Schemas["AudioPlanItem"];
+export type AudioPlanProblem = Schemas["ProblemsEnum"];
+export type AudioPlan = Schemas["AudioPlan"];
 
-export type AudioPlanProblem = "no_voice_id" | "no_api_key";
-
-export interface AudioPlan {
-  voice_id: string;
-  model: string;
-  settings: Record<string, number | boolean>;
-  /** count > 0 and voice id set; a missing API key does not block (generate answers 409). */
-  ready: boolean;
-  problems: AudioPlanProblem[];
-  api_key_present: boolean;
-  items: AudioPlanItem[];
-  count: number;
-  characters: number;
-  estimated_seconds: number;
-  /** Already cached: approved texts in scope whose clip exists. */
-  cached: number;
-  price_per_1k_chars: number | null;
-  currency: string;
-  /** characters / 1000 * price, 2 decimals; null without price setting. */
-  estimated_cost: number | null;
-  token: string;
-}
-
-export type ChapterKindFilter = "work" | "education" | "hobby" | "project" | "milestone";
+export type ChapterKindFilter = Schemas["ChapterKindEnum"];
 
 export interface AudioPlanScope {
   kind?: SpeechKind;
@@ -141,42 +50,12 @@ export interface AudioPlanScope {
   lang?: AudioLang;
 }
 
-export interface AudioGeneratedItem {
-  speech_text_id: number;
-  clip_id: number;
-  text_hash: string;
-  characters: number;
-}
-export interface AudioGenerateResult {
-  generated: AudioGeneratedItem[];
-  count: number;
-  characters: number;
-}
+export type AudioGeneratedItem = Schemas["GeneratedClip"];
+export type AudioGenerateResult = Schemas["AudioGenerateResult"];
 
-export interface AudioClip {
-  id: number;
-  speech_text: number | null;
-  /** Language-neutral label (`chapter:<id>`, `station:<key>`, `intro:<key>`, `outro`, ""). */
-  label: string;
-  text: string;
-  lang: AudioLang;
-  voice_id: string;
-  model: string;
-  settings: Record<string, number | boolean>;
-  text_hash: string;
-  characters: number;
-  duration_ms: number | null;
-  created_at: string;
-  url: string;
-  orphan: boolean;
-}
-export interface AudioCleanupPreview {
-  count: number;
-  ids: number[];
-}
-export interface AudioCleanupResult {
-  deleted: number;
-}
+export type AudioClip = Schemas["AudioClip"];
+export type AudioCleanupPreview = Schemas["AudioCleanupPreview"];
+export type AudioCleanupResult = Schemas["AudioCleanupResult"];
 
 /** Error codes the audio endpoints answer with (`{"code": ...}`). */
 export type AudioErrorCode =

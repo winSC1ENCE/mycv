@@ -4849,7 +4849,11 @@
                         "description": "Exactly the text that was sent."
                     },
                     "lang": {
-                        "type": "string",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AudioLangEnum"
+                            }
+                        ],
                         "readOnly": true
                     },
                     "voice_id": {
@@ -4862,7 +4866,16 @@
                     },
                     "settings": {
                         "type": "object",
-                        "additionalProperties": {},
+                        "additionalProperties": {
+                            "oneOf": [
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "boolean"
+                                }
+                            ]
+                        },
                         "readOnly": true
                     },
                     "text_hash": {
@@ -5010,7 +5023,16 @@
                     },
                     "settings": {
                         "type": "object",
-                        "additionalProperties": {}
+                        "additionalProperties": {
+                            "oneOf": [
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "boolean"
+                                }
+                            ]
+                        }
                     },
                     "ready": {
                         "type": "boolean"

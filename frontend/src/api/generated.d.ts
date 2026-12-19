@@ -1152,11 +1152,11 @@ export interface components {
             readonly label: string;
             /** @description Exactly the text that was sent. */
             readonly text: string;
-            readonly lang: string;
+            readonly lang: components["schemas"]["AudioLangEnum"];
             readonly voice_id: string;
             readonly model: string;
             readonly settings: {
-                [key: string]: unknown;
+                [key: string]: number | boolean;
             };
             readonly text_hash: string;
             readonly characters: number;
@@ -1199,7 +1199,7 @@ export interface components {
             voice_id: string;
             model: string;
             settings: {
-                [key: string]: unknown;
+                [key: string]: number | boolean;
             };
             ready: boolean;
             problems: components["schemas"]["ProblemsEnum"][];

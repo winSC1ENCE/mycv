@@ -528,7 +528,7 @@ describe("AdminAudioView", () => {
 
   it("generates and refreshes texts, clips and counters", async () => {
     api.plan.mockResolvedValue(plan({ problems: [], api_key_present: true }));
-    api.generate.mockResolvedValue({ generated: [], count: 1, characters: 5 });
+    api.generate.mockResolvedValue({ generated: [], count: 1, characters: 5, remaining: 0 });
     const w = await mountView();
     await w.get("[data-testid=audio-plan]").trigger("click");
     await flushPromises();
@@ -540,10 +540,26 @@ describe("AdminAudioView", () => {
     expect(w.find("[data-testid=audio-plan-result]").exists()).toBe(false);
   });
 
+  it("asks for a new plan when the run stopped at its time budget", async () => {
+    api.plan.mockResolvedValue(plan({ problems: [], api_key_present: true }));
+    api.generate.mockResolvedValue({ generated: [], count: 2, characters: 9, remaining: 3 });
+    const w = await mountView();
+    await w.get("[data-testid=audio-plan]").trigger("click");
+    await flushPromises();
+    await w.get("[data-testid=audio-generate-confirm]").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-testid=audio-generate-result]").text()).toBe(
+      "2 Clips erzeugt (9 Zeichen). 3 weitere Texte warten: Plan neu berechnen und bestätigen.",
+    );
+    expect(w.find("[data-testid=audio-plan-result]").exists()).toBe(false);
+    expect(api.clips).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ["plan_changed", 409, "seit dem Plan geändert"],
     ["invalid_token", 400, "Plan ist abgelaufen"],
     ["no_voice_id", 409, "Voice-ID fehlt: es wurde nichts erzeugt."],
+    ["busy", 409, "Es läuft bereits eine Erzeugung."],
     ["other", 500, "Erzeugen fehlgeschlagen."],
   ])("shows the generate error %s", async (code, status, text) => {
     api.plan.mockResolvedValue(plan());

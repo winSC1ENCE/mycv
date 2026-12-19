@@ -103,7 +103,8 @@ def clip_level(clip: models.AudioClip) -> str:
     ``private`` when no speech text uses the clip (orphan), its text is not
     ``generated``, audio is off or its language is not enabled; otherwise the
     chapter visibility for chapter clips and ``public`` for station, intro and
-    outro clips. When several texts share the clip, the least strict level wins.
+    outro clips. When several texts share the clip, the least strict level wins;
+    chapter texts of another person do not count (same rule as :func:`audio_payload`).
 
     Args:
         clip: Stored clip.
@@ -114,9 +115,11 @@ def clip_level(clip: models.AudioClip) -> str:
     person = state.primary_person(published_only=True)
     if person is None or not person.radio_audio_enabled:
         return media_access.PRIVATE
-    candidates = models.SpeechText.objects.filter(
-        text=clip.text, lang__in=person.radio_audio_langs
-    ).select_related("chapter")
+    candidates = (
+        models.SpeechText.objects.filter(text=clip.text, lang__in=person.radio_audio_langs)
+        .filter(Q(chapter__isnull=True) | Q(chapter__person=person))
+        .select_related("chapter")
+    )
     clips = {clip.text_hash}
     levels = [
         _text_level(st)

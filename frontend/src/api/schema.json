@@ -346,7 +346,7 @@
         "/api/admin/audio/generate/": {
             "post": {
                 "operationId": "admin_audio_generate_create",
-                "description": "``POST /api/admin/audio/generate/``: generate a confirmed plan.",
+                "description": "``POST /api/admin/audio/generate/``: generate a confirmed plan.\n\nOne request stops starting new items after :data:`planning.API_TIME_BUDGET`\nseconds (``remaining`` in the answer), so it ends before the worker timeout.",
                 "tags": [
                     "admin"
                 ],
@@ -4996,12 +4996,17 @@
                     },
                     "characters": {
                         "type": "integer"
+                    },
+                    "remaining": {
+                        "type": "integer",
+                        "description": "Plan items left for a next run (the run stopped at its time budget)."
                     }
                 },
                 "required": [
                     "characters",
                     "count",
-                    "generated"
+                    "generated",
+                    "remaining"
                 ]
             },
             "AudioLangEnum": {

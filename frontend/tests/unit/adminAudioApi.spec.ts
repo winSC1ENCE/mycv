@@ -106,12 +106,13 @@ describe("audioApi", () => {
     expect(get).toHaveBeenLastCalledWith("/admin/audio/plan/", {
       params: { kind: "chapter", chapter_kind: "work", lang: "de" },
     });
-    post.mockResolvedValue({ data: { count: 1, characters: 9, generated: [] } });
-    expect(await audioApi.generate("tok")).toEqual({ count: 1, characters: 9, generated: [] });
+    const result = { count: 1, characters: 9, generated: [], remaining: 0 };
+    post.mockResolvedValue({ data: result });
+    expect(await audioApi.generate("tok")).toEqual(result);
     expect(post).toHaveBeenLastCalledWith(
       "/admin/audio/generate/",
       { token: "tok" },
-      { timeout: 600_000 },
+      { timeout: 120_000 },
     );
   });
 

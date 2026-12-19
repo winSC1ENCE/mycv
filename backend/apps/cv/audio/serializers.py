@@ -392,6 +392,9 @@ class AudioGenerateResultSerializer(serializers.Serializer[Any]):
     generated = GeneratedClipSerializer(many=True)
     count = serializers.IntegerField()
     characters = serializers.IntegerField()
+    remaining = serializers.IntegerField(
+        help_text="Plan items left for a next run (the run stopped at its time budget)."
+    )
 
 
 class AudioErrorSerializer(serializers.Serializer[Any]):

@@ -249,7 +249,11 @@ class AudioPlanView(APIView):
 
 
 class AudioGenerateView(APIView):
-    """``POST /api/admin/audio/generate/``: generate a confirmed plan."""
+    """``POST /api/admin/audio/generate/``: generate a confirmed plan.
+
+    One request stops starting new items after :data:`planning.API_TIME_BUDGET`
+    seconds (``remaining`` in the answer), so it ends before the worker timeout.
+    """
 
     permission_classes = [permissions.IsAdminUser]
 
@@ -266,7 +270,9 @@ class AudioGenerateView(APIView):
         token = request.data.get("token") if hasattr(request.data, "get") else None
         try:
             scope, hashes = planning.read_token(str(token or ""))
-            result = planning.generate(_person(), scope, hashes)
+            result = planning.generate(
+                _person(), scope, hashes, time_budget=planning.API_TIME_BUDGET
+            )
         except planning.GenerateError as exc:
             return Response(exc.as_dict(), status=exc.status)
         return Response(result)

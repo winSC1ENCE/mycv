@@ -44,8 +44,14 @@ def add_section(apps: Any, schema_editor: Any) -> None:
 
 
 def remove_section(apps: Any, schema_editor: Any) -> None:
-    """Reverse: delete the audio section."""
-    apps.get_model("cv", "PrivacySection").objects.filter(key=KEY).delete()
+    """Reverse: delete the audio section, but only while it still has the texts added here.
+
+    A section that existed before (skipped forward) or was edited since is user data
+    and stays.
+    """
+    apps.get_model("cv", "PrivacySection").objects.filter(
+        key=KEY, body=BODY, body_de=BODY_DE
+    ).delete()
 
 
 class Migration(migrations.Migration):

@@ -95,8 +95,9 @@ Ordering `["kind", "chapter_id", "key", "lang"]`.
 def canonical(data: Mapping[str, Any]) -> bytes:
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
-def text_hash(text: str, voice_id: str, model: str, settings: Mapping[str, Any]) -> str:
-    # sha256 hex of canonical({"model", "settings", "text", "voice_id"})
+def text_hash(text: str, voice_id: str, model: str, settings: Mapping[str, Any],
+              output_format: str = OUTPUT_FORMAT) -> str:
+    # sha256 hex of canonical({"model", "output_format", "settings", "text", "voice_id"})
 
 def chapter_source_hash(chapter: Chapter, lang: str) -> str:
     # sha256 hex of canonical({"title", "organisation", "start", "start_precision",
@@ -180,9 +181,11 @@ export interface RadioAudio {
   `radio_audio_langs`; sonst Kapitel-Clip = Kapitel-Sichtbarkeit, Station/Intro/Outro = `public`.
 - Zugriff wie bisher (`_allowed`): `public` frei, Staff alles, `key` nur mit gueltiger
   Signatur, `private` nur Staff. Alles andere 404.
-- Neu fuer `audio/` (Safari braucht es): ein einzelner `Range: bytes=a-b` / `bytes=a-` wird mit
-  `206`, `Content-Range` und `Accept-Ranges: bytes` beantwortet; ungueltiger Bereich `416`;
-  ohne Range `200` mit `Accept-Ranges: bytes`. Content-Type `audio/mpeg`. Cache-Header wie
+- Neu fuer `audio/` (Safari braucht es): ein einzelner `Range: bytes=a-b` / `bytes=a-` /
+  `bytes=-n` wird mit `206`, `Content-Range` und `Accept-Ranges: bytes` beantwortet; ein
+  Bereich ab oder hinter dem Dateiende (oder `bytes=-0`) `416`; ein nicht unterstuetzter
+  Range-Header (mehrere Bereiche, andere Einheit, `b < a`, ungueltig) wird ignoriert (RFC 9110,
+  Abschnitt 14.2); ohne Range `200` mit `Accept-Ranges: bytes`. Content-Type `audio/mpeg`. Cache-Header wie
   bisher (public `public, max-age=3600`, sonst `private, no-store`).
 
 ## 5. Admin-API (alle `IsAdminUser`, ohne Pagination, JSON-Listen als Array)
@@ -302,6 +305,8 @@ export interface AudioGenerateResult {
   generated: { speech_text_id: number; clip_id: number; text_hash: string; characters: number }[];
   count: number;
   characters: number;
+  /** Plan items left: the API run stopped at its time budget; plan and confirm again. */
+  remaining: number;
 }
 
 export interface AudioClip {
@@ -352,10 +357,15 @@ Kapitel steht der Titel in `SpeechText.chapter_title`.
   2. `ELEVENLABS_API_KEY` nicht in `os.environ` -> 409 `{"code": "no_api_key", "detail":
      "ELEVENLABS_API_KEY is not set on the server: dry run only, nothing was generated."}`
   3. `radio_voice_id` leer -> 409 `{"code": "no_voice_id", ...}`
-  4. neu berechneter Plan hat andere Hashes -> 409 `{"code": "plan_changed", ...}`
-  5. je Eintrag ElevenLabs aufrufen, Datei speichern, `AudioClip` anlegen; Fehler des
+  4. ein anderer Lauf haelt die Sperre (`Person.radio_audio_generating_since`, Admin-Seite
+     und CLI) -> 409 `{"code": "busy", ...}`
+  5. neu berechneter Plan hat andere Hashes -> 409 `{"code": "plan_changed", ...}` (auch ein
+     schon benutzter Token, weil der Plan dann erledigt ist)
+  6. je Eintrag ElevenLabs aufrufen, Datei speichern, `AudioClip` anlegen; Fehler des
      Anbieters -> 502 `{"code": "provider_error", "detail": ..., "generated": [...]}` (bereits
-     erzeugte Clips bleiben); sonst 200 `AudioGenerateResult`.
+     erzeugte Clips bleiben); sonst 200 `AudioGenerateResult`. Die API startet nach
+     `API_TIME_BUDGET` (45 s) keinen weiteren Eintrag mehr (Rest in `remaining`), damit die
+     Anfrage vor dem gunicorn-Timeout (120 s) endet; das CLI hat kein Zeitbudget.
 
 ### ElevenLabs-Client (`apps/cv/audio/elevenlabs.py`)
 
@@ -571,8 +581,9 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
 - **Wiederholungen**: "schon als `opening` gemeldet" heisst: die 4-Wort-Folge am Satzanfang
   eines Satzes, dessen 3-Wort-Anfang gemeldet wurde, wird nicht zusaetzlich als `sequence`
   gemeldet.
-- **Range**: jede andere Form als `bytes=a-b` oder `bytes=a-` (Suffix `bytes=-n`, mehrere
-  Bereiche, andere Einheit) antwortet `416`.
+- **Range**: Suffix `bytes=-n` wird unterstuetzt; nicht unterstuetzte Formen (mehrere
+  Bereiche, andere Einheit, `b < a`) werden ignoriert (`200`, ganze Datei), `416` nur fuer
+  einen Bereich ab dem Dateiende (Review-Nachtrag, RFC 9110 Abschnitt 14.2).
 - **Admin-API**: Ein PATCH darf `kind`, `chapter`, `key`, `lang` unveraendert mitsenden (nur
   ein anderer Wert -> 400). `radio_audio_langs` darf nicht leer sein (400). Sprachen werden
   sortiert gespeichert (de vor en). Zielregeln in `apps/cv/audio/rules.py` (Modell, Serializer,
@@ -587,7 +598,7 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
   `components["schemas"][...]` (Integrator); handgeschrieben bleiben nur die Filter
   (`SpeechTextFilter`, `AudioPlanScope`). `AudioSettings` = `Required<...>` (das Schema fuehrt
   Felder mit Vorgabe als optional). Locale-Registrierung heisst `registerAudioLocales()`.
-  `unapprove` sendet `{}`, `generate` hat 600 s Timeout. Bei 409 im Trockenlauf zeigt die Seite
+  `unapprove` sendet `{}`, `generate` hat 120 s Timeout (gunicorn-Timeout). Bei 409 im Trockenlauf zeigt die Seite
   den uebersetzten `no_api_key`-Text, nicht `detail`. Die Wiederholungen werden einmal fuer
   beide Sprachen geladen und im Client je Sprache aufgeteilt.
 - **Radio**: Das Intro-Flag wird bei `OPEN` (Modus `time`) **und** bei jedem
@@ -598,6 +609,20 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
   `load()`. `reloadForMedia()` laedt auch `audio` neu (signierte Kapitel-URLs laufen ab). Der
   Radio-Typ `RadioAudio` bleibt handgeschrieben; `tests/unit/radioAudioSchema.spec.ts` prueft
   per `vue-tsc`, dass der generierte Typ passt.
+
+- **Review-Nachtrag** (2026-12-19):
+  - `text_hash` enthaelt `output_format` (ein neues Format erzeugt neue Clips).
+  - `generate` laeuft unter einer Sperre (`Person.radio_audio_generating_since`, Migration
+    `0039_audio_generate_lock`, veraltet nach `LOCK_STALE_SECONDS` = 180 s, jeder Eintrag
+    erneuert sie): 409 `busy`. Ein Clip, den ein anderer Lauf inzwischen gespeichert hat,
+    wird uebernommen, die eigene Datei geloescht. Zeitbudget und `remaining` siehe oben.
+  - `clip_level` zaehlt Kapiteltexte nur der eigenen Person (wie `audio_payload`).
+  - Django-Admin: `SpeechText.status`, `approved_at`, `approved_source_hash` nur lesbar, ein
+    neuer Text setzt einen abgenommenen Text auf Entwurf zurueck; `AudioClip` nur lesbar,
+    Sammel-Loeschen loescht auch die MP3-Dateien.
+  - Migration `0038` loescht beim Zurueckrollen nur einen unveraenderten Abschnitt.
+  - Radio: neues Ereignis `SPEECH_ACTIVE_CHANGED`; der Player-Store setzt `speech` neu, wenn
+    sich bei offenem Player Ton-Schalter, `audio`-Block (Schluessel) oder Sprache aendern.
 
 Offene Punkte:
 

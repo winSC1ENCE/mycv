@@ -138,9 +138,13 @@ def test_audio_clip_file_path_str_and_delete(media_root: Path) -> None:
 
 def test_text_hash_fixed_value() -> None:
     digest = hashing.text_hash("Grüezi.", "abc", "eleven_multilingual_v2", SETTINGS)
-    assert digest == "d983d6738b33e141f5c33372a552ae130fc76e557484a6a7a17f38e0333c4deb"
+    assert digest == "e1ab22baa9c09cbd66e27d2f43a1f3734d5068e84a0519e63bdfd18453cf39ec"
     assert hashing.text_hash("Grüezi. ", "abc", "eleven_multilingual_v2", SETTINGS) != digest
     assert hashing.text_hash("Grüezi.", "xyz", "eleven_multilingual_v2", SETTINGS) != digest
+    assert (
+        hashing.text_hash("Grüezi.", "abc", "eleven_multilingual_v2", SETTINGS, "mp3_22050_32")
+        != digest
+    )
     assert hashing.canonical({"b": 1, "a": "ü"}) == '{"a":"ü","b":1}'.encode()
 
 
@@ -280,6 +284,11 @@ def test_privacy_migration_adds_audio_section_once() -> None:
     assert models.PrivacySection.objects.filter(key="audio").count() == 1
     mod.remove_section(django_apps, None)
     assert not models.PrivacySection.objects.filter(key="audio").exists()
+    # A section the migration did not add (or that was edited since) survives the reverse.
+    models.PrivacySection.objects.create(key="audio", title="Own", body="Mine.", order=9)
+    mod.add_section(django_apps, None)
+    mod.remove_section(django_apps, None)
+    assert models.PrivacySection.objects.get(key="audio").body == "Mine."
     models.PrivacySection.objects.all().delete()
     mod.add_section(django_apps, None)
     assert models.PrivacySection.objects.get(key="audio").order == 0

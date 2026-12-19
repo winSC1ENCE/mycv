@@ -253,15 +253,23 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
   `audio/access.py: audio_payload`.
 - **Delivery**: `/media/audio/<hash>.mp3` goes through `serve_protected_media`; the level comes
   from `audio/access.py: clip_level` (orphan, not generated, audio off or language off =
-  `private`, i.e. staff only). Single byte ranges answer `206` (`416` when invalid) with
-  `Accept-Ranges: bytes` and `audio/mpeg`.
+  `private`, i.e. staff only). Single byte ranges (`bytes=a-b`, `bytes=a-`, `bytes=-n`) answer
+  `206` (`416` when the range starts at or after the end) with `Accept-Ranges: bytes` and
+  `audio/mpeg`; an unsupported Range header (several ranges, other unit) is ignored (`200`).
+  Chapter texts of another person never make a clip public.
 - **Admin API** (staff only, unpaginated): `/api/admin/speech-texts/` (CRUD, `approve`,
   `unapprove`, `repetitions`), `/api/admin/audio/{settings,summary,plan,generate,clips,cleanup}/`.
 - **Generation**: never automatic. `plan` lists approved texts without clip with characters,
   duration and cost and a signed token (15 min); `generate` needs that token, the API key and a
   voice id, and recomputes the plan (`409 plan_changed` if it differs). A missing key answers
-  `409 no_api_key` (dry run). Equal hashes are generated once and reused from the cache. The
-  client (`audio/elevenlabs.py`) uses stdlib `urllib` only; tests patch `_urlopen`.
+  `409 no_api_key` (dry run). Equal hashes are generated once and reused from the cache; the
+  hash covers text, voice, model, settings and output format. One run at a time (lock
+  `Person.radio_audio_generating_since`, admin page and CLI; otherwise `409 busy`). An API
+  request starts no further clip after 45 s and answers `remaining`, so it ends before the
+  gunicorn timeout (120 s); the page asks for a new plan. The client (`audio/elevenlabs.py`)
+  uses stdlib `urllib` only; tests patch `_urlopen`.
+- **Django admin**: `SpeechText` status and approval fields are read-only, a changed text goes
+  back to draft; `AudioClip` is read-only and bulk delete also removes the MP3 files.
 - **Commands**: `speech_texts_export [--output]`, `speech_texts_import FILE [--dry-run]
   [--force]` (idempotent, atomic), `audio_generate [--kind] [--chapter-kind] [--lang] [--yes]`.
 - **Admin page** `/admin/audio` (`views/admin/audio/`, nav entry after Legal, namespace
@@ -277,7 +285,9 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
   off). The controller passes a `SpeechCue` to `say` (station, or episode with `intro` on the first
   episode after opening the time travel and after each filter change), the machine emits
   `speechOutro` at the end of an automatic time travel with speech, and `begin()`/`tuneAndBegin()`
-  set `speech` from `active()`, so the auto advance waits for the clip only while one can play.
+  set `speech` from `active()`, so the auto advance waits for the clip only while one can play;
+  while the player is open, a change of the sound switch, the `audio` block (key) or the language
+  updates it (`SPEECH_ACTIVE_CHANGED`).
   The intro variant is the single active lane, else `all` (`introKeyOf`). The radio keeps its own
   `RadioAudio` type; `tests/unit/radioAudioSchema.spec.ts` checks that the generated payload type
   fits it.

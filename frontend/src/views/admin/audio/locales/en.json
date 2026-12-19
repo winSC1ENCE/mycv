@@ -122,11 +122,13 @@
       "confirm": "Confirm and generate",
       "generating": "Generating ...",
       "done": "{n} clip generated ({chars} characters). | {n} clips generated ({chars} characters).",
+      "remaining": "{n} more text is waiting: calculate the plan again and confirm. | {n} more texts are waiting: calculate the plan again and confirm.",
       "errors": {
         "no_api_key": "Dry run: ELEVENLABS_API_KEY is not set on the server, nothing was generated.",
         "no_voice_id": "Voice ID missing: nothing was generated.",
         "invalid_token": "The plan has expired. Calculate it again.",
         "plan_changed": "The texts changed since the plan. Calculate it again.",
+        "busy": "Another generation is running. Try again when it has finished.",
         "provider_error": "The speech service failed. {n} clip was generated before. | The speech service failed. {n} clips were generated before.",
         "failed": "Generating failed."
       }

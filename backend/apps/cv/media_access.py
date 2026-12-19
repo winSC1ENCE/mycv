@@ -13,7 +13,9 @@ Unknown, forbidden and malformed paths all answer 404 (no existence leak).
 
 Generated radio clips (``audio/<hash>.mp3``, U5) are no ``MediaAsset``: their
 level comes from :func:`apps.cv.audio.access.clip_level`, and they answer single
-byte ranges (``206``/``416``) because Safari needs them for ``<audio>``.
+byte ranges (``206``/``416``) because Safari needs them for ``<audio>``. A Range
+header the server does not support (several ranges, another unit, malformed) is
+ignored and answered with the whole file (RFC 9110, section 14.2).
 """
 
 from __future__ import annotations
@@ -41,7 +43,7 @@ PUBLIC_ROLES: Final = frozenset({"cover", "gallery"})
 _SIGNING_SALT: Final = "mycv.media"
 #: Directory of generated radio clips below ``MEDIA_ROOT``.
 AUDIO_PREFIX: Final = "audio/"
-_RANGE: Final = re.compile(r"^bytes=(\d+)-(\d*)$")
+_RANGE: Final = re.compile(r"^bytes=(\d*)-(\d*)$")
 DEFAULT_URL_TTL: Final = 3600
 
 
@@ -257,8 +259,12 @@ def _cache_control(level: str) -> str:
     return "public, max-age=3600" if level == PUBLIC else "private, no-store"
 
 
+class RangeNotSatisfiable(Exception):  # noqa: N818 - named after HTTP 416
+    """A single byte range that lies completely outside the file (answer ``416``)."""
+
+
 def parse_range(header: str, size: int) -> tuple[int, int] | None:
-    """Parse a single ``Range: bytes=a-b`` or ``bytes=a-`` header.
+    """Parse a single ``Range: bytes=a-b``, ``bytes=a-`` or ``bytes=-n`` header.
 
     Args:
         header: Value of the ``Range`` header.
@@ -266,15 +272,27 @@ def parse_range(header: str, size: int) -> tuple[int, int] | None:
 
     Returns:
         Inclusive ``(first, last)`` byte positions (``last`` clamped to the file),
-        or None when the range is malformed or not satisfiable.
+        or None when the header is to be ignored (malformed, ``last < first``,
+        several ranges, another unit): the caller then sends the whole file.
+
+    Raises:
+        RangeNotSatisfiable: ``first`` is at or after the end of the file, the
+            suffix length is 0 or the file is empty.
     """
     match = _RANGE.match(header.strip())
-    if match is None:
+    if match is None or match[1] == match[2] == "":
         return None
+    if match[1] == "":
+        suffix = int(match[2])
+        if suffix == 0 or size == 0:
+            raise RangeNotSatisfiable
+        return max(0, size - suffix), size - 1
     first = int(match[1])
     last = int(match[2]) if match[2] else size - 1
-    if first >= size or last < first:
+    if match[2] and last < first:
         return None
+    if first >= size:
+        raise RangeNotSatisfiable
     return first, min(last, size - 1)
 
 
@@ -296,21 +314,23 @@ def _serve_audio(request: HttpRequest, path: str) -> HttpResponseBase:
         raise Http404 from exc
     header = request.headers.get("Range")
     response: HttpResponseBase
-    if header is None:
-        response = FileResponse(handle, content_type="audio/mpeg")
+    try:
+        span = None if header is None else parse_range(header, size)
+    except RangeNotSatisfiable:
+        handle.close()
+        response = HttpResponse(status=416)
+        response["Content-Range"] = f"bytes */{size}"
     else:
-        with handle:
-            span = parse_range(header, size)
-            if span is None:
-                response = HttpResponse(status=416)
-                response["Content-Range"] = f"bytes */{size}"
-            else:
+        if span is None:
+            response = FileResponse(handle, content_type="audio/mpeg")
+        else:
+            with handle:
                 first, last = span
                 handle.seek(first)
                 response = HttpResponse(
                     handle.read(last - first + 1), status=206, content_type="audio/mpeg"
                 )
-                response["Content-Range"] = f"bytes {first}-{last}/{size}"
+            response["Content-Range"] = f"bytes {first}-{last}/{size}"
     response["Accept-Ranges"] = "bytes"
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = _cache_control(level)

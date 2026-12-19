@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import json
 import logging
@@ -13,6 +14,7 @@ from typing import Any
 import pytest
 from django.contrib.auth import get_user_model
 from django.core import signing
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.cv import models
@@ -252,6 +254,7 @@ def test_generate_success_then_cache_hit(
         ],
         "count": 1,
         "characters": 16,
+        "remaining": 0,
     }
     assert (clip.text_hash, clip.text, clip.lang, clip.voice_id) == (digest, st.text, "de", "abc")
     assert clip.settings == DEFAULT_VOICE_SETTINGS and clip.characters == 16
@@ -278,7 +281,7 @@ def test_generate_success_then_cache_hit(
     plan = staff.get(PLAN).json()
     assert plan["count"] == 0 and plan["cached"] == 1
     again = staff.post(GENERATE, {"token": plan["token"]}, format="json")
-    assert again.json() == {"generated": [], "count": 0, "characters": 0}
+    assert again.json() == {"generated": [], "count": 0, "characters": 0, "remaining": 0}
     assert len(no_network.requests) == 1
     # The key never shows up in any log record.
     assert SECRET not in caplog.text
@@ -323,6 +326,120 @@ def test_generate_provider_error_keeps_done_clips(
     assert [g["speech_text_id"] for g in body["generated"]] == [first.pk]
     assert models.AudioClip.objects.count() == 1
     assert SECRET not in caplog.text and SECRET not in json.dumps(body)
+
+
+def _lock_value(person: models.Person) -> Any:
+    person.refresh_from_db(fields=["radio_audio_generating_since"])
+    return person.radio_audio_generating_since
+
+
+def test_generate_busy_while_another_run_holds_the_lock(
+    person: models.Person, staff: APIClient, key: str, no_network: FakeOpener
+) -> None:
+    """Two tabs (or the CLI and the page) with the same or another token: one run only."""
+    _approved(text="Hallo.")
+    token = staff.get(PLAN).json()["token"]
+    with planning.generation_lock(person):
+        assert _lock_value(person) is not None
+        resp = staff.post(GENERATE, {"token": token}, format="json")
+        assert resp.status_code == 409
+        assert resp.json() == {"code": "busy", "detail": planning.BUSY_DETAIL}
+        assert no_network.requests == [] and not models.AudioClip.objects.exists()
+    assert _lock_value(person) is None
+    done = staff.post(GENERATE, {"token": token}, format="json")
+    assert done.status_code == 200 and done.json()["count"] == 1
+    assert _lock_value(person) is None
+    # The same token again: the plan is used up, nothing is billed twice.
+    reused = staff.post(GENERATE, {"token": token}, format="json")
+    assert reused.status_code == 409 and reused.json()["code"] == "plan_changed"
+    assert len(no_network.requests) == 1
+    assert _lock_value(person) is None
+
+
+def test_generation_lock_stale_takeover_and_release(person: models.Person) -> None:
+    old = timezone.now() - dt.timedelta(seconds=planning.LOCK_STALE_SECONDS + 1)
+    models.Person.objects.filter(pk=person.pk).update(radio_audio_generating_since=old)
+    with planning.generation_lock(person) as refresh:
+        taken = _lock_value(person)
+        assert taken is not None and taken > old
+        refresh()
+        assert _lock_value(person) >= taken
+        # Another run takes over (e.g. this one hangs): this run must not free its lock.
+        newer = timezone.now() + dt.timedelta(seconds=5)
+        models.Person.objects.filter(pk=person.pk).update(radio_audio_generating_since=newer)
+        refresh()
+    assert _lock_value(person) == newer
+
+
+def test_generate_releases_lock_after_errors(
+    person: models.Person, staff: APIClient, key: str, no_network: FakeOpener
+) -> None:
+    st = _approved(text="Hallo.")
+    token = staff.get(PLAN).json()["token"]
+    no_network.answers = [urllib.error.URLError("down")]
+    assert staff.post(GENERATE, {"token": token}, format="json").status_code == 502
+    assert _lock_value(person) is None
+    st.text = "Anders."
+    st.save()
+    assert staff.post(GENERATE, {"token": token}, format="json").json()["code"] == "plan_changed"
+    assert _lock_value(person) is None
+
+
+def test_generate_api_stops_at_time_budget(
+    person: models.Person,
+    staff: APIClient,
+    key: str,
+    no_network: FakeOpener,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A long plan is split over several requests so none hits the worker timeout."""
+    for index, station in enumerate(("role", "stack", "exp")):
+        _approved(kind="station", key=station, text=f"Text {index}.")
+    ticks = iter([0.0, 1.0, planning.API_TIME_BUDGET + 1])
+    monkeypatch.setattr(planning, "monotonic", lambda: next(ticks))
+    token = staff.get(PLAN).json()["token"]
+    resp = staff.post(GENERATE, {"token": token}, format="json")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert (body["count"], body["remaining"]) == (2, 1)
+    assert len(no_network.requests) == 2 and models.AudioClip.objects.count() == 2
+    rest = staff.get(PLAN).json()
+    assert rest["count"] == 1
+
+
+def test_generate_without_budget_runs_the_whole_plan(
+    person: models.Person, key: str, no_network: FakeOpener, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for station in ("role", "stack"):
+        _approved(kind="station", key=station, text=f"Text {station}.")
+    monkeypatch.setattr(planning, "monotonic", lambda: 1e9)
+    plan = planning.build_plan(person, planning.PlanScope())
+    result = planning.generate(person, planning.PlanScope(), plan.hashes)
+    assert (result["count"], result["remaining"]) == (2, 0)
+
+
+def test_generate_keeps_clip_stored_meanwhile_and_drops_own_file(
+    person: models.Person,
+    key: str,
+    media_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """If the same hash is stored while the provider answers, no 500 and no stray file."""
+    st = _approved(text="Hallo.")
+    plan = planning.build_plan(person, planning.PlanScope())
+    digest = plan.hashes[0]
+    other: list[models.AudioClip] = []
+
+    def racing(*_args: Any, **_kwargs: Any) -> bytes:
+        other.append(AudioClipFactory(text_hash=digest, speech_text=st, file__data=b"first"))
+        return b"second"
+
+    monkeypatch.setattr(elevenlabs, "synthesize", racing)
+    result = planning.generate(person, planning.PlanScope(), plan.hashes)
+    assert result["generated"][0]["clip_id"] == other[0].pk
+    assert models.AudioClip.objects.count() == 1
+    files = sorted(p.name for p in (media_root / "audio").iterdir())
+    assert files == [Path(other[0].file.name).name]
 
 
 # ---------------------------------------------------------------- client

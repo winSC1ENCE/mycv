@@ -1,4 +1,8 @@
+from typing import Any
+
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest
 
 from . import models
 
@@ -83,15 +87,46 @@ class PrivacySectionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(models.SpeechText)
 class SpeechTextAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Speech texts; approval only through the audio admin page (review rule)."""
+
     list_display = ("kind", "chapter", "key", "lang", "status", "updated_at")
     list_filter = ("kind", "lang", "status")
     search_fields = ("text",)
     raw_id_fields = ("chapter",)
+    readonly_fields = ("status", "approved_at", "approved_source_hash")
+
+    def save_model(
+        self, request: HttpRequest, obj: models.SpeechText, form: Any, change: bool
+    ) -> None:
+        """Save; a changed text of an approved speech text goes back to draft.
+
+        Same rule as ``SpeechTextPatchSerializer.update``: a new text is never
+        generated without a new review.
+        """
+        if change and "text" in form.changed_data:
+            obj.status = models.SpeechText.Status.DRAFT
+            obj.approved_at = None
+            obj.approved_source_hash = ""
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(models.AudioClip)
 class AudioClipAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Generated clips: read-only provenance; deleting also removes the MP3 files."""
+
     list_display = ("text_hash", "lang", "voice_id", "model", "characters", "created_at")
     list_filter = ("lang",)
     search_fields = ("text_hash", "text")
-    raw_id_fields = ("speech_text",)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        """Clips are only made by the generation."""
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        """Text, hash and file describe how the clip was made; they stay as generated."""
+        return False
+
+    def delete_queryset(self, request: HttpRequest, queryset: QuerySet[models.AudioClip]) -> None:
+        """Bulk delete through ``AudioClip.delete`` so the MP3 files go too."""
+        for clip in queryset:
+            clip.delete()

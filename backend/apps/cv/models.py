@@ -375,6 +375,8 @@ class Person(Orderable):
         validators=[validate_audio_langs],
         help_text='Spoken languages, subset of ["de", "en"].',
     )
+    # Lock of the clip generation (admin page and CLI): set while a run is going on.
+    radio_audio_generating_since = models.DateTimeField(null=True, blank=True, editable=False)
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}"

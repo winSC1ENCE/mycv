@@ -86,7 +86,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description ``POST /api/admin/audio/generate/``: generate a confirmed plan. */
+        /**
+         * @description ``POST /api/admin/audio/generate/``: generate a confirmed plan.
+         *
+         *     One request stops starting new items after :data:`planning.API_TIME_BUDGET`
+         *     seconds (``remaining`` in the answer), so it ends before the worker timeout.
+         */
         post: operations["admin_audio_generate_create"];
         delete?: never;
         options?: never;
@@ -1188,6 +1193,8 @@ export interface components {
             generated: components["schemas"]["GeneratedClip"][];
             count: number;
             characters: number;
+            /** @description Plan items left for a next run (the run stopped at its time budget). */
+            remaining: number;
         };
         /**
          * @description * `de` - German

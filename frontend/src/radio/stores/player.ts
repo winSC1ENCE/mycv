@@ -195,6 +195,11 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
     });
   });
   watch(reduced, (value) => dispatch({ type: "REDUCE_CHANGED", reduce: value }));
+  // Sound switched on, clips unlocked by a key or another language while the player is
+  // open: the next spoken chapter waits for its clip (or no longer does).
+  watch([() => sound.on, () => chapters.audio, () => locale.locale], () => {
+    if (state.value.open) dispatch({ type: "SPEECH_ACTIVE_CHANGED", speech: speechActive() });
+  });
   watch(
     [() => state.value.open, () => state.value.mode, () => state.value.index],
     ([isOpen, m, i]) => {

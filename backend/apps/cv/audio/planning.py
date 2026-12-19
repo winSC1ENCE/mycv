@@ -8,13 +8,20 @@ valid, the API key and voice are set and the plan is still the same.
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from time import monotonic
 from typing import Any, Final
 
 from django.conf import settings
 from django.core import signing
 from django.core.files.base import ContentFile
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.utils import timezone
 
 from apps.cv import models
 
@@ -27,6 +34,14 @@ TOKEN_SALT: Final = "mycv.audio.plan"  # noqa: S105 - signing salt, not a secret
 NO_API_KEY_DETAIL: Final = (
     "ELEVENLABS_API_KEY is not set on the server: dry run only, nothing was generated."
 )
+BUSY_DETAIL: Final = "Another generation is running: try again when it has finished."
+#: Run time after which an API request starts no further provider call [s]. With one
+#: more call of at most ``elevenlabs.TIMEOUT`` (60 s) the request ends before the
+#: gunicorn worker timeout (120 s, ``backend/Dockerfile``); the rest is ``remaining``.
+API_TIME_BUDGET: Final = 45.0
+#: Age after which a generation lock counts as left behind by a killed run [s]. Every
+#: item refreshes the lock, and one item takes at most ``elevenlabs.TIMEOUT``.
+LOCK_STALE_SECONDS: Final = 3 * elevenlabs.TIMEOUT
 
 
 @dataclass(frozen=True)
@@ -232,71 +247,139 @@ class GenerateError(Exception):
         return body
 
 
-def generate(person: models.Person, scope: PlanScope, expected: list[str]) -> dict[str, Any]:
+@contextmanager
+def generation_lock(person: models.Person) -> Iterator[Callable[[], None]]:
+    """Hold the generation lock of ``person`` (one run at a time, admin page and CLI).
+
+    The lock is ``Person.radio_audio_generating_since``, claimed with one
+    conditional UPDATE, so it also works across worker processes. A lock older
+    than :data:`LOCK_STALE_SECONDS` is taken over.
+
+    Args:
+        person: Owner of the clips.
+
+    Yields:
+        A function that refreshes the lock (call it after every item).
+
+    Raises:
+        GenerateError: ``busy`` (409) while another run holds the lock.
+    """
+    rows = models.Person.objects.filter(pk=person.pk)
+    stamp = timezone.now()
+    stale = stamp - dt.timedelta(seconds=LOCK_STALE_SECONDS)
+    free = Q(radio_audio_generating_since__isnull=True) | Q(radio_audio_generating_since__lt=stale)
+    if not rows.filter(free).update(radio_audio_generating_since=stamp):
+        raise GenerateError(409, "busy", BUSY_DETAIL)
+
+    def refresh() -> None:
+        nonlocal stamp
+        now = timezone.now()
+        rows.filter(radio_audio_generating_since=stamp).update(radio_audio_generating_since=now)
+        stamp = now
+
+    try:
+        yield refresh
+    finally:
+        # Only our own lock: a run that took over a stale lock keeps it.
+        rows.filter(radio_audio_generating_since=stamp).update(radio_audio_generating_since=None)
+
+
+def _store_clip(item: PlanItem, plan: Plan, audio: bytes) -> models.AudioClip:
+    """Save a new clip; if another run stored the same hash meanwhile, reuse that one."""
+    st = item.speech_text
+    clip = models.AudioClip(
+        speech_text=st,
+        text_hash=item.text_hash,
+        text=st.text,
+        lang=st.lang,
+        voice_id=plan.voice_id,
+        model=plan.model,
+        settings=dict(DEFAULT_VOICE_SETTINGS),
+        characters=len(st.text),
+    )
+    try:
+        with transaction.atomic():
+            clip.file.save(f"{item.text_hash}.mp3", ContentFile(audio), save=False)
+            clip.save()
+    except IntegrityError:
+        clip.file.delete(save=False)
+        return models.AudioClip.objects.get(text_hash=item.text_hash)
+    return clip
+
+
+def generate(
+    person: models.Person,
+    scope: PlanScope,
+    expected: list[str],
+    *,
+    time_budget: float | None = None,
+) -> dict[str, Any]:
     """Generate the clips of a confirmed plan.
 
-    Checks in this order: API key, voice id, unchanged plan; then one provider
-    call per item. A clip that already exists for a hash is reused (no call).
+    Checks in this order: API key, voice id, lock, unchanged plan; then one
+    provider call per item. A clip that already exists for a hash is reused (no
+    call). Only one run at a time (:func:`generation_lock`).
 
     Args:
         person: Owner whose voice and model are used.
         scope: Scope of the confirmed plan.
         expected: Sorted hashes of the confirmed plan.
+        time_budget: Run time after which no further item is started [s]; None
+            (CLI) runs the whole plan. The first item always runs.
 
     Returns:
-        ``AudioGenerateResult``: ``{"generated": [...], "count", "characters"}``.
+        ``AudioGenerateResult``: ``{"generated": [...], "count", "characters",
+        "remaining"}``; ``remaining`` items need a new plan and confirmation.
 
     Raises:
-        GenerateError: ``no_api_key`` / ``no_voice_id`` / ``plan_changed`` (409) or
-            ``provider_error`` (502, with the clips generated so far).
+        GenerateError: ``no_api_key`` / ``no_voice_id`` / ``busy`` /
+            ``plan_changed`` (409) or ``provider_error`` (502, with the clips
+            generated so far).
     """
     if not elevenlabs.api_key_present():
         raise GenerateError(409, "no_api_key", NO_API_KEY_DETAIL)
     if not person.radio_voice_id:
         raise GenerateError(409, "no_voice_id", "Set a voice id before generating.")
-    plan = build_plan(person, scope)
-    if plan.hashes != sorted(expected):
-        raise GenerateError(409, "plan_changed", "The texts changed: compute the plan again.")
+    started = monotonic()
     generated: list[dict[str, Any]] = []
-    for item in plan.items:
-        st = item.speech_text
-        clip = models.AudioClip.objects.filter(text_hash=item.text_hash).first()
-        if clip is None:
-            try:
-                audio = elevenlabs.synthesize(
-                    st.text,
-                    voice_id=plan.voice_id,
-                    model=plan.model,
-                    settings=DEFAULT_VOICE_SETTINGS,
-                )
-            except elevenlabs.ElevenLabsError as exc:
-                logger.warning(
-                    "ElevenLabs generation failed",
-                    extra={"text_hash": item.text_hash, "status": exc.status},
-                )
-                raise GenerateError(502, "provider_error", str(exc), generated) from None
-            clip = models.AudioClip(
-                speech_text=st,
-                text_hash=item.text_hash,
-                text=st.text,
-                lang=st.lang,
-                voice_id=plan.voice_id,
-                model=plan.model,
-                settings=dict(DEFAULT_VOICE_SETTINGS),
-                characters=len(st.text),
+    remaining = 0
+    with generation_lock(person) as refresh:
+        plan = build_plan(person, scope)
+        if plan.hashes != sorted(expected):
+            raise GenerateError(409, "plan_changed", "The texts changed: compute the plan again.")
+        for position, item in enumerate(plan.items):
+            if position and time_budget is not None and monotonic() - started >= time_budget:
+                remaining = len(plan.items) - position
+                break
+            st = item.speech_text
+            clip = models.AudioClip.objects.filter(text_hash=item.text_hash).first()
+            if clip is None:
+                try:
+                    audio = elevenlabs.synthesize(
+                        st.text,
+                        voice_id=plan.voice_id,
+                        model=plan.model,
+                        settings=DEFAULT_VOICE_SETTINGS,
+                    )
+                except elevenlabs.ElevenLabsError as exc:
+                    logger.warning(
+                        "ElevenLabs generation failed",
+                        extra={"text_hash": item.text_hash, "status": exc.status},
+                    )
+                    raise GenerateError(502, "provider_error", str(exc), generated) from None
+                clip = _store_clip(item, plan, audio)
+            refresh()
+            generated.append(
+                {
+                    "speech_text_id": st.pk,
+                    "clip_id": clip.pk,
+                    "text_hash": item.text_hash,
+                    "characters": clip.characters,
+                }
             )
-            clip.file.save(f"{item.text_hash}.mp3", ContentFile(audio), save=False)
-            clip.save()
-        generated.append(
-            {
-                "speech_text_id": st.pk,
-                "clip_id": clip.pk,
-                "text_hash": item.text_hash,
-                "characters": clip.characters,
-            }
-        )
     return {
         "generated": generated,
         "count": len(generated),
         "characters": sum(g["characters"] for g in generated),
+        "remaining": remaining,
     }

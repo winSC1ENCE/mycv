@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { nextTick } from "vue";
 import poc from "@/radio/fixtures/poc-chapters.json";
 import { FakeClock } from "@/radio/core/clock";
 import { createController, type PlayerController } from "@/radio/core/controller";
@@ -18,6 +19,7 @@ vi.mock("@/api/client", () => ({ fetchCv: () => fetchCvMock() }));
 
 import { useRadioChaptersStore } from "@/radio/stores/chapters";
 import { useRadioPlayerStore } from "@/radio/stores/player";
+import { useRadioSoundStore } from "@/radio/stores/sound";
 
 const SEQ: SeqItem[] = [
   { id: 1, dur: 6000, year: 1990 },
@@ -231,5 +233,76 @@ describe("stores: audio block and speech flag", () => {
     player.dispatch({ type: "TUNE_FRAME", now: 1e9, token: player.state.tuneToken });
     expect(player.state.open).toBe(true);
     expect(player.state.speech).toBe(true);
+  });
+
+  it("waits for the clip after the sound is switched on in an open player", async () => {
+    fetchCvMock.mockResolvedValue(body(AUDIO));
+    await useRadioChaptersStore().load();
+    const sound = useRadioSoundStore();
+    sound.setOn(false);
+    const resolvers: (() => void)[] = [];
+    // Like the clip port: muted it resolves at once, with sound it plays until the clip ends.
+    const speech: SpeechPort = {
+      ...noopSpeech,
+      say: () =>
+        sound.on ? new Promise<void>((r) => resolvers.push(r)) : Promise.resolve(undefined),
+      active: () => sound.on,
+    };
+    const player = useRadioPlayerStore();
+    player.configure({ clock: new FakeClock(), fx: noopFx, speech });
+    player.begin("cv", 0, true);
+    expect(player.state.speech).toBe(false);
+    sound.setOn(true);
+    await nextTick();
+    expect(player.state.speech).toBe(true);
+
+    /** Ticks until the chapter changes; returns the number of ticks (cap 1000). */
+    const tickUntilNext = (): number => {
+      const start = player.state.index;
+      let n = 0;
+      while (player.state.index === start && n < 1000) {
+        player.dispatch({ type: "TICK", dt: 100 });
+        n += 1;
+      }
+      return n;
+    };
+    // The chapter spoken while muted moves on after its visual duration.
+    await Promise.resolve();
+    expect(tickUntilNext()).toBeLessThan(1000);
+    expect(player.state.index).toBe(1);
+    expect(player.state.audioDone).toBe(false);
+    // Now the clip plays: no hand-over before SPEECH_DONE, however long the visual is over.
+    expect(tickUntilNext()).toBe(1000);
+    expect(player.state.index).toBe(1);
+    resolvers.shift()?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(player.state.audioDone).toBe(true);
+    player.dispatch({ type: "TICK", dt: 100 });
+    expect(player.state.index).toBe(2);
+
+    // Switched off again: the next chapters no longer wait.
+    sound.setOn(false);
+    await nextTick();
+    expect(player.state.speech).toBe(false);
+    player.leave();
+    sound.setOn(true);
+    await nextTick();
+    expect(player.state.speech).toBe(false);
+  });
+});
+
+describe("machine: SPEECH_ACTIVE_CHANGED", () => {
+  it("sets the speech flag; the next say waits, the running one is untouched", () => {
+    let s = reduce(initialState(), openEvent({ auto: true, speech: false })).state;
+    expect(s.audioDone).toBe(true);
+    s = reduce(s, { type: "SPEECH_ACTIVE_CHANGED", speech: true }).state;
+    expect(s.speech).toBe(true);
+    expect(s.audioDone).toBe(true);
+    s = reduce(s, { type: "NEXT" }).state;
+    expect(s.audioDone).toBe(false);
+    s = reduce(s, { type: "SPEECH_ACTIVE_CHANGED", speech: false }).state;
+    expect(s.speech).toBe(false);
+    expect(s.audioDone).toBe(false);
   });
 });

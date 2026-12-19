@@ -162,13 +162,17 @@ export const audioApi = {
     const { data } = await http.get<AudioPlan>(`${AUDIO}/plan/`, { params: params(scope) });
     return data;
   },
-  /** Generate the planned clips (409 `no_api_key` without a key on the server: dry run). */
+  /**
+   * Generate the planned clips (409 `no_api_key` without a key on the server: dry run,
+   * 409 `busy` while another run is going on). A long plan is split: `remaining` > 0.
+   */
   async generate(token: string): Promise<AudioGenerateResult> {
     const { data } = await http.post<AudioGenerateResult>(
       `${AUDIO}/generate/`,
       { token },
-      // Synthesis of many texts takes longer than the default 10 s.
-      { timeout: 600_000 },
+      // The server stops starting clips after 45 s (one more call: at most 60 s) and
+      // answers `remaining`; 120 s is the gunicorn worker timeout (backend/Dockerfile).
+      { timeout: 120_000 },
     );
     return data;
   },

@@ -199,6 +199,16 @@ def test_clip_level_shared_clip_least_strict(person: models.Person) -> None:
     assert access.clip_level(clip) == media_access.PUBLIC
 
 
+def test_clip_level_ignores_chapters_of_another_person(person: models.Person) -> None:
+    """A public chapter of another person with the same words does not open a key clip."""
+    chapter = ChapterFactory(person=person, visibility="key")
+    _st, clip = _generated(person, kind="chapter", chapter=chapter, key="", text="Gleich.")
+    other = PersonFactory(order=person.order + 1)
+    foreign = ChapterFactory(person=other, visibility="public")
+    _approved(kind="chapter", chapter=foreign, key="", text="Gleich.")
+    assert access.clip_level(clip) == media_access.KEY
+
+
 # ---------------------------------------------------------------- delivery
 
 
@@ -223,10 +233,33 @@ def test_serve_public_clip_with_ranges(person: models.Person) -> None:
     assert (tail.status_code, tail.content, tail["Content-Range"]) == (206, b"789", "bytes 7-9/10")
     clamp = Client().get(_url(clip), HTTP_RANGE="bytes=8-99")
     assert (clamp.status_code, clamp.content) == (206, b"89")
-    for bad in ("bytes=10-", "bytes=5-2", "bytes=-3", "bytes=0-1,4-5", "items=0-1"):
+    suffix = Client().get(_url(clip), HTTP_RANGE="bytes=-3")
+    assert (suffix.status_code, suffix.content, suffix["Content-Range"]) == (
+        206,
+        b"789",
+        "bytes 7-9/10",
+    )
+    longer = Client().get(_url(clip), HTTP_RANGE="bytes=-99")
+    assert (longer.status_code, longer.content) == (206, AUDIO)
+    for bad in ("bytes=10-", "bytes=10-12", "bytes=-0"):
         resp = Client().get(_url(clip), HTTP_RANGE=bad)
         assert resp.status_code == 416, bad
         assert resp["Content-Range"] == "bytes */10"
+        assert resp["Cache-Control"] == "public, max-age=3600"
+    # RFC 9110, section 14.2: a Range the server does not support is ignored (200, whole file).
+    for ignored in ("bytes=5-2", "bytes=0-1,4-5", "items=0-1", "bytes=-", "bytes=x-"):
+        resp = Client().get(_url(clip), HTTP_RANGE=ignored)
+        assert resp.status_code == 200, ignored
+        assert b"".join(resp.streaming_content) == AUDIO
+        assert resp["Accept-Ranges"] == "bytes" and resp["Content-Type"] == "audio/mpeg"
+
+
+def test_parse_range_empty_file() -> None:
+    with pytest.raises(media_access.RangeNotSatisfiable):
+        media_access.parse_range("bytes=-1", 0)
+    with pytest.raises(media_access.RangeNotSatisfiable):
+        media_access.parse_range("bytes=0-", 0)
+    assert media_access.parse_range("bytes=0-0", 1) == (0, 0)
 
 
 def test_serve_chapter_clip_per_channel(person: models.Person) -> None:

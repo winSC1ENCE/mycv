@@ -56,7 +56,7 @@ export interface PlayerState {
   dur: number;
   /** Speech finished; constantly true while no speech is attached. */
   audioDone: boolean;
-  /** Speech is attached (`audioDone` follows it). */
+  /** Speech is attached (`audioDone` follows it); updated by `SPEECH_ACTIVE_CHANGED`. */
   speech: boolean;
   spoken: boolean;
   /** Invalidates pending hand-overs. */
@@ -109,6 +109,8 @@ export type PlayerEvent =
   | { type: "FILTER_CHANGED"; seq: SeqItem[]; index: number }
   | { type: "DATA_CHANGED"; seq: SeqItem[] }
   | { type: "SPEECH_DONE"; token: number }
+  /** The speech port can (or can no longer) make sound: sound switch, audio block, language. */
+  | { type: "SPEECH_ACTIVE_CHANGED"; speech: boolean }
   | { type: "SIG_JITTER"; rnd: number }
   | { type: "REDUCE_CHANGED"; reduce: boolean }
   | {
@@ -402,6 +404,9 @@ export function reduce(s: PlayerState, e: PlayerEvent): Result {
       return dataChanged(s, e.seq);
     case "SPEECH_DONE":
       return done(e.token === s.token ? { ...s, audioDone: true } : s);
+    case "SPEECH_ACTIVE_CHANGED":
+      // Applies from the next spoken chapter on; a running say ends with its SPEECH_DONE.
+      return done({ ...s, speech: e.speech });
     case "SIG_JITTER":
       return s.open && !s.reduce && s.warp === 0 && s.tune === null
         ? done({ ...s, signal: e.rnd < 0.18 ? 4 : 5 })

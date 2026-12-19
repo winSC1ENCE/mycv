@@ -162,12 +162,14 @@ erDiagram
 
 ## Audio U5 (2026-12-19)
 
-Contract: `docs/concept/audio-contract.md`. Migrations `0037_audio` (schema) and
-`0038_privacy_audio` (data).
+Contract: `docs/concept/audio-contract.md`. Migrations `0037_audio` (schema),
+`0038_privacy_audio` (data) and `0039_audio_generate_lock` (schema).
 
 - `Person`: `radio_audio_enabled` (default off), `radio_voice_id` (ElevenLabs voice id,
   letters and digits), `radio_audio_model` (default `eleven_multilingual_v2`),
-  `radio_audio_langs` (JSON list, subset of `["de", "en"]`, de before en).
+  `radio_audio_langs` (JSON list, subset of `["de", "en"]`, de before en),
+  `radio_audio_generating_since` (0039, not editable: lock of the clip generation, null when
+  free, stale after 180 s).
 - `SpeechText`: what the radio speaks. `kind` chapter, station, intro or outro; `chapter` set
   exactly for chapter texts (`CASCADE`), otherwise `key` names the station, intro filter or
   `all` for the outro; `lang` de/en; `text` (max 2000); stored `status` draft/approved with
@@ -175,8 +177,8 @@ Contract: `docs/concept/audio-contract.md`. Migrations `0037_audio` (schema) and
   Conditional unique constraints: (`chapter`, `lang`) for chapter texts, (`kind`, `key`,
   `lang`) for the others. The visible state (draft, approved, generated, stale) is derived in
   `apps/cv/audio/state.py`, not stored.
-- `AudioClip`: one generated MP3 per `text_hash` (unique; SHA-256 of text, voice, model and
-  voice settings) with its provenance (text, lang, voice, model, settings, characters). File
+- `AudioClip`: one generated MP3 per `text_hash` (unique; SHA-256 of text, voice, model,
+  voice settings and output format) with its provenance (text, lang, voice, model, settings, characters). File
   `audio/<text_hash>.mp3`; deleting the row deletes the file. `speech_text` is `SET_NULL`, so a
   clip of a deleted text stays cached as an orphan until the admin cleans up.
 - `PrivacySection(key="audio")` (0038): shown publicly only while audio is on.

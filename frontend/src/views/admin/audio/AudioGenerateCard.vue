@@ -119,7 +119,7 @@ import {
 
 const SPEECH_KINDS: SpeechKind[] = ["chapter", "station", "intro", "outro"];
 const CHAPTER_KINDS: ChapterKindFilter[] = ["work", "education", "hobby", "project", "milestone"];
-const KNOWN_ERRORS = ["invalid_token", "no_api_key", "no_voice_id", "plan_changed"];
+const KNOWN_ERRORS = ["invalid_token", "no_api_key", "no_voice_id", "plan_changed", "busy"];
 
 defineProps<{ labelOf: (label: string) => string }>();
 const emit = defineEmits<{ generated: [] }>();
@@ -181,11 +181,14 @@ async function generate(): Promise<void> {
   error.value = "";
   try {
     const done = await audioApi.generate(current.token);
-    result.value = t(
-      "adminAudio.generate.done",
-      { n: done.count, chars: done.characters },
-      done.count,
-    );
+    const parts = [
+      t("adminAudio.generate.done", { n: done.count, chars: done.characters }, done.count),
+    ];
+    // One request stops at its time budget; the rest needs a new plan and confirmation.
+    if (done.remaining > 0) {
+      parts.push(t("adminAudio.generate.remaining", { n: done.remaining }, done.remaining));
+    }
+    result.value = parts.join(" ");
     plan.value = null;
     emit("generated");
   } catch (err) {

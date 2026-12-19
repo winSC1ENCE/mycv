@@ -122,11 +122,13 @@
       "confirm": "Bestätigen und erzeugen",
       "generating": "Erzeugt ...",
       "done": "{n} Clip erzeugt ({chars} Zeichen). | {n} Clips erzeugt ({chars} Zeichen).",
+      "remaining": "{n} weiterer Text wartet: Plan neu berechnen und bestätigen. | {n} weitere Texte warten: Plan neu berechnen und bestätigen.",
       "errors": {
         "no_api_key": "Trockenlauf: ELEVENLABS_API_KEY ist auf dem Server nicht gesetzt, es wurde nichts erzeugt.",
         "no_voice_id": "Voice-ID fehlt: es wurde nichts erzeugt.",
         "invalid_token": "Der Plan ist abgelaufen. Bitte neu berechnen.",
         "plan_changed": "Die Texte haben sich seit dem Plan geändert. Bitte neu berechnen.",
+        "busy": "Es läuft bereits eine Erzeugung. Bitte warten, bis sie fertig ist.",
         "provider_error": "Der Sprachdienst ist fehlgeschlagen. Davor wurde {n} Clip erzeugt. | Der Sprachdienst ist fehlgeschlagen. Davor wurden {n} Clips erzeugt.",
         "failed": "Erzeugen fehlgeschlagen."
       }

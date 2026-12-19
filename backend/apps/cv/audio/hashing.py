@@ -8,6 +8,8 @@ import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
+from .constants import OUTPUT_FORMAT
+
 if TYPE_CHECKING:
     from apps.cv.models import Chapter
 
@@ -30,22 +32,37 @@ def _sha256(data: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical(data)).hexdigest()
 
 
-def text_hash(text: str, voice_id: str, model: str, settings: Mapping[str, Any]) -> str:
+def text_hash(
+    text: str,
+    voice_id: str,
+    model: str,
+    settings: Mapping[str, Any],
+    output_format: str = OUTPUT_FORMAT,
+) -> str:
     """Return the cache key of a clip.
 
     The language is not part of the hash: the same text with the same voice is the
-    same clip.
+    same clip. The output format is: a new format must not reuse the old files.
 
     Args:
         text: Text exactly as sent to the provider.
         voice_id: ElevenLabs voice id.
         model: ElevenLabs model id.
         settings: Voice settings sent with the request.
+        output_format: ElevenLabs ``output_format`` of the request.
 
     Returns:
         SHA-256 hex digest (64 characters).
     """
-    return _sha256({"model": model, "settings": dict(settings), "text": text, "voice_id": voice_id})
+    return _sha256(
+        {
+            "model": model,
+            "output_format": output_format,
+            "settings": dict(settings),
+            "text": text,
+            "voice_id": voice_id,
+        }
+    )
 
 
 def _iso(value: dt.date | None) -> str | None:

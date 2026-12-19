@@ -33,9 +33,11 @@ jobs:
 
   # Projektspezifisch: der E2E-Test startet das Django-Backend per uv (siehe frontend/playwright.config.ts).
   # Laeuft parallel zu den Lint-/Test-Jobs; deploy wartet auf alle.
-  # Zwei parallele Teile: "app" (Projekt chromium, gemeinsame DB, 1 Worker) und "layout"
-  # (Projekt chromium-scrollbars, gemockte API, mehrere Worker). Die Layout-Specs brauchen
-  # seriell etwa 7 min und verdoppelten sonst die Laufzeit des Jobs.
+  # Drei parallele Teile, je mit eigener DB (siehe frontend/playwright.config.ts):
+  # "app" (Projekt radio, liest nur, mehrere Worker, dazu der Performance-Lauf; Name bleibt,
+  # weil die Ruleset fuer main den Check "e2e (app)" verlangt), "admin" (aendert die DB,
+  # ein Worker, --no-deps: ohne die vorgelagerten Projekte) und "layout" (Projekt
+  # chromium-scrollbars, gemockte API, mehrere Worker).
   e2e:
     name: e2e (${{ matrix.suite }})
     # Playwright 1.60 unterstuetzt Ubuntu 26.04 (ubuntu-latest) noch nicht.
@@ -45,8 +47,11 @@ jobs:
       matrix:
         include:
           - suite: app
-            args: --project chromium
+            args: --project radio --workers 3
             perf: true
+          - suite: admin
+            args: --project admin --no-deps
+            perf: false
           - suite: layout
             args: --project chromium-scrollbars --workers 3
             perf: false

@@ -167,6 +167,13 @@
       "document": "Document",
       "error": "Media action failed."
     },
-    "deletedCerts": "{n} certificate now without chapter | {n} certificates now without chapter"
+    "deletedCerts": "{n} certificate now without chapter | {n} certificates now without chapter",
+    "speech": {
+      "title": "Speech text",
+      "hint": "What the radio says for this chapter. Approve each language; after a chapter change the text has to be approved again.",
+      "label": "Speech text",
+      "loadFailed": "The speech text could not be loaded.",
+      "retry": "Try again"
+    }
   }
 }

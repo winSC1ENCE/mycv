@@ -1,5 +1,7 @@
 import type { ApiLanguage, ApiStackEntry } from "./core/profile";
 import type { RadioPalette } from "./core/palette";
+import type { TimeLane } from "./core/types";
+import type { StationId } from "./stations";
 
 /**
  * Types for the Radio start page. `Chapter` mirrors the frozen API contract in
@@ -130,6 +132,31 @@ export interface RadioLink {
   url: string;
 }
 
+/** Language of a spoken clip. */
+export type AudioLang = "de" | "en";
+/** Intro variant: `all` or the single lane of the time travel filter. */
+export type AudioIntroKey = "all" | TimeLane;
+/** Clip URL per language; a missing clip is a missing key (never null or ""). */
+export type AudioUrls = Partial<Record<AudioLang, string>>;
+
+/**
+ * Block `audio` of `GET /api/cv/` (docs/concept/audio-contract.md, section 3);
+ * `null` while both admin switches are off. `stations` is empty while `show`
+ * is off; `chapters`, `intro` and `outro` are empty while `timetravel` is off.
+ */
+export interface RadioAudio {
+  /** Station speech on ("Sendung starten"). */
+  show: boolean;
+  /** Time travel speech on (episodes, intro, outro). */
+  timetravel: boolean;
+  langs: AudioLang[];
+  stations: Partial<Record<StationId, AudioUrls>>;
+  /** Key = chapter id as string. */
+  chapters: Record<string, AudioUrls>;
+  intro: Partial<Record<AudioIntroKey, AudioUrls>>;
+  outro: AudioUrls;
+}
+
 export interface RadioData {
   person: RadioPerson;
   chapters: Chapter[];
@@ -140,6 +167,8 @@ export interface RadioData {
   languages: ApiLanguage[];
   /** API `palette` (tokens of `Person.radio_palette`); null from the fixture or without field. */
   palette: RadioPalette | null;
+  /** API `audio` (spoken track); null when off, without field or from the fixture. */
+  audio: RadioAudio | null;
   /** `fixture` when the development fallback was used instead of the API. */
   source: "api" | "fixture";
 }

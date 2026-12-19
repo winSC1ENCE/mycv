@@ -21,6 +21,9 @@ const toast = vi.hoisted(() => ({ notify: vi.fn(), show: vi.fn() }));
 
 vi.mock("@/api/admin/overview", () => ({ overviewApi: api }));
 vi.mock("@/api/admin", () => ({ cvApi: cv }));
+vi.mock("@/api/admin/audio", () => ({
+  audioApi: { summary: vi.fn().mockRejectedValue(new Error("no audio")) },
+}));
 vi.mock("@/composables/useUndoToast", () => ({ useUndoToast: () => toast }));
 vi.mock("@/utils/downloadBlob", () => ({ downloadBlob: vi.fn() }));
 

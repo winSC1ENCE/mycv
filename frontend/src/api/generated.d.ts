@@ -42,6 +42,115 @@ export interface paths {
         patch: operations["access_keys_partial_update"];
         trace?: never;
     };
+    "/api/admin/audio/cleanup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/POST /api/admin/audio/cleanup/``: preview and delete orphan clips with files. */
+        get: operations["admin_audio_cleanup_retrieve"];
+        put?: never;
+        /** @description ``GET/POST /api/admin/audio/cleanup/``: preview and delete orphan clips with files. */
+        post: operations["admin_audio_cleanup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audio/clips/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /api/admin/audio/clips/``: all clips with provenance. */
+        get: operations["admin_audio_clips_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audio/generate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /api/admin/audio/generate/``: generate a confirmed plan.
+         *
+         *     One request stops starting new items after :data:`planning.API_TIME_BUDGET`
+         *     seconds (``remaining`` in the answer), so it ends before the worker timeout.
+         */
+        post: operations["admin_audio_generate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audio/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /api/admin/audio/plan/``: what would be generated, at what cost, and a token. */
+        get: operations["admin_audio_plan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audio/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PATCH /api/admin/audio/settings/``: audio settings of the person. */
+        get: operations["admin_audio_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ``GET/PATCH /api/admin/audio/settings/``: audio settings of the person. */
+        patch: operations["admin_audio_settings_partial_update"];
+        trace?: never;
+    };
+    "/api/admin/audio/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /api/admin/audio/summary/``: counters for the overview and the audio page. */
+        get: operations["admin_audio_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/chapters/": {
         parameters: {
             query?: never;
@@ -262,6 +371,94 @@ export interface paths {
          *     README body's own Mermaid diagrams, used only in that case.
          */
         post: operations["admin_readmes_pdf_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/speech-texts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``/api/admin/speech-texts/``: speech texts with derived state and clip. */
+        get: operations["admin_speech_texts_list"];
+        put?: never;
+        /** @description ``/api/admin/speech-texts/``: speech texts with derived state and clip. */
+        post: operations["admin_speech_texts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/speech-texts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``/api/admin/speech-texts/``: speech texts with derived state and clip. */
+        get: operations["admin_speech_texts_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description ``/api/admin/speech-texts/``: speech texts with derived state and clip. */
+        delete: operations["admin_speech_texts_destroy"];
+        options?: never;
+        head?: never;
+        /** @description ``/api/admin/speech-texts/``: speech texts with derived state and clip. */
+        patch: operations["admin_speech_texts_partial_update"];
+        trace?: never;
+    };
+    "/api/admin/speech-texts/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Approve; stores the current chapter source hash (empty text: ``empty_text``). */
+        post: operations["admin_speech_texts_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/speech-texts/{id}/unapprove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Back to ``draft``. */
+        post: operations["admin_speech_texts_unapprove_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/speech-texts/repetitions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Repeated sentence openings and word sequences per language. */
+        get: operations["admin_speech_texts_repetitions_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -945,6 +1142,127 @@ export interface components {
             technology_ids?: number[];
             show_in_pdf?: boolean;
         };
+        AudioCleanupPreview: {
+            count: number;
+            ids: number[];
+        };
+        AudioCleanupResult: {
+            deleted: number;
+        };
+        /** @description Clip with provenance (``AudioClip``); context ``used`` = hashes in use. */
+        AudioClip: {
+            readonly id: number;
+            readonly speech_text: number | null;
+            /** @description ``chapter:<id>``, ``station:<key>``, ``intro:<key>``, ``outro``; empty without text. */
+            readonly label: string;
+            /** @description Exactly the text that was sent. */
+            readonly text: string;
+            readonly lang: components["schemas"]["AudioLangEnum"];
+            readonly voice_id: string;
+            readonly model: string;
+            readonly settings: {
+                [key: string]: number | boolean;
+            };
+            readonly text_hash: string;
+            readonly characters: number;
+            readonly duration_ms: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly url: string;
+            /** @description True if no speech text uses this clip any more. */
+            readonly orphan: boolean;
+        };
+        /** @description Clip of the current hash of a speech text. */
+        AudioClipBrief: {
+            id: number;
+            url: string;
+            /** Format: date-time */
+            created_at: string;
+            duration_ms: number | null;
+        };
+        /** @description Error answer of the audio endpoints (``code`` is machine readable). */
+        AudioError: {
+            code: string;
+            detail?: string;
+            generated?: components["schemas"]["GeneratedClip"][];
+        };
+        AudioGenerateRequestRequest: {
+            token: string;
+        };
+        AudioGenerateResult: {
+            generated: components["schemas"]["GeneratedClip"][];
+            count: number;
+            characters: number;
+            /** @description Plan items left for a next run (the run stopped at its time budget). */
+            remaining: number;
+        };
+        /**
+         * @description * `de` - German
+         *     * `en` - English
+         * @enum {string}
+         */
+        AudioLangEnum: "de" | "en";
+        AudioPlan: {
+            voice_id: string;
+            model: string;
+            settings: {
+                [key: string]: number | boolean;
+            };
+            ready: boolean;
+            problems: components["schemas"]["ProblemsEnum"][];
+            api_key_present: boolean;
+            items: components["schemas"]["AudioPlanItem"][];
+            count: number;
+            characters: number;
+            /** Format: double */
+            estimated_seconds: number;
+            cached: number;
+            /** Format: double */
+            price_per_1k_chars: number | null;
+            currency: string;
+            /** Format: double */
+            estimated_cost: number | null;
+            token: string;
+        };
+        AudioPlanItem: {
+            speech_text_id: number;
+            kind: components["schemas"]["SpeechKindEnum"];
+            chapter: number | null;
+            key: string;
+            lang: components["schemas"]["AudioLangEnum"];
+            label: string;
+            characters: number;
+            text_hash: string;
+        };
+        /** @description Audio settings of the person (``/api/admin/audio/settings/``). */
+        AudioSettings: {
+            /** @description Speech of the six stations (Start show). */
+            radio_audio_show_enabled?: boolean;
+            /** @description Speech of the time travel episodes incl. intro and outro (podcast). */
+            radio_audio_timetravel_enabled?: boolean;
+            /** @description ElevenLabs voice id. */
+            radio_voice_id?: string;
+            /** @description ElevenLabs model id. */
+            radio_audio_model?: string;
+            radio_audio_langs: components["schemas"]["AudioLangEnum"][];
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        AudioSummary: {
+            show: boolean;
+            timetravel: boolean;
+            langs: components["schemas"]["AudioLangEnum"][];
+            counts: components["schemas"]["StateCounts"];
+            /** @description Non-private chapter x enabled language without a non-empty speech text. */
+            missing: number;
+            clips: number;
+            orphan_clips: number;
+        };
+        /** @description Clip URL per language; a missing clip is a missing key. */
+        AudioUrls: {
+            de?: string;
+            en?: string;
+        };
         /**
          * @description * `A1` - A1
          *     * `A2` - A2
@@ -1233,6 +1551,10 @@ export interface components {
          * @enum {string}
          */
         DocEnum: "readme" | "letter";
+        /** @description Body of approve and unapprove. */
+        ExpectedUpdatedAtRequest: {
+            expected_updated_at?: string;
+        };
         /**
          * @description * `auto` - Auto
          *     * `cover` - Cover (fill)
@@ -1240,6 +1562,12 @@ export interface components {
          * @enum {string}
          */
         FitEnum: "auto" | "cover" | "contain";
+        GeneratedClip: {
+            speech_text_id: number;
+            clip_id: number;
+            text_hash: string;
+            characters: number;
+        };
         /**
          * @description * `en` - en
          *     * `de` - de
@@ -1416,6 +1744,8 @@ export interface components {
             /** @description Certificates only: the chapter they belong to. */
             chapter_id?: number | null;
         };
+        /** @enum {unknown} */
+        NullEnum: null;
         PaginatedAccessKeyList: {
             /** @example 123 */
             count: number;
@@ -1640,6 +1970,20 @@ export interface components {
             technology_ids?: number[];
             show_in_pdf?: boolean;
         };
+        /** @description Audio settings of the person (``/api/admin/audio/settings/``). */
+        PatchedAudioSettingsRequest: {
+            /** @description Speech of the six stations (Start show). */
+            radio_audio_show_enabled?: boolean;
+            /** @description Speech of the time travel episodes incl. intro and outro (podcast). */
+            radio_audio_timetravel_enabled?: boolean;
+            /** @description ElevenLabs voice id. */
+            radio_voice_id?: string;
+            /** @description ElevenLabs model id. */
+            radio_audio_model?: string;
+            radio_audio_langs?: components["schemas"]["AudioLangEnum"][];
+            /** @description ``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale. */
+            expected_updated_at?: string;
+        };
         PatchedCertificateWriteRequest: {
             person?: number | null;
             /** @description Chapter this certificate belongs to. */
@@ -1852,6 +2196,12 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
+        /** @description Change the text; changing an approved text sets it back to ``draft``. */
+        PatchedSpeechTextPatchRequest: {
+            text?: string;
+            /** @description ``updated_at`` the client loaded (ISO 8601 with offset); 409 if stale. */
+            expected_updated_at?: string;
+        };
         PatchedTechnologyWriteRequest: {
             name?: string;
             category?: string;
@@ -1945,6 +2295,7 @@ export interface components {
             readonly stack: components["schemas"]["StackEntry"][];
             readonly languages: components["schemas"]["PublicLanguage"][];
             readonly palette: components["schemas"]["RadioPalette"];
+            readonly audio: components["schemas"]["RadioAudio"] | null;
         };
         PersonWrite: {
             readonly id: number;
@@ -2119,6 +2470,12 @@ export interface components {
             order?: number;
             is_visible?: boolean;
         };
+        /**
+         * @description * `no_voice_id` - no_voice_id
+         *     * `no_api_key` - no_api_key
+         * @enum {string}
+         */
+        ProblemsEnum: "no_voice_id" | "no_api_key";
         PublicLanguage: {
             /** @description Short code shown in the radio, e.g. DE. */
             code: string;
@@ -2137,6 +2494,27 @@ export interface components {
             body_de?: string;
             /** Format: int64 */
             order?: number;
+        };
+        /** @description ``audio`` block of ``GET /api/cv/`` (null when both audio switches are off). */
+        RadioAudio: {
+            /** @description Station speech on (Start show). */
+            show: boolean;
+            /** @description Time travel speech on (chapters, intro, outro). */
+            timetravel: boolean;
+            langs: components["schemas"]["AudioLangEnum"][];
+            /** @description Key = station id. */
+            stations: {
+                [key: string]: components["schemas"]["AudioUrls"];
+            };
+            /** @description Key = chapter id as string. */
+            chapters: {
+                [key: string]: components["schemas"]["AudioUrls"];
+            };
+            /** @description Key = all or a time-travel lane. */
+            intro: {
+                [key: string]: components["schemas"]["AudioUrls"];
+            };
+            outro: components["schemas"]["AudioUrls"];
         };
         /** @description Colour tokens of the radio palette. */
         RadioPalette: {
@@ -2249,6 +2627,25 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
+        RepetitionReport: {
+            lang: (components["schemas"]["AudioLangEnum"] | components["schemas"]["NullEnum"]) | null;
+            results: components["schemas"]["RepetitionResult"][];
+        };
+        RepetitionResult: {
+            id: number;
+            warnings: components["schemas"]["RepetitionWarning"][];
+        };
+        /**
+         * @description * `opening` - opening
+         *     * `sequence` - sequence
+         * @enum {string}
+         */
+        RepetitionTypeEnum: "opening" | "sequence";
+        RepetitionWarning: {
+            type: components["schemas"]["RepetitionTypeEnum"];
+            phrase: string;
+            other_ids: number[];
+        };
         /**
          * @description * `cover` - Cover
          *     * `attachment` - Attachment
@@ -2360,6 +2757,60 @@ export interface components {
             order?: number;
             is_published?: boolean;
         };
+        /**
+         * @description * `chapter` - Chapter
+         *     * `station` - Station
+         *     * `intro` - Intro
+         *     * `outro` - Outro
+         * @enum {string}
+         */
+        SpeechKindEnum: "chapter" | "station" | "intro" | "outro";
+        /**
+         * @description * `draft` - Draft
+         *     * `approved` - Approved
+         * @enum {string}
+         */
+        SpeechStatusEnum: "draft" | "approved";
+        /**
+         * @description Read form of a speech text (``SpeechText``).
+         *
+         *     Context: ``person`` (owner) and ``clips`` (clip by hash, from
+         *     :func:`apps.cv.audio.state.clips_for`).
+         */
+        SpeechText: {
+            readonly id: number;
+            readonly kind: components["schemas"]["SpeechKindEnum"];
+            readonly chapter: number | null;
+            /** @description Chapter title in the text language (fallback EN); empty for other kinds. */
+            readonly chapter_title: string;
+            readonly key: string;
+            readonly lang: components["schemas"]["AudioLangEnum"];
+            readonly text: string;
+            readonly status: components["schemas"]["SpeechStatusEnum"];
+            readonly state: components["schemas"]["StateEnum"];
+            /** Format: date-time */
+            readonly approved_at: string | null;
+            readonly approved_source_hash: string;
+            /** @description Current hash of the chapter source; empty for other kinds. */
+            readonly source_hash: string;
+            readonly characters: number;
+            /**
+             * Format: double
+             * @description ``characters / 15`` with one decimal [s].
+             */
+            readonly estimated_seconds: number;
+            readonly clip: components["schemas"]["AudioClipBrief"] | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Create a speech text (always ``draft``); the text is trimmed. */
+        SpeechTextCreateRequest: {
+            kind: components["schemas"]["SpeechKindEnum"];
+            chapter?: number | null;
+            key?: string;
+            lang: components["schemas"]["AudioLangEnum"];
+            text?: string;
+        };
         /** @description A technology of the radio Stack station. */
         StackEntry: {
             name: string;
@@ -2367,6 +2818,20 @@ export interface components {
             level?: number;
             category?: string;
         };
+        StateCounts: {
+            draft: number;
+            approved: number;
+            generated: number;
+            stale: number;
+        };
+        /**
+         * @description * `draft` - draft
+         *     * `approved` - approved
+         *     * `generated` - generated
+         *     * `stale` - stale
+         * @enum {string}
+         */
+        StateEnum: "draft" | "approved" | "generated" | "stale";
         /**
          * @description * `draft` - Draft
          *     * `sent` - Sent
@@ -2598,6 +3063,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessKeyWrite"];
+                };
+            };
+        };
+    };
+    admin_audio_cleanup_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioCleanupPreview"];
+                };
+            };
+        };
+    };
+    admin_audio_cleanup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioCleanupResult"];
+                };
+            };
+        };
+    };
+    admin_audio_clips_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioClip"][];
+                };
+            };
+        };
+    };
+    admin_audio_generate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AudioGenerateRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AudioGenerateRequestRequest"];
+                "multipart/form-data": components["schemas"]["AudioGenerateRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioGenerateResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioError"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioError"];
+                };
+            };
+        };
+    };
+    admin_audio_plan_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Chapter kind. */
+                chapter_kind?: string;
+                /** @description Speech text kind. */
+                kind?: string;
+                /** @description de or en. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioPlan"];
+                };
+            };
+        };
+    };
+    admin_audio_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioSettings"];
+                };
+            };
+        };
+    };
+    admin_audio_settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAudioSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAudioSettingsRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAudioSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioSettings"];
+                };
+            };
+        };
+    };
+    admin_audio_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioSummary"];
                 };
             };
         };
@@ -3209,6 +3869,226 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    admin_speech_texts_list: {
+        parameters: {
+            query?: {
+                /** @description Chapter id. */
+                chapter?: string;
+                /** @description Station, intro or outro key. */
+                key?: string;
+                /** @description chapter, station, intro or outro. */
+                kind?: string;
+                /** @description de or en. */
+                lang?: string;
+                /** @description draft or approved. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"][];
+                };
+            };
+        };
+    };
+    admin_speech_texts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechTextCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SpeechTextCreateRequest"];
+                "multipart/form-data": components["schemas"]["SpeechTextCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioError"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this speech text. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this speech text. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_speech_texts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this speech text. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSpeechTextPatchRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSpeechTextPatchRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSpeechTextPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this speech text. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExpectedUpdatedAtRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpectedUpdatedAtRequest"];
+                "multipart/form-data": components["schemas"]["ExpectedUpdatedAtRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioError"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_unapprove_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this speech text. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExpectedUpdatedAtRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpectedUpdatedAtRequest"];
+                "multipart/form-data": components["schemas"]["ExpectedUpdatedAtRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechText"];
+                };
+            };
+        };
+    };
+    admin_speech_texts_repetitions_retrieve: {
+        parameters: {
+            query?: {
+                /** @description de or en; omit: both */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepetitionReport"];
                 };
             };
         };

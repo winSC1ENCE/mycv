@@ -22,6 +22,8 @@ from django.db import models
 from django.utils import timezone
 
 from . import media_derive
+from .audio.constants import AUDIO_LANGS, DEFAULT_AUDIO_MODEL, SPEECH_TEXT_MAX_CHARS
+from .audio.rules import target_errors
 from .chapters import end_for_precision, start_for_precision, unique_slug
 from .licenses import LICENSE_CHOICES, OWN, credit_errors
 
@@ -58,6 +60,44 @@ IMPRINT_MAX_CHARS = 1000
 PRIVACY_BODY_MAX_CHARS = 4000
 # Palette of the radio when none is chosen (name from ``apps/exports/palettes.toml``).
 DEFAULT_RADIO_PALETTE = "Salbei"
+
+
+def default_audio_langs() -> list[str]:
+    """Default of ``Person.radio_audio_langs``: both languages."""
+    return list(AUDIO_LANGS)
+
+
+def validate_audio_langs(value: Any) -> None:
+    """Validate ``Person.radio_audio_langs``.
+
+    Args:
+        value: Stored JSON value.
+
+    Raises:
+        ValidationError: Not a list, unknown or duplicate language, or not in the
+            order ``de`` before ``en``.
+    """
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValidationError("Expected a list of language codes.")
+    if any(item not in AUDIO_LANGS for item in value):
+        raise ValidationError(f"Allowed languages: {list(AUDIO_LANGS)}.")
+    if len(set(value)) != len(value):
+        raise ValidationError("Duplicate language.")
+    if value != [lang for lang in AUDIO_LANGS if lang in value]:
+        raise ValidationError("Languages must be ordered de before en.")
+
+
+def audio_upload_to(instance: AudioClip, filename: str) -> str:
+    """Return the storage path of a generated clip.
+
+    Args:
+        instance: Clip whose ``text_hash`` names the file.
+        filename: Ignored (the hash is the name).
+
+    Returns:
+        ``audio/<text_hash>.mp3`` relative to ``MEDIA_ROOT``.
+    """
+    return f"audio/{instance.text_hash}.mp3"
 
 
 class Orderable(models.Model):
@@ -316,6 +356,34 @@ class Person(Orderable):
         blank=True,
         help_text="Default PDF palette (name from palettes.toml); empty = same as radio_palette.",
     )
+    # Radio audio track (U5), two independent switches; off = that part stays silent and
+    # its clips 404 for visitors. Noise and transition sound do not depend on them.
+    radio_audio_show_enabled = models.BooleanField(
+        default=False, help_text="Speech of the six stations (Start show)."
+    )
+    radio_audio_timetravel_enabled = models.BooleanField(
+        default=False,
+        help_text="Speech of the time travel episodes incl. intro and outro (podcast).",
+    )
+    radio_voice_id = models.CharField(
+        max_length=64,
+        blank=True,
+        validators=[RegexValidator(r"^[A-Za-z0-9]*$", "Letters and digits only.")],
+        help_text="ElevenLabs voice id.",
+    )
+    radio_audio_model = models.CharField(
+        max_length=64,
+        default=DEFAULT_AUDIO_MODEL,
+        validators=[RegexValidator(r"^[a-z0-9_]+$", "Lower-case letters, digits, underscore.")],
+        help_text="ElevenLabs model id.",
+    )
+    radio_audio_langs = models.JSONField(
+        default=default_audio_langs,
+        validators=[validate_audio_langs],
+        help_text='Spoken languages, subset of ["de", "en"].',
+    )
+    # Lock of the clip generation (admin page and CLI): set while a run is going on.
+    radio_audio_generating_since = models.DateTimeField(null=True, blank=True, editable=False)
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}"
@@ -610,3 +678,104 @@ class ChapterMedia(Orderable):
 
     def __str__(self) -> str:
         return f"{self.chapter_id}: {self.role}"
+
+
+class SpeechText(models.Model):
+    """Text the radio speaks: one per chapter, station, intro or outro and language (U5).
+
+    ``status`` is stored (draft, approved); the visible ``state`` (draft,
+    approved, generated, stale) is derived in :mod:`apps.cv.audio.state`.
+    """
+
+    class Kind(models.TextChoices):
+        CHAPTER = "chapter", "Chapter"
+        STATION = "station", "Station"
+        INTRO = "intro", "Intro"
+        OUTRO = "outro", "Outro"
+
+    class Lang(models.TextChoices):
+        DE = "de", "German"
+        EN = "en", "English"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        APPROVED = "approved", "Approved"
+
+    kind = models.CharField(max_length=16, choices=Kind.choices, db_index=True)
+    chapter = models.ForeignKey(
+        Chapter, null=True, blank=True, on_delete=models.CASCADE, related_name="speech_texts"
+    )
+    key = models.CharField(max_length=16, blank=True)
+    lang = models.CharField(max_length=2, choices=Lang.choices)
+    text = models.TextField(blank=True, max_length=SPEECH_TEXT_MAX_CHARS)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.DRAFT, db_index=True
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_source_hash = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["kind", "chapter_id", "key", "lang"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["chapter", "lang"],
+                condition=models.Q(chapter__isnull=False),
+                name="speechtext_unique_chapter",
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "key", "lang"],
+                condition=models.Q(chapter__isnull=True),
+                name="speechtext_unique_global",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        target = f"chapter {self.chapter_id}" if self.chapter_id else f"{self.kind} {self.key}"
+        return f"{target} {self.lang}"
+
+    def clean(self) -> None:
+        """Check kind, chapter and key together (Django admin forms call this)."""
+        errors = target_errors(self.kind, self.chapter_id is not None, self.key, self.lang)
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def label(self) -> str:
+        """Language-neutral label: chapter:<id>, station:<key>, intro:<key> or outro."""
+        if self.kind == self.Kind.CHAPTER:
+            return f"chapter:{self.chapter_id}"
+        if self.kind == self.Kind.OUTRO:
+            return "outro"
+        return f"{self.kind}:{self.key}"
+
+
+class AudioClip(models.Model):
+    """A generated MP3 with its provenance, cached by ``text_hash`` (U5)."""
+
+    speech_text = models.ForeignKey(
+        SpeechText, null=True, blank=True, on_delete=models.SET_NULL, related_name="clips"
+    )
+    text_hash = models.CharField(max_length=64, unique=True)
+    text = models.TextField(help_text="Exactly the text that was sent.")
+    lang = models.CharField(max_length=2)
+    voice_id = models.CharField(max_length=64)
+    model = models.CharField(max_length=64)
+    settings = models.JSONField(help_text="Voice settings that were sent.")
+    file = models.FileField(upload_to=audio_upload_to)
+    characters = models.PositiveIntegerField()
+    duration_ms = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"clip {self.text_hash[:12]} {self.lang}"
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        """Delete the row and its file."""
+        if self.file:
+            self.file.delete(save=False)
+        return super().delete(*args, **kwargs)

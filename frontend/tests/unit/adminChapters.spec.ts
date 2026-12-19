@@ -56,6 +56,12 @@ vi.mock("@/api/admin/chapters", async (orig) => ({
   },
 }));
 
+// The speech text card of the detail page: no texts yet (tested in adminAudioChapter.spec.ts).
+vi.mock("@/api/admin/audio", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  audioApi: { listSpeechTexts: vi.fn(async () => []) },
+}));
+
 import AdminChaptersView from "@/views/admin/chapters/AdminChaptersView.vue";
 import AdminChapterDetailView from "@/views/admin/chapters/AdminChapterDetailView.vue";
 

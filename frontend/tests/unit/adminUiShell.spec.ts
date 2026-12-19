@@ -35,6 +35,7 @@ const names = [
   "admin-application",
   "admin-media",
   "admin-legal",
+  "admin-audio",
   "admin-access",
 ];
 
@@ -58,6 +59,7 @@ describe("router: new admin routes and redirects", () => {
       "/admin/bewerbungen/7",
       "/admin/medien",
       "/admin/rechtliches",
+      "/admin/audio",
       "/admin/zugangslinks",
     ]);
   });
@@ -121,7 +123,7 @@ describe("AdminLayout", () => {
     logout.mockResolvedValue(undefined);
   });
 
-  it("renders the nine nav entries, highlights the active one and shows the page", async () => {
+  it("renders the ten nav entries, highlights the active one and shows the page", async () => {
     const { w } = await mountLayout();
     const links = w.findAll(".nav a");
     expect(links.map((l) => l.text())).toEqual([
@@ -133,6 +135,7 @@ describe("AdminLayout", () => {
       "Bewerbungen",
       "Medien",
       "Rechtliches",
+      "Audio",
       "Zugangslinks",
     ]);
     expect(links[2].attributes("aria-current")).toBe("page");

@@ -167,6 +167,13 @@
       "document": "Dokument",
       "error": "Medienaktion fehlgeschlagen."
     },
-    "deletedCerts": "{n} Zertifikat jetzt ohne Kapitel | {n} Zertifikate jetzt ohne Kapitel"
+    "deletedCerts": "{n} Zertifikat jetzt ohne Kapitel | {n} Zertifikate jetzt ohne Kapitel",
+    "speech": {
+      "title": "Sprechtext",
+      "hint": "Was das Radio zu diesem Kapitel sagt. Jede Sprache einzeln abnehmen; nach einer Kapiteländerung muss der Text erneut abgenommen werden.",
+      "label": "Sprechtext",
+      "loadFailed": "Der Sprechtext konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    }
   }
 }

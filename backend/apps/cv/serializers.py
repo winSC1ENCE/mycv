@@ -18,6 +18,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import media_access, models
+from .audio.access import audio_payload
+from .audio.serializers import RadioAudioSerializer
 from .chapters_api import ChapterSerializer, serialize_chapters
 from .licenses import credit_errors
 
@@ -246,6 +248,7 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
     stack = serializers.SerializerMethodField()
     languages = serializers.SerializerMethodField()
     palette = serializers.SerializerMethodField()
+    audio = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Person
@@ -288,7 +291,17 @@ class PersonDetailSerializer(serializers.ModelSerializer[models.Person]):
             "stack",
             "languages",
             "palette",
+            "audio",
         ]
+
+    @extend_schema_field(RadioAudioSerializer(allow_null=True))
+    def get_audio(self, obj: models.Person) -> dict[str, Any] | None:
+        """Clip URLs of the radio audio track; null when audio is off (U5)."""
+        return audio_payload(
+            obj,
+            access_granted=bool(self.context.get("access_granted", False)),
+            include_private=bool(self.context.get("include_private", False)),
+        )
 
     @extend_schema_field(CertificateSerializer(many=True))
     def get_certificates(self, obj: models.Person) -> list[Any]:

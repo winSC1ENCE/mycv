@@ -4,6 +4,7 @@
  * builds). Wiring via provide/inject is done in the integration step.
  */
 import type { InjectionKey } from "vue";
+import type { StationId } from "../stations";
 
 /** Why a chapter changed; controls whether the noise burst is skipped. */
 export interface ChapterChangeOptions {
@@ -34,16 +35,27 @@ export interface FxPort {
   sigDip(): void;
 }
 
-/** Spoken track (mp3 clips, announcements, browser TTS). Added later; today a no-op. */
+/**
+ * What a `say` call speaks: a station of the show, an episode of the time travel
+ * (`intro` = the filter intro comes first) or the outro at the end of the time travel.
+ */
+export type SpeechCue =
+  | { kind: "station"; id: StationId }
+  | { kind: "episode"; id: number; intro: boolean }
+  | { kind: "outro" };
+
+/** Spoken track (pre-generated mp3 clips); `noopSpeech` without audio. */
 export interface SpeechPort {
   /** Speak the line of the current chapter; resolves when finished. */
-  say(line: string, lang: "de" | "en"): Promise<void>;
+  say(line: string, lang: "de" | "en", cue?: SpeechCue): Promise<void>;
   /** Stop speaking. */
   stop(): void;
   /** Pause speaking. */
   pause(): void;
   /** Resume speaking. */
   resume(): void;
+  /** True when say() can make sound now (audio on, a clip in this language, sound on). */
+  active?(): boolean;
 }
 
 /** No-op `FxPort`. */

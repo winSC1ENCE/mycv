@@ -150,8 +150,24 @@ SPECTACULAR_SETTINGS = {
         "MediaKindEnum": "apps.cv.models.MediaAsset.Kind",
         "PrecisionEnum": "apps.cv.models.Chapter.Precision",
         "VisibilityEnum": "apps.cv.models.Chapter.Visibility",
+        "SpeechKindEnum": "apps.cv.models.SpeechText.Kind",
+        "SpeechStatusEnum": "apps.cv.models.SpeechText.Status",
+        "AudioLangEnum": "apps.cv.models.SpeechText.Lang",
+        # Existing names, pinned so the audio enums above do not rename them.
+        "StatusEnum": "apps.cv.models.Readme.Status",
+        "LangEnum": ["en", "de"],
+        "TypeEnum": ["chapter", "certificate", "person"],
+        "RepetitionTypeEnum": ["opening", "sequence"],
     },
 }
+
+# Radio audio track (U5): price per 1000 characters for the cost estimate of a plan
+# (None hides the cost). The API key is read from the environment at call time only
+# (``ELEVENLABS_API_KEY``) and is deliberately not a setting.
+ELEVENLABS_PRICE_PER_1K_CHARS: float | None = env.float(
+    "ELEVENLABS_PRICE_PER_1K_CHARS", default=None
+)
+ELEVENLABS_PRICE_CURRENCY: str = env("ELEVENLABS_PRICE_CURRENCY", default="USD")
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True

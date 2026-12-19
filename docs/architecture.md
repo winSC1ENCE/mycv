@@ -305,8 +305,8 @@ Contract: `docs/concept/audio-contract.md`; code in `backend/apps/cv/audio/`.
 
 | Environment variable | Default | Purpose |
 |---|---|---|
-| `ELEVENLABS_API_KEY` | unset | ElevenLabs key, read from the environment at call time only; never a setting, never logged. Unset = dry run. |
-| `ELEVENLABS_PRICE_PER_1K_CHARS` | unset | Price per 1000 characters for the cost estimate of a plan (float). Unset = no cost shown. |
+| `ELEVENLABS_API_KEY` | unset | ElevenLabs key, read from the environment at call time only; never a setting, never logged. Unset or empty = dry run. In production it goes into `/srv/cvneu/.env`; `docker-compose.prod.yml` passes it (and the two price variables) to the backend. |
+| `ELEVENLABS_PRICE_PER_1K_CHARS` | unset | Price per 1000 characters for the cost estimate of a plan (float). Unset or empty = no cost shown. |
 | `ELEVENLABS_PRICE_CURRENCY` | `USD` | Currency of that price. |
 
 ## Deployment

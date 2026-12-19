@@ -164,10 +164,10 @@ SPECTACULAR_SETTINGS = {
 # Radio audio track (U5): price per 1000 characters for the cost estimate of a plan
 # (None hides the cost). The API key is read from the environment at call time only
 # (``ELEVENLABS_API_KEY``) and is deliberately not a setting.
-ELEVENLABS_PRICE_PER_1K_CHARS: float | None = env.float(
-    "ELEVENLABS_PRICE_PER_1K_CHARS", default=None
-)
-ELEVENLABS_PRICE_CURRENCY: str = env("ELEVENLABS_PRICE_CURRENCY", default="USD")
+# Empty values count as unset: docker-compose passes "${VAR:-}" as an empty string.
+_price_raw: str = env.str("ELEVENLABS_PRICE_PER_1K_CHARS", default="").strip()
+ELEVENLABS_PRICE_PER_1K_CHARS: float | None = float(_price_raw) if _price_raw else None
+ELEVENLABS_PRICE_CURRENCY: str = env.str("ELEVENLABS_PRICE_CURRENCY", default="").strip() or "USD"
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True

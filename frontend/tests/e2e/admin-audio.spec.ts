@@ -44,7 +44,9 @@ test.describe("admin audio (U5)", () => {
     expect(voiceResponse.status()).toBe(200);
     expect((await voiceResponse.json()).radio_voice_id).toBe("e2eVoice");
 
-    // Station text: typing creates the draft, then approve it.
+    // Station text in the "Sendung" tab: the row opens the editor; typing creates the draft.
+    await page.getByTestId("audio-tab-show").click();
+    await page.getByTestId("speech-station-role-toggle").click();
     const station = page.getByTestId("speech-station-role");
     const created = page.waitForResponse(
       (r) => r.url().includes("/api/admin/speech-texts/") && r.request().method() === "POST",
@@ -74,7 +76,20 @@ test.describe("admin audio (U5)", () => {
     await station.getByTestId("speech-station-role-generate-cancel-de").click();
     await expect(offer).toBeHidden();
 
+    // A second draft (EN) stays for "approve all drafts" below.
+    const createdEn = page.waitForResponse(
+      (r) => r.url().includes("/api/admin/speech-texts/") && r.request().method() === "POST",
+    );
+    await station.locator("textarea[lang=en]").fill("I build software for metrology.");
+    expect((await createdEn).status()).toBe(201);
+    await expect(page.getByTestId("speech-station-role-chip-en")).toHaveAttribute(
+      "data-state",
+      "draft",
+    );
+    await expectA11yClean(page);
+
     // Plan: one entry, no key on the server -> dry run hint; generating answers 409.
+    await page.getByTestId("audio-tab-generate").click();
     const generate = page.getByTestId("audio-generate");
     await generate.getByTestId("audio-plan").click();
     await expect(generate.getByTestId("audio-plan-count")).toHaveText("1 Text");
@@ -84,9 +99,25 @@ test.describe("admin audio (U5)", () => {
       "Trockenlauf: ELEVENLABS_API_KEY",
     );
 
+    // Approve all drafts: count first, then confirm; the EN chip turns approved.
+    const drafts = page.getByTestId("audio-approve-drafts");
+    await drafts.getByTestId("audio-approve-drafts-count").click();
+    await expect(drafts.getByTestId("audio-approve-drafts-found")).toContainText("abgenommen");
+    await drafts.getByTestId("audio-approve-drafts-confirm").click();
+    await expect(drafts.getByTestId("audio-approve-drafts-result")).toContainText("abgenommen.");
+    await expect(page.getByTestId("speech-station-role-chip-en")).toHaveAttribute(
+      "data-state",
+      "approved",
+    );
+    await expectA11yClean(page);
+
+    // Time travel tab: intro rows and chapter groups.
+    await page.getByTestId("audio-tab-timetravel").click();
+    await expect(page.getByTestId("speech-intro-all-row")).toBeVisible();
     await expectA11yClean(page);
 
     // Leave the shared DB as found: audio off again.
+    await page.getByTestId("audio-tab-overview").click();
     saved = settingsSaved();
     await page.getByTestId("audio-show-enabled").getByRole("switch").uncheck();
     expect((await saved).status()).toBe(200);
@@ -99,6 +130,8 @@ test.describe("admin audio (U5)", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await login(page);
     await page.goto("/admin/audio");
+    await page.getByTestId("audio-tab-show").click();
+    await page.getByTestId("speech-station-role-toggle").click();
     await expect(page.getByTestId("speech-station-role")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

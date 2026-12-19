@@ -453,25 +453,31 @@ Route `/admin/audio`, Name `admin-audio`, Komponente
 `registerLocales()` wie die anderen Admin-Seiten. Autosave, Save-Pille, 409-Handling,
 `AdminCard`, `BiTextField`, `SwitchToggle`, `ChipToggle` wiederverwenden.
 
-Seite Audio (Karten in dieser Reihenfolge):
-1. **Einstellungen**: zwei Schalter "Sendung starten" / "Start show" und "Zeitreise Podcast" /
-   "Time travel podcast" mit Hinweis, dass Rauschen und Uebergangston unveraendert bleiben;
-   Voice-ID (Stimme aus der ElevenLabs-Bibliothek), Modell (Freitext, Vorgabe `eleven_v3`),
-   Sprachen (Chips DE/EN, mindestens eine). Jedes Sprechtext-Feld zeigt den Hinweis, dass Tags
-   wie `[pause]` erlaubt sind und als Anweisung gesprochen, nicht vorgelesen werden.
-2. **Sendung**: je Station ein Sprechtext DE/EN mit Zeichenzaehler und geschaetzter Dauer,
-   Status-Chip (`state`), Abnehmen/Zuruecknehmen, Anhoeren (wenn `clip`), Warnungen.
-3. **Intro und Outro**: 6 Intro-Texte (je Filter) und 1 Outro, gleich wie Sendung.
-4. **Kapitel**: Zaehler aus `summary` und Liste der Kapitel mit veraltetem oder fehlendem Text,
-   Link auf `admin-chapter`.
-5. **Wiederholungen**: Ergebnis von `repetitions` je Sprache, nach jedem Speichern neu geladen.
-6. **Erzeugen**: "Plan berechnen" -> Anzahl, Zeichen, Dauer, Kosten (oder "kein Preis
-   hinterlegt"), Probleme (fehlende Voice-ID blockiert, fehlender Schluessel = Hinweis
-   "Trockenlauf") -> "Bestaetigen und erzeugen" (aktiv wenn `ready`, sendet Token) ->
-   Ergebnis oder die 409-Meldung (Trockenlauf) sichtbar.
-7. **Clips**: Liste mit Text, Stimme, Modell, Einstellungen, Hash (gekuerzt, voller Wert als
-   Tooltip/Kopieren), Datum, Anhoeren, Kennzeichen verwaist; Knopf "Verwaiste aufraeumen"
-   (Vorschau-Anzahl, dann POST, Toast).
+Seite Audio: Reiter (WAI-ARIA Tabs, Pfeiltasten, Home/End) statt einer langen Seite. Alle
+Reiter bleiben gemountet und werden nur versteckt. Das Abzeichen am Reiter zeigt offene
+Eintraege (Sendung, Zeitreise), Wiederholungen (Uebersicht) bzw. verwaiste Clips (Clips).
+1. **Uebersicht**: Karte **Einstellungen** (zwei Schalter "Sendung starten" / "Zeitreise
+   Podcast" mit Hinweis zu Rauschen und Uebergangston; Voice-ID, Modell, Sprachen), Karte
+   **Kapitel** (Zaehler aus `summary`, Kapitel mit veraltetem oder fehlendem Text, Link auf
+   `admin-chapter`) und Karte **Wiederholungen** (je Sprache; ohne Treffer eine Zeile).
+2. **Sendung**: je Station eine kompakte Zeile (`SpeechRow.vue`): Titel, Status-Chip je
+   Sprache (inaktive Sprachen gedimmt), Anhoeren je Sprache mit Clip. Klick klappt den Editor
+   (`SpeechTextPair`) auf; er wird beim ersten Oeffnen gemountet und danach nur versteckt,
+   damit ungespeicherte Eingaben beim Zuklappen bleiben.
+3. **Zeitreise**: Karte **Intro und Outro** (6 Intros, 1 Outro) und je Kapitelart (Beruf,
+   Ausbildung, Hobby, Projekte, Meilensteine) eine Karte mit allen Kapiteltexten in
+   Podcast-Reihenfolge (nach `start`, dann `order`) mit Jahren; private Kapitel nur mit Text.
+   Ueber Sendung und Zeitreise: Filter Alle / Offen (eine aktive Sprache ist Entwurf,
+   veraltet oder fehlt) / Ohne Audio (eine aktive Sprache ist nicht erzeugt) und einmal der
+   Hinweis zu Tags wie `[pause]`.
+4. **Abnehmen und Erzeugen**: Karte **Entwuerfe abnehmen** (`approve-drafts`: zaehlen, dann
+   bestaetigen) und Karte **Erzeugen**: "Plan berechnen" -> Anzahl, Zeichen, Dauer, Kosten
+   (oder "kein Preis hinterlegt"), Probleme (fehlende Voice-ID blockiert, fehlender
+   Schluessel = Hinweis "Trockenlauf") -> "Bestaetigen und erzeugen" (aktiv wenn `ready`,
+   sendet Token) -> Ergebnis oder die 409-Meldung (Trockenlauf).
+5. **Clips**: je Clip eine Zeile mit Titel, Sprache, Kennzeichen verwaist und Anhoeren; Text,
+   Stimme, Modell, Einstellungen, Hash (gekuerzt, Kopieren) und Datum unter "Details";
+   Knopf "Verwaiste aufraeumen" (Vorschau-Anzahl, dann POST, Toast).
 
 Kapitel-Detail: neue Karte "Sprechtext" (`ChapterSpeechCard.vue`) mit DE/EN, Status-Chip,
 Abnehmen, Anhoeren, Hinweis bei `stale` ("Kapitel nach der Abnahme geaendert"), Zeichen und

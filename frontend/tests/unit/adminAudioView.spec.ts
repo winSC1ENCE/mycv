@@ -128,7 +128,8 @@ const audios: FakeAudio[] = [];
 
 const wrappers: VueWrapper[] = [];
 
-async function mountView(locale: "de" | "en" = "de") {
+/** Mounts the page; `expand` opens every text row (the editors mount on first open). */
+async function mountView(locale: "de" | "en" = "de", expand = true) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -143,6 +144,9 @@ async function mountView(locale: "de" | "en" = "de") {
   });
   wrappers.push(w);
   await flushPromises();
+  if (expand) {
+    for (const toggle of w.findAll("[data-testid$=-toggle]")) await toggle.trigger("click");
+  }
   return w;
 }
 
@@ -246,12 +250,18 @@ describe("AdminAudioView", () => {
   it("shows the cards in contract order with states, counts and chapter issues", async () => {
     const w = await mountView();
     const titles = w.findAll("h2").map((h) => h.text());
+    // All panels stay mounted (tabs only hide them), in tab order.
     expect(titles).toEqual([
       "Einstellungen",
-      "Sendung",
-      "Intro und Outro",
       "Kapitel",
       "Wiederholungen",
+      "Sendung",
+      "Intro und Outro",
+      "Beruf",
+      "Ausbildung",
+      "Hobby",
+      "Projekte",
+      "Meilensteine",
       "Entwürfe abnehmen",
       "Erzeugen",
       "Clips",
@@ -404,7 +414,11 @@ describe("AdminAudioView", () => {
     expect(settings).toContain("Sendung starten");
     expect(settings).toContain("Zeitreise Podcast");
     expect(settings).toContain("Übergangston");
-    expect(w.get("[data-testid=speech-station-role-tags-hint]").text()).toContain("[pause]");
+    // The tag hint shows once above the lists, not at every text.
+    expect(w.find("[data-testid=audio-tags-hint]").exists()).toBe(false);
+    await w.get("[data-testid=audio-tab-show]").trigger("click");
+    expect(w.get("[data-testid=audio-tags-hint]").text()).toContain("[pause]");
+    expect(w.find("[data-testid=speech-station-role-tags-hint]").exists()).toBe(false);
     await w.get("[data-testid=audio-timetravel-enabled] input").setValue(true);
     await vi.advanceTimersByTimeAsync(800);
     await flushPromises();
@@ -643,17 +657,17 @@ describe("AdminAudioView", () => {
     expect(rows[4].text()).toContain("Outro");
     expect(rows[5].text()).toContain("weird");
 
-    await rows[0].get("button.mini").trigger("click");
+    await rows[0].get(".clip__more button.mini").trigger("click");
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith("0123456789abcdef0123");
     expect(toast.notify).toHaveBeenCalledWith("Hash kopiert");
     writeText.mockRejectedValueOnce(new Error("denied"));
-    await rows[0].get("button.mini").trigger("click");
+    await rows[0].get(".clip__more button.mini").trigger("click");
     await flushPromises();
     expect(toast.notify).toHaveBeenLastCalledWith("Kopieren nicht möglich");
 
-    const listen = rows[0].findAll("button").at(-1);
-    await listen?.trigger("click");
+    const listen = rows[0].get(".clip__play");
+    await listen.trigger("click");
     expect(audios[0].src).toBe("/media/audio/9.mp3");
   });
 
@@ -758,5 +772,206 @@ describe("AdminAudioView", () => {
     expect(w.get("[data-testid=speech-station-role]").text()).toContain(
       "Nach der Abnahme geändert",
     );
+  });
+  it("switches tabs by click and arrow keys and shows open counts as badges", async () => {
+    const w = await mountView("de", false);
+    const tab = (k: string) => w.get(`[data-testid=audio-tab-${k}]`);
+    expect(tab("overview").attributes("aria-selected")).toBe("true");
+    // Show: role draft DE, stack missing, ... all six stations are open.
+    expect(tab("show").text()).toBe("Sendung 6");
+    expect(tab("overview").text()).toBe("Übersicht 1");
+    expect(tab("clips").text()).toBe("Clips 1");
+    expect(w.get("#audio-panel-show").isVisible()).toBe(false);
+    await tab("show").trigger("click");
+    expect(w.get("#audio-panel-show").isVisible()).toBe(true);
+    expect(w.get("#audio-panel-overview").isVisible()).toBe(false);
+    await tab("show").trigger("keydown", { key: "ArrowRight" });
+    expect(tab("timetravel").attributes("aria-selected")).toBe("true");
+    expect(document.activeElement?.id).toBe("audio-tab-timetravel");
+    await tab("timetravel").trigger("keydown", { key: "End" });
+    expect(tab("clips").attributes("aria-selected")).toBe("true");
+    await tab("clips").trigger("keydown", { key: "ArrowRight" });
+    expect(tab("overview").attributes("aria-selected")).toBe("true");
+    await tab("overview").trigger("keydown", { key: "ArrowLeft" });
+    expect(tab("clips").attributes("aria-selected")).toBe("true");
+    await tab("clips").trigger("keydown", { key: "Home" });
+    expect(tab("overview").attributes("aria-selected")).toBe("true");
+    await tab("overview").trigger("keydown", { key: "a" });
+    expect(tab("overview").attributes("aria-selected")).toBe("true");
+  });
+
+  it("shows compact rows with language chips and opens the editor on click", async () => {
+    const w = await mountView("de", false);
+    const chips = (id: string) =>
+      ["de", "en"].map((l) => w.get(`[data-testid=${id}-chip-${l}]`).attributes("data-state"));
+    expect(chips("speech-station-role")).toEqual(["draft", "generated"]);
+    expect(chips("speech-station-stack")).toEqual(["missing", "missing"]);
+    expect(w.find("[data-testid=speech-station-role] textarea").exists()).toBe(false);
+    const toggle = w.get("[data-testid=speech-station-role-toggle]");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    await toggle.trigger("click");
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(w.find("[data-testid=speech-station-role] textarea").exists()).toBe(true);
+    // Collapsing only hides the editor, so unsaved input survives.
+    await toggle.trigger("click");
+    expect(w.find("[data-testid=speech-station-role] textarea").exists()).toBe(true);
+    expect(w.get("#speech-station-role-body").isVisible()).toBe(false);
+    // Play straight from the row.
+    await w.get("[data-testid=speech-station-role-play-en]").trigger("click");
+    expect(audios[0].src).toBe("/media/audio/9.mp3");
+    expect(w.find("[data-testid=speech-station-role-play-de]").exists()).toBe(false);
+  });
+
+  it("filters the lists by open texts and texts without audio", async () => {
+    api.listSpeechTexts.mockResolvedValue(
+      (["role", "stack", "exp", "edu", "lang", "contact"] as const).flatMap((key, i) =>
+        (["de", "en"] as const).map((lang, j) =>
+          st(10 + 2 * i + j, {
+            key,
+            lang,
+            status: "approved",
+            state:
+              key === "role"
+                ? "approved"
+                : key === "stack" && lang === "en"
+                  ? "stale"
+                  : "generated",
+          }),
+        ),
+      ),
+    );
+    const w = await mountView("de", false);
+    await w.get("[data-testid=audio-tab-show]").trigger("click");
+    const rows = () =>
+      w.findAll("#audio-panel-show [data-testid$=-row]").map((r) => r.attributes("data-testid"));
+    expect(rows()).toHaveLength(6);
+    const seg = w.get("[data-testid=audio-toolbar]").findAll("button");
+    await seg[1].trigger("click");
+    expect(rows()).toEqual(["speech-station-stack-row"]);
+    await seg[2].trigger("click");
+    expect(rows()).toEqual(["speech-station-role-row", "speech-station-stack-row"]);
+    expect(w.get("[data-testid=audio-tab-show]").text()).toBe("Sendung 1");
+  });
+
+  it("filters only by enabled languages and says when nothing is left", async () => {
+    api.getSettings.mockResolvedValue({
+      radio_audio_show_enabled: false,
+      radio_audio_timetravel_enabled: false,
+      radio_voice_id: "",
+      radio_audio_model: "eleven_v3",
+      radio_audio_langs: ["en"],
+      updated_at: "2026-12-19T09:00:00Z",
+    });
+    api.listSpeechTexts.mockResolvedValue(
+      (["role", "stack", "exp", "edu", "lang", "contact"] as const).map((key, i) =>
+        st(30 + i, { key, lang: "en", status: "approved", state: "generated" }),
+      ),
+    );
+    const w = await mountView("de", false);
+    await w.get("[data-testid=audio-tab-show]").trigger("click");
+    await w.get("[data-testid=audio-toolbar]").findAll("button")[1].trigger("click");
+    expect(w.findAll("#audio-panel-show [data-testid$=-row]")).toHaveLength(0);
+    expect(w.get("[data-testid=audio-show]").text()).toContain("Keine Einträge für diesen Filter.");
+    // Disabled languages are dimmed in the chips.
+    expect(w.get("[data-testid=speech-intro-all-chip-de]").classes()).toContain("inactive");
+    expect(w.get("[data-testid=speech-intro-all-chip-en]").classes()).not.toContain("inactive");
+  });
+
+  it("groups chapter texts by kind in podcast order with years", async () => {
+    chapterList.mockResolvedValue([
+      {
+        id: 7,
+        kind: "work",
+        title: "Job",
+        title_de: "Stelle",
+        visibility: "public",
+        start: "2018-01-01",
+        end: "2020-06-30",
+        order: 0,
+      },
+      {
+        id: 5,
+        kind: "work",
+        title: "Old",
+        title_de: "Alt",
+        visibility: "public",
+        start: "2012-03-01",
+        end: "2012-11-30",
+        order: 0,
+      },
+      {
+        id: 6,
+        kind: "work",
+        title: "Now",
+        title_de: "Jetzt",
+        visibility: "public",
+        start: "2024-01-01",
+        end: null,
+        order: 0,
+      },
+      {
+        id: 9,
+        kind: "work",
+        title: "Secret",
+        title_de: "Geheim",
+        visibility: "private",
+        start: "2010-01-01",
+        end: null,
+        order: 0,
+      },
+      {
+        id: 3,
+        kind: "milestone",
+        title: "Born",
+        title_de: "Geburt",
+        visibility: "public",
+        start: "1976-05-01",
+        end: null,
+        order: 0,
+      },
+      {
+        id: 4,
+        kind: "hobby",
+        title: "Undated",
+        title_de: "",
+        visibility: "key",
+        start: null,
+        end: "2001-01-01",
+        order: 0,
+      },
+      {
+        id: 2,
+        kind: "hobby",
+        title: "Nothing",
+        title_de: "",
+        visibility: "key",
+        start: null,
+        end: null,
+        order: 1,
+      },
+    ]);
+    const w = await mountView("de", false);
+    const rowsOf = (kind: string) =>
+      w
+        .findAll(`[data-testid=audio-group-${kind}] [data-testid$=-toggle]`)
+        .map((r) => r.text().replace(/\s+/g, " ").trim());
+    expect(rowsOf("work")).toEqual([
+      "\u25B8Alt2012",
+      "\u25B8Stelle2018-2020",
+      "\u25B8Jetztseit 2024",
+    ]);
+    expect(rowsOf("milestone")).toEqual(["\u25B8Geburt1976"]);
+    expect(rowsOf("hobby")).toEqual(["\u25B8Undated2001", "\u25B8Nothing"]);
+    expect(rowsOf("intro")).toHaveLength(7);
+    expect(w.get("[data-testid=speech-chapter-7-chip-de]").attributes("data-state")).toBe("stale");
+    await w.get("[data-testid=speech-chapter-7-toggle]").trigger("click");
+    expect(w.find("[data-testid=speech-chapter-7] textarea[lang=de]").exists()).toBe(true);
+  });
+
+  it("collapses repetitions to one line when there are none", async () => {
+    api.repetitions.mockResolvedValue({ lang: null, results: [] });
+    const w = await mountView("de", false);
+    expect(w.get("[data-testid=audio-repetitions-none]").text()).toBe("Keine Wiederholungen.");
+    expect(w.get("[data-testid=audio-tab-overview]").text()).toBe("Übersicht");
   });
 });

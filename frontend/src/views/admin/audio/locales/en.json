@@ -105,7 +105,8 @@
       "hint": "Same sentence starts (3 words) or word sequences (4 words) in different texts of one language.",
       "lang": "Language {lang}",
       "none": "No repetitions.",
-      "failed": "The repetition check could not be loaded."
+      "failed": "The repetition check could not be loaded.",
+      "noneAll": "No repetitions."
     },
     "generate": {
       "title": "Generate",
@@ -170,7 +171,8 @@
       "cleanupYes": "Delete",
       "cleanupNo": "Cancel",
       "cleaned": "{n} clip deleted | {n} clips deleted",
-      "cleanupFailed": "Cleaning up failed."
+      "cleanupFailed": "Cleaning up failed.",
+      "details": "Details"
     },
     "approveDrafts": {
       "title": "Approve drafts",
@@ -184,6 +186,31 @@
       "cancel": "Cancel",
       "done": "One draft approved. | {n} drafts approved.",
       "failed": "Approval failed."
+    },
+    "tabs": {
+      "label": "Sections",
+      "overview": "Overview",
+      "show": "Show",
+      "timetravel": "Time travel",
+      "generate": "Approve and generate",
+      "clips": "Clips"
+    },
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "open": "Open",
+      "noAudio": "Without audio",
+      "empty": "No entries for this filter."
+    },
+    "timetravel": {
+      "since": "since {year}",
+      "kinds": {
+        "work": "Work",
+        "education": "Education",
+        "hobby": "Hobby",
+        "project": "Projects",
+        "milestone": "Milestones"
+      }
     }
   }
 }

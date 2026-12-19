@@ -105,7 +105,8 @@
       "hint": "Gleiche Satzanfänge (3 Wörter) oder Wortfolgen (4 Wörter) in verschiedenen Texten einer Sprache.",
       "lang": "Sprache {lang}",
       "none": "Keine Wiederholungen.",
-      "failed": "Die Wiederholungsprüfung konnte nicht geladen werden."
+      "failed": "Die Wiederholungsprüfung konnte nicht geladen werden.",
+      "noneAll": "Keine Wiederholungen."
     },
     "generate": {
       "title": "Erzeugen",
@@ -170,7 +171,46 @@
       "cleanupYes": "Löschen",
       "cleanupNo": "Abbrechen",
       "cleaned": "{n} Clip gelöscht | {n} Clips gelöscht",
-      "cleanupFailed": "Aufräumen fehlgeschlagen."
+      "cleanupFailed": "Aufräumen fehlgeschlagen.",
+      "details": "Details"
+    },
+    "approveDrafts": {
+      "title": "Entwürfe abnehmen",
+      "hint": "Nimmt alle Entwürfe mit Text auf einmal ab. Zuerst zählen, dann bestätigen. Erzeugt wird danach in der Karte Erzeugen.",
+      "count": "Entwürfe zählen",
+      "counting": "Zähle …",
+      "found": "Ein Entwurf wird abgenommen. | {n} Entwürfe werden abgenommen.",
+      "none": "Keine Entwürfe mit Text.",
+      "confirm": "Alle abnehmen",
+      "approving": "Nehme ab …",
+      "cancel": "Abbrechen",
+      "done": "Ein Entwurf abgenommen. | {n} Entwürfe abgenommen.",
+      "failed": "Abnehmen fehlgeschlagen."
+    },
+    "tabs": {
+      "label": "Bereiche",
+      "overview": "Übersicht",
+      "show": "Sendung",
+      "timetravel": "Zeitreise",
+      "generate": "Abnehmen und Erzeugen",
+      "clips": "Clips"
+    },
+    "filter": {
+      "label": "Anzeigen",
+      "all": "Alle",
+      "open": "Offen",
+      "noAudio": "Ohne Audio",
+      "empty": "Keine Einträge für diesen Filter."
+    },
+    "timetravel": {
+      "since": "seit {year}",
+      "kinds": {
+        "work": "Beruf",
+        "education": "Ausbildung",
+        "hobby": "Hobby",
+        "project": "Projekte",
+        "milestone": "Meilensteine"
+      }
     }
   }
 }

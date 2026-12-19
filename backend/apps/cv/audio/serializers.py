@@ -78,6 +78,19 @@ def _clip_url(clip: models.AudioClip) -> str:
     return str(clip.file.url)
 
 
+class ApproveDraftsOptionsSerializer(serializers.Serializer[Any]):
+    """Body of ``approve-drafts``: ``preview`` only counts, nothing changes."""
+
+    preview = serializers.BooleanField(default=False)
+
+
+class ApproveDraftsSerializer(serializers.Serializer[Any]):
+    """Answer of ``approve-drafts``: number of drafts (approved unless ``preview``)."""
+
+    count = serializers.IntegerField()
+    preview = serializers.BooleanField()
+
+
 class AudioMatchSerializer(serializers.Serializer[Any]):
     """Does the radio have a clip for the text as it is now (``AudioMatch``)?"""
 

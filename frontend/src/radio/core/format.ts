@@ -66,8 +66,8 @@ export function durationText(months: number, lang: Lang): string {
   return rest === 0 ? y : `${y} ${m}`;
 }
 
-/** Hero subtitle part `ca. N Min.` for `count` stations of `secondsEach` seconds. */
-export function approxMinutes(count: number, secondsEach: number, lang: Lang): string {
-  const n = Math.max(1, Math.round((count * secondsEach) / 60));
+/** Hero subtitle part `ca. N Min.` for a total of `ms` milliseconds (at least 1 min). */
+export function approxMinutes(ms: number, lang: Lang): string {
+  const n = Math.max(1, Math.round(ms / 60000));
   return msg(lang, "approxMin", { n });
 }

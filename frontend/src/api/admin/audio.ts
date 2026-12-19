@@ -58,6 +58,7 @@ export type AudioMatch = Schemas["AudioMatch"];
 export type AudioGeneratedItem = Schemas["GeneratedClip"];
 export type AudioGenerateResult = Schemas["AudioGenerateResult"];
 
+export type ApproveDraftsResult = Schemas["ApproveDrafts"];
 export type AudioClip = Schemas["AudioClip"];
 export type AudioCleanupPreview = Schemas["AudioCleanupPreview"];
 export type AudioCleanupResult = Schemas["AudioCleanupResult"];
@@ -137,6 +138,11 @@ export const audioApi = {
   async approve(id: number, expectedUpdatedAt?: string): Promise<SpeechText> {
     const body = expectedUpdatedAt ? { expected_updated_at: expectedUpdatedAt } : {};
     const { data } = await http.post<SpeechText>(`${TEXTS}/${id}/approve/`, body);
+    return data;
+  },
+  /** Approves every draft with a text; ``preview`` only counts them. */
+  async approveDrafts(preview: boolean): Promise<ApproveDraftsResult> {
+    const { data } = await http.post<ApproveDraftsResult>(`${TEXTS}/approve-drafts/`, { preview });
     return data;
   },
   async unapprove(id: number): Promise<SpeechText> {

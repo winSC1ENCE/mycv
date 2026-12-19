@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createClipSpeech, type ClipSpeechDeps } from "@/radio/audio/clipSpeech";
+import { createClipSpeech, showDurationMs, type ClipSpeechDeps } from "@/radio/audio/clipSpeech";
 import { FakeClock } from "@/radio/core/clock";
 import { createController } from "@/radio/core/controller";
-import {
-  initialState,
-  reduce,
-  type PlayerEvent,
-  type PlayerState,
-  type SeqItem,
-} from "@/radio/core/machine";
+import { initialState, reduce, type PlayerState, type SeqItem } from "@/radio/core/machine";
 import type { SpeechCue, SpeechPort } from "@/radio/player/ports";
 import type { AudioIntroKey, RadioAudio } from "@/radio/types";
 
@@ -310,16 +304,29 @@ describe("controller: clip durations, position and seek", () => {
     expect(ctl.state.seq.map((i) => i.dur)).toEqual([6000, 8000]);
   });
 
-  it("maps episodes to episode cues without the intro; filter and data changes too", () => {
+  it("counts the pending intro into the starting episode; filter and data changes too", () => {
     const { ctl, open, speech } = controllerRig();
+    const clipMs = speech.clipMs as ReturnType<typeof vi.fn>;
     open("time", false);
-    expect(speech.clipMs).toHaveBeenCalledWith({ kind: "episode", id: 1, intro: false }, "de");
-    const events: PlayerEvent[] = [
-      { type: "FILTER_CHANGED", seq: [SEQ[1] as SeqItem], index: 0 },
-      { type: "DATA_CHANGED", seq: SEQ },
-    ];
-    for (const e of events) ctl.dispatch(e);
+    expect(clipMs).toHaveBeenCalledWith({ kind: "episode", id: 1, intro: true }, "de");
+    expect(clipMs).toHaveBeenCalledWith({ kind: "episode", id: 2, intro: false }, "de");
+    clipMs.mockClear();
+    ctl.dispatch({ type: "FILTER_CHANGED", seq: [SEQ[1] as SeqItem], index: 0 });
+    expect(clipMs).toHaveBeenCalledWith({ kind: "episode", id: 2, intro: true }, "de");
+    clipMs.mockClear();
+    ctl.dispatch({ type: "DATA_CHANGED", seq: SEQ });
+    expect(clipMs).toHaveBeenCalledWith({ kind: "episode", id: 1, intro: true }, "de");
     expect(ctl.state.seq.every((i) => i.base !== undefined)).toBe(true);
+  });
+
+  it("drops the intro from the durations once it has been spoken", () => {
+    const { ctl, open, speech } = controllerRig();
+    const clipMs = speech.clipMs as ReturnType<typeof vi.fn>;
+    open("time");
+    clipMs.mockClear();
+    ctl.dispatch({ type: "SPEECH_ACTIVE_CHANGED", speech: true });
+    expect(clipMs).toHaveBeenCalledWith({ kind: "episode", id: 1, intro: false }, "de");
+    expect(clipMs).not.toHaveBeenCalledWith(expect.objectContaining({ intro: true }), "de");
   });
 
   it("feeds the clip position into TICK and runs seek and say with an offset", () => {
@@ -342,5 +349,30 @@ describe("controller: clip durations, position and seek", () => {
     ctl.dispatch({ type: "SPEECH_ACTIVE_CHANGED", speech: true });
     expect(ctl.state.seq).toEqual(SEQ);
     ctl.dispatch({ type: "SEEK", ms: 1000 }); // no seek member: nothing breaks
+  });
+});
+
+describe("home: expected length of the show", () => {
+  const stations = [
+    { id: "role" as const, dur: 9000 },
+    { id: "stack" as const, dur: 8000 },
+  ];
+
+  it("uses the clip length where the show would speak, else the text duration", () => {
+    expect(showDurationMs(stations, AUDIO, "de", true)).toBe(20000 + 8000);
+  });
+
+  it("falls back to the text duration when the show switch or the sound is off", () => {
+    expect(showDurationMs(stations, { ...AUDIO, show: false }, "de", true)).toBe(17000);
+    expect(showDurationMs(stations, AUDIO, "de", false)).toBe(17000);
+    expect(showDurationMs(stations, null, "de", true)).toBe(17000);
+  });
+
+  it("ignores clips without a known length and languages without a clip", () => {
+    expect(showDurationMs(stations, { ...AUDIO, durations: undefined }, "de", true)).toBe(17000);
+    expect(
+      showDurationMs(stations, { ...AUDIO, durations: { "/a/role.mp3": 0 } }, "de", true),
+    ).toBe(17000);
+    expect(showDurationMs(stations, AUDIO, "en", true)).toBe(17000);
   });
 });

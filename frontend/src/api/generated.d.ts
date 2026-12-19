@@ -1202,6 +1202,11 @@ export interface components {
          * @enum {string}
          */
         AudioLangEnum: "de" | "en";
+        /** @description Does the radio have a clip for the text as it is now (``AudioMatch``)? */
+        AudioMatch: {
+            match: components["schemas"]["MatchEnum"];
+            differs: components["schemas"]["DiffersEnum"][];
+        };
         AudioPlan: {
             voice_id: string;
             model: string;
@@ -1546,6 +1551,14 @@ export interface components {
             show_in_pdf: boolean;
         };
         /**
+         * @description * `text` - text
+         *     * `voice` - voice
+         *     * `model` - model
+         *     * `settings` - settings
+         * @enum {string}
+         */
+        DiffersEnum: "text" | "voice" | "model" | "settings";
+        /**
          * @description * `readme` - readme
          *     * `letter` - letter
          * @enum {string}
@@ -1615,6 +1628,13 @@ export interface components {
             username: string;
             password: string;
         };
+        /**
+         * @description * `current` - current
+         *     * `outdated` - outdated
+         *     * `none` - none
+         * @enum {string}
+         */
+        MatchEnum: "current" | "outdated" | "none";
         MediaAsset: {
             readonly id: number;
             /** @description Plain URL for public files, signed URL for key files, else ``""``. */
@@ -2515,6 +2535,10 @@ export interface components {
                 [key: string]: components["schemas"]["AudioUrls"];
             };
             outro: components["schemas"]["AudioUrls"];
+            /** @description Key = clip URL, value = length of the clip [ms] (known lengths only). */
+            durations: {
+                [key: string]: number;
+            };
         };
         /** @description Colour tokens of the radio palette. */
         RadioPalette: {
@@ -2774,8 +2798,9 @@ export interface components {
         /**
          * @description Read form of a speech text (``SpeechText``).
          *
-         *     Context: ``person`` (owner) and ``clips`` (clip by hash, from
-         *     :func:`apps.cv.audio.state.clips_for`).
+         *     Context: ``person`` (owner), ``clips`` (clip by hash, from
+         *     :func:`apps.cv.audio.state.clips_for`) and ``latest`` (newest clip by speech
+         *     text id, from :func:`apps.cv.audio.state.latest_clips`).
          */
         SpeechText: {
             readonly id: number;
@@ -2800,6 +2825,7 @@ export interface components {
              */
             readonly estimated_seconds: number;
             readonly clip: components["schemas"]["AudioClipBrief"] | null;
+            readonly audio: components["schemas"]["AudioMatch"];
             /** Format: date-time */
             readonly updated_at: string;
         };
@@ -3182,6 +3208,8 @@ export interface operations {
                 kind?: string;
                 /** @description de or en. */
                 lang?: string;
+                /** @description Only this speech text (id). */
+                speech_text?: number;
             };
             header?: never;
             path?: never;

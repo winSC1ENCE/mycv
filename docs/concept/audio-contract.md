@@ -96,7 +96,7 @@ Ordering `["kind", "chapter_id", "key", "lang"]`.
 | `settings` | `JSONField` (gesendete `voice_settings`) |
 | `file` | `FileField(upload_to=audio_upload_to)` -> `audio/<text_hash>.mp3` |
 | `characters` | `PositiveIntegerField` (`len(text)`) |
-| `duration_ms` | `PositiveIntegerField(null=True, blank=True)` (Welle 1: bleibt null) |
+| `duration_ms` | `PositiveIntegerField(null=True, blank=True)` (ab v1.11: aus der Dateigroesse, siehe Nachtrag Welle 3) |
 | `created_at` | `auto_now_add` |
 
 `AudioClip.delete()` loescht auch die Datei. Ordering `["-created_at"]`.
@@ -657,15 +657,32 @@ Abweichungen und Praezisierungen gegenueber dem Text oben (bindend ab jetzt):
   - Englisch wird vertont; bestehende Bibliotheksstimmen statt eigener Stimme; kein
     sichtbarer Text im Radio.
 
-Offene Punkte:
+- **Nachtrag Welle 3** (2026-12-19, v1.11.0):
+  - Produktion laeuft mit Modell `eleven_v4` und einer Bibliotheksstimme; die
+    `DEFAULT_VOICE_SETTINGS` nimmt die API an (Hoertest DE und EN abgenommen).
+  - Clip-Laenge: `AudioClip.duration_ms = round(8 * Dateigroesse * 1000 / 128000)` beim
+    Speichern (`constants.clip_duration_ms`, Format `mp3_44100_128` mit konstanter Bitrate);
+    Migration `0040_audio_clip_duration` fuellt bestehende Clips nach.
+  - Payload: neuer Schluessel `durations` (Clip-URL -> Laenge [ms], nur bekannte Laengen).
+  - Radio: `SpeechPort` hat optional `clipMs(cue, lang)`, `position()` und `seek(ms)`, `say`
+    ein optionales `at` [ms]. Der Controller setzt bei `OPEN`, `FILTER_CHANGED`,
+    `DATA_CHANGED` und `SPEECH_ACTIVE_CHANGED` die Dauer jedes Kapitels auf die Clip-Laenge,
+    wenn ein Clip sprechen wuerde (Schalter, Ton, Geste, Laenge bekannt), sonst auf die
+    Textdauer (`SeqItem.base`). Waehrend ein Clip spricht, kommen `elapsed` und `dur` aus
+    `position()` (`TICK.speech`), danach wieder aus der Bildrate.
+  - Spulen: Ereignis `SEEK { ms }` (Balken = `role="slider"`, Klick, Ziehen, Pfeiltasten
+    +-5 s, Pos1/Ende). Laufender Clip -> Effekt `speechSeek`; schon fertiger Clip -> neues
+    `speechSay` ab `at` (AUTO) oder beim naechsten Play (MANUELL); ohne Clip nur die Zeit.
+  - Admin: Plan-Filter `speech_text=<id>` (Knopf "Audio erzeugen" je Eintrag, gleiche
+    Bestaetigung mit Zeichen und Kosten). `SpeechText.audio = {match: current | outdated |
+    none, differs: [text, voice, model, settings]}` aus dem neuesten Clip des Texts
+    (`state.latest_clips`, eine Abfrage).
 
-- `DEFAULT_VOICE_SETTINGS` gegen die ElevenLabs-Doku fuer `eleven_v3` pruefen (nicht
-  verifiziert), vor dem ersten Erzeugungslauf.
+Offene Punkte:
 - `active()` kennt den Modus nicht: ist nur `show` an, wartet die Zeitreise trotzdem auf
   `say` (loest sofort auf, kein Ton). Kein sichtbarer Effekt, nur zur Kenntnis.
 
 - Die Kapitel-Liste der Audio-Seite liest per `adminChapterApi.list()` nur die erste Seite,
   falls der Endpunkt je paginiert.
-- `duration_ms` bleibt in Welle 1 `null` (keine MP3-Analyse).
 - Echte Wiedergabe gegen erzeugte Clips (Safari Range, Lautstaerke, Uebergaenge) erst in Welle
   3 pruefbar.

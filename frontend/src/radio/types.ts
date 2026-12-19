@@ -155,6 +155,8 @@ export interface RadioAudio {
   chapters: Record<string, AudioUrls>;
   intro: Partial<Record<AudioIntroKey, AudioUrls>>;
   outro: AudioUrls;
+  /** Length of a clip by its URL [ms]; only clips whose length is known (optional in fixtures). */
+  durations?: Record<string, number>;
 }
 
 export interface RadioData {

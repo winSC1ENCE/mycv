@@ -55,6 +55,10 @@ class RadioAudioSerializer(serializers.Serializer[Any]):
         child=AudioUrlsSerializer(), help_text="Key = all or a time-travel lane."
     )
     outro = AudioUrlsSerializer()
+    durations = serializers.DictField(
+        child=serializers.IntegerField(),
+        help_text="Key = clip URL, value = length of the clip [ms] (known lengths only).",
+    )
 
 
 # ---------------------------------------------------------------- admin: speech texts
@@ -74,6 +78,15 @@ def _clip_url(clip: models.AudioClip) -> str:
     return str(clip.file.url)
 
 
+class AudioMatchSerializer(serializers.Serializer[Any]):
+    """Does the radio have a clip for the text as it is now (``AudioMatch``)?"""
+
+    match = serializers.ChoiceField(choices=list(audio_state.AUDIO_MATCHES))
+    differs = serializers.ListField(
+        child=serializers.ChoiceField(choices=list(audio_state.AUDIO_DIFFS))
+    )
+
+
 def _brief(clip: models.AudioClip | None) -> dict[str, Any] | None:
     if clip is None:
         return None
@@ -90,8 +103,9 @@ def _brief(clip: models.AudioClip | None) -> dict[str, Any] | None:
 class SpeechTextSerializer(serializers.ModelSerializer[models.SpeechText]):
     """Read form of a speech text (``SpeechText``).
 
-    Context: ``person`` (owner) and ``clips`` (clip by hash, from
-    :func:`apps.cv.audio.state.clips_for`).
+    Context: ``person`` (owner), ``clips`` (clip by hash, from
+    :func:`apps.cv.audio.state.clips_for`) and ``latest`` (newest clip by speech
+    text id, from :func:`apps.cv.audio.state.latest_clips`).
     """
 
     chapter_title = serializers.SerializerMethodField()
@@ -100,6 +114,7 @@ class SpeechTextSerializer(serializers.ModelSerializer[models.SpeechText]):
     characters = serializers.SerializerMethodField()
     estimated_seconds = serializers.SerializerMethodField()
     clip = serializers.SerializerMethodField()
+    audio = serializers.SerializerMethodField()
 
     class Meta:
         model = models.SpeechText
@@ -119,6 +134,7 @@ class SpeechTextSerializer(serializers.ModelSerializer[models.SpeechText]):
             "characters",
             "estimated_seconds",
             "clip",
+            "audio",
             "updated_at",
         ]
         read_only_fields = fields
@@ -153,6 +169,14 @@ class SpeechTextSerializer(serializers.ModelSerializer[models.SpeechText]):
     def get_clip(self, obj: models.SpeechText) -> dict[str, Any] | None:
         """Clip of the current hash, or null."""
         return _brief(self._clip(obj))
+
+    @extend_schema_field(AudioMatchSerializer)
+    def get_audio(self, obj: models.SpeechText) -> dict[str, Any]:
+        """Whether the clip fits the current text, voice, model and settings."""
+        latest: dict[int, models.AudioClip] = self.context["latest"]
+        return audio_state.audio_match(
+            obj, self.context["person"], self._clip(obj), latest.get(obj.pk)
+        )
 
 
 class CodedError(APIException):

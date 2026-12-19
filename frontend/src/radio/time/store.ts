@@ -68,6 +68,9 @@ export const useRadioTimeStore = defineStore("radioTime", () => {
 
   // ------------------------------------------------ filter
   const isAll = (set: ReadonlySet<TimeLane>): boolean => set.size === TIME_LANES.length;
+  /** True when both sequences list the same chapters in the same order. */
+  const sameIds = (a: readonly SeqItem[], b: readonly SeqItem[]): boolean =>
+    a.length === b.length && a.every((item, i) => item.id === b[i]?.id);
 
   /** Select a lane (single selection, again: all); same chapter stays, else the nearest in time. */
   function toggle(lane: TimeLane): void {
@@ -83,11 +86,12 @@ export const useRadioTimeStore = defineStore("radioTime", () => {
   }
 
   // A sequence that did not come from the filter: open or restart resets the filter,
-  // a data change (key, language) is re-filtered without hand-over.
+  // a data change (key, language) is re-filtered without hand-over. The controller
+  // copies a sequence to set clip durations, so the own one is recognised by its ids.
   watch(
     () => player.state,
     (s, prev) => {
-      if (s.seq === prev.seq || s.seq === ownSeq) return;
+      if (s.seq === prev.seq || (ownSeq !== null && sameIds(s.seq, ownSeq))) return;
       if (!prev.open || prev.ended) {
         active.value = allLanes();
         ownSeq = null;

@@ -283,6 +283,34 @@ describe("time travel: filter", () => {
     expect(time.active.size).toBe(5);
   });
 
+  it("a speech port that sets clip durations (copies the sequence) does not loop", async () => {
+    const { player, time, clock } = await setup();
+    const say = vi.fn(() => Promise.resolve());
+    player.configure({
+      clock,
+      fx: noopFx,
+      speech: {
+        say,
+        stop: () => undefined,
+        pause: () => undefined,
+        resume: () => undefined,
+        clipMs: (cue) => (cue.kind === "episode" && cue.id === 5 ? 12000 : null),
+      },
+    });
+    const dispatch = vi.spyOn(player, "dispatch");
+    player.begin("time", 0, false);
+    await nextTick();
+    time.toggle("work");
+    await nextTick();
+    await nextTick();
+    expect([...time.active]).toEqual(["work"]);
+    expect(player.state.seq.every((i) => i.base !== undefined)).toBe(true);
+    expect(player.state.seq.find((i) => i.id === 5)?.dur).toBe(12000);
+    // One FILTER_CHANGED, no DATA_CHANGED ping-pong.
+    const types = dispatch.mock.calls.map(([e]) => e.type);
+    expect(types.filter((t) => t === "DATA_CHANGED")).toEqual([]);
+  });
+
   it("ignores a lane without episodes (no key: no hobbies)", async () => {
     const { player, time } = await setup(false);
     player.begin("time", 0, false);

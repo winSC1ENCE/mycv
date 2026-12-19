@@ -305,6 +305,57 @@
   border-radius: 3px;
   background: var(--accent);
 }
+/* Seek slider: a 24 px tall hit area around the 6 px bar (finger; stops short of the controls), knob on hover, focus
+   and drag; touch-action none so a drag seeks instead of scrolling or swiping. */
+.pl .pbar[role="slider"] {
+  cursor: pointer;
+  touch-action: none;
+}
+.pl .pbar[role="slider"]::before {
+  content: "";
+  position: absolute;
+  inset: -9px 0;
+}
+.pl .pbar[aria-disabled="true"] {
+  cursor: default;
+}
+.pl .pbar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.pl .pbar .knob {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg, #fff);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+  pointer-events: none;
+}
+.pl .pbar:hover .knob,
+.pl .pbar:focus-visible .knob,
+.pl .pbar.drag .knob {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .pl .pbar[role="slider"]:not([aria-disabled="true"]) .knob {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl .pbar .knob {
+    transition: none;
+  }
+}
 .pl .rest {
   grid-column: 1 / -1;
   text-align: center;

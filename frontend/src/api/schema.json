@@ -447,6 +447,14 @@
                             "type": "string"
                         },
                         "description": "de or en."
+                    },
+                    {
+                        "in": "query",
+                        "name": "speech_text",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Only this speech text (id)."
                     }
                 ],
                 "tags": [
@@ -5017,6 +5025,25 @@
                 "type": "string",
                 "description": "* `de` - German\n* `en` - English"
             },
+            "AudioMatch": {
+                "type": "object",
+                "description": "Does the radio have a clip for the text as it is now (``AudioMatch``)?",
+                "properties": {
+                    "match": {
+                        "$ref": "#/components/schemas/MatchEnum"
+                    },
+                    "differs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DiffersEnum"
+                        }
+                    }
+                },
+                "required": [
+                    "differs",
+                    "match"
+                ]
+            },
             "AudioPlan": {
                 "type": "object",
                 "properties": {
@@ -6129,6 +6156,16 @@
                     "slug"
                 ]
             },
+            "DiffersEnum": {
+                "enum": [
+                    "text",
+                    "voice",
+                    "model",
+                    "settings"
+                ],
+                "type": "string",
+                "description": "* `text` - text\n* `voice` - voice\n* `model` - model\n* `settings` - settings"
+            },
             "DocEnum": {
                 "enum": [
                     "readme",
@@ -6299,6 +6336,15 @@
                     "password",
                     "username"
                 ]
+            },
+            "MatchEnum": {
+                "enum": [
+                    "current",
+                    "outdated",
+                    "none"
+                ],
+                "type": "string",
+                "description": "* `current` - current\n* `outdated` - outdated\n* `none` - none"
             },
             "MediaAsset": {
                 "type": "object",
@@ -8599,10 +8645,18 @@
                     },
                     "outro": {
                         "$ref": "#/components/schemas/AudioUrls"
+                    },
+                    "durations": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer"
+                        },
+                        "description": "Key = clip URL, value = length of the clip [ms] (known lengths only)."
                     }
                 },
                 "required": [
                     "chapters",
+                    "durations",
                     "intro",
                     "langs",
                     "outro",
@@ -9364,7 +9418,7 @@
             },
             "SpeechText": {
                 "type": "object",
-                "description": "Read form of a speech text (``SpeechText``).\n\nContext: ``person`` (owner) and ``clips`` (clip by hash, from\n:func:`apps.cv.audio.state.clips_for`).",
+                "description": "Read form of a speech text (``SpeechText``).\n\nContext: ``person`` (owner), ``clips`` (clip by hash, from\n:func:`apps.cv.audio.state.clips_for`) and ``latest`` (newest clip by speech\ntext id, from :func:`apps.cv.audio.state.latest_clips`).",
                 "properties": {
                     "id": {
                         "type": "integer",
@@ -9454,6 +9508,14 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "audio": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AudioMatch"
+                            }
+                        ],
+                        "readOnly": true
+                    },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
@@ -9463,6 +9525,7 @@
                 "required": [
                     "approved_at",
                     "approved_source_hash",
+                    "audio",
                     "chapter",
                     "chapter_title",
                     "characters",

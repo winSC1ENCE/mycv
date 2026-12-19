@@ -61,6 +61,19 @@ test.describe("admin audio (U5)", () => {
       "approved",
     );
 
+    // Audio hint and the generate button of the entry: no clip yet, dry run without a key.
+    await expect(station.getByTestId("speech-station-role-audio-de")).toHaveAttribute(
+      "data-match",
+      "none",
+    );
+    await station.getByTestId("speech-station-role-generate-de").click();
+    const offer = station.getByTestId("speech-station-role-offer-de");
+    await expect(offer).toContainText("Trockenlauf");
+    await station.getByTestId("speech-station-role-generate-confirm-de").click();
+    await expect(station).toContainText("Trockenlauf: ELEVENLABS_API_KEY");
+    await station.getByTestId("speech-station-role-generate-cancel-de").click();
+    await expect(offer).toBeHidden();
+
     // Plan: one entry, no key on the server -> dry run hint; generating answers 409.
     const generate = page.getByTestId("audio-generate");
     await generate.getByTestId("audio-plan").click();

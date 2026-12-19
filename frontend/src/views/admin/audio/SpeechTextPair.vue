@@ -38,6 +38,18 @@
           <span v-if="langs && !langs.includes(l)" class="badge muted">{{
             t("adminAudio.speech.langInactive")
           }}</span>
+          <span
+            v-if="records[l]"
+            class="audio"
+            :class="`audio--${records[l]?.audio.match}`"
+            :data-testid="`${testid}-audio-${l}`"
+            :data-match="records[l]?.audio.match"
+          >
+            <span class="sr-only">{{
+              t("adminAudio.speech.audioOf", { lang: l.toUpperCase() })
+            }}</span>
+            {{ audioText(l) }}
+          </span>
         </div>
         <p
           v-if="stateOf(l) === 'stale'"
@@ -70,6 +82,17 @@
             <span class="sr-only">{{ l.toUpperCase() }}</span>
           </button>
           <button
+            v-if="stateOf(l) === 'approved' && !offers[l]"
+            type="button"
+            class="btn"
+            :disabled="busy[l]"
+            :data-testid="`${testid}-generate-${l}`"
+            @click="offer(l)"
+          >
+            {{ t("adminAudio.speech.generate") }}
+            <span class="sr-only">{{ l.toUpperCase() }}</span>
+          </button>
+          <button
             v-if="records[l]?.clip"
             type="button"
             class="btn ghost"
@@ -84,6 +107,49 @@
             }}
             <span class="sr-only">{{ l.toUpperCase() }}</span>
           </button>
+        </div>
+        <div v-if="offers[l]" class="speech__offer" :data-testid="`${testid}-offer-${l}`">
+          <p v-if="offers[l]?.count === 0" class="muted">
+            {{ t("adminAudio.generate.nothing") }}
+          </p>
+          <template v-else>
+            <p>
+              {{ offerFacts(l) }}
+            </p>
+            <p class="muted">
+              {{
+                t("adminAudio.generate.voice", {
+                  voice: offers[l]?.voice_id || "-",
+                  model: offers[l]?.model,
+                })
+              }}
+            </p>
+          </template>
+          <ul v-if="offers[l]?.problems.length" class="speech__problems">
+            <li v-for="p in offers[l]?.problems" :key="p">
+              {{ t(`adminAudio.generate.problems.${p}`) }}
+            </li>
+          </ul>
+          <div class="speech__acts">
+            <button
+              type="button"
+              class="btn pri"
+              :disabled="!offers[l]?.ready || busy[l]"
+              :data-testid="`${testid}-generate-confirm-${l}`"
+              @click="generate(l)"
+            >
+              {{ busy[l] ? t("adminAudio.generate.generating") : t("adminAudio.generate.confirm") }}
+            </button>
+            <button
+              type="button"
+              class="btn ghost"
+              :disabled="busy[l]"
+              :data-testid="`${testid}-generate-cancel-${l}`"
+              @click="offers[l] = null"
+            >
+              {{ t("adminAudio.speech.cancel") }}
+            </button>
+          </div>
         </div>
         <p v-if="messages[l]" class="speech__error" role="alert">{{ messages[l] }}</p>
         <ul
@@ -117,6 +183,7 @@ import {
   audioErrorCode,
   audioErrorStatus,
   type AudioLang,
+  type AudioPlan,
   type RepetitionWarning,
   type SpeechKind,
   type SpeechText,
@@ -169,6 +236,15 @@ const drafts = reactive<Record<AudioLang, string>>({
 });
 const messages = reactive<Record<AudioLang, string>>({ de: "", en: "" });
 const busy = reactive<Record<AudioLang, boolean>>({ de: false, en: false });
+/** Plan of the "generate audio" button, shown for confirmation. */
+const offers = reactive<Record<AudioLang, AudioPlan | null>>({ de: null, en: null });
+const KNOWN_GENERATE_ERRORS = [
+  "invalid_token",
+  "no_api_key",
+  "no_voice_id",
+  "plan_changed",
+  "busy",
+];
 
 /** A duplicate on create means another tab created the slot: treat it as a conflict. */
 function asConflict(err: unknown): unknown {
@@ -211,6 +287,7 @@ const saves = { de: makeAutosave("de"), en: makeAutosave("en") };
 function onInput(lang: AudioLang, value: string): void {
   drafts[lang] = value;
   messages[lang] = "";
+  offers[lang] = null;
   saves[lang].schedule(value);
 }
 
@@ -233,6 +310,71 @@ watch(
 
 function stateOf(lang: AudioLang): ShownState {
   return records[lang]?.state ?? "missing";
+}
+
+/** Audio hint: fits, outdated (with what changed) or none. */
+function audioText(lang: AudioLang): string {
+  const audio = records[lang]?.audio;
+  if (!audio) return "";
+  if (audio.match !== "outdated") return t(`adminAudio.speech.audio.${audio.match}`);
+  const what = audio.differs.map((d) => t(`adminAudio.speech.audio.differs.${d}`)).join(", ");
+  return what
+    ? t("adminAudio.speech.audio.outdatedBy", { what })
+    : t("adminAudio.speech.audio.outdated");
+}
+
+function offerFacts(lang: AudioLang): string {
+  const plan = offers[lang];
+  if (!plan) return "";
+  const parts = [
+    t("adminAudio.generate.characters", { n: plan.characters }, plan.characters),
+    t("adminAudio.generate.duration", { s: plan.estimated_seconds }),
+    plan.estimated_cost === null
+      ? t("adminAudio.generate.noPrice")
+      : t("adminAudio.generate.cost", {
+          cost: plan.estimated_cost.toFixed(2),
+          currency: plan.currency,
+        }),
+  ];
+  return parts.join(", ");
+}
+
+/** Plan the clip of this entry and show it for confirmation. */
+async function offer(lang: AudioLang): Promise<void> {
+  const record = records[lang];
+  if (!record) return;
+  messages[lang] = "";
+  busy[lang] = true;
+  try {
+    offers[lang] = await audioApi.plan({ speech_text: record.id });
+  } catch {
+    messages[lang] = t("adminAudio.generate.planFailed");
+  } finally {
+    busy[lang] = false;
+  }
+}
+
+/** Generate the confirmed clip, then reload the entries. */
+async function generate(lang: AudioLang): Promise<void> {
+  const plan = offers[lang];
+  if (!plan?.ready) return;
+  messages[lang] = "";
+  busy[lang] = true;
+  try {
+    await audioApi.generate(plan.token);
+    offers[lang] = null;
+    // The reload brings the new clip: the audio hint turns to "fits".
+    emit("reload");
+  } catch (err) {
+    const code = audioErrorCode(err);
+    messages[lang] =
+      code && KNOWN_GENERATE_ERRORS.includes(code)
+        ? t(`adminAudio.generate.errors.${code}`)
+        : t("adminAudio.generate.errors.failed");
+    if (code !== "no_api_key") offers[lang] = null;
+  } finally {
+    busy[lang] = false;
+  }
 }
 
 function warningsOf(lang: AudioLang): RepetitionWarning[] {
@@ -352,6 +494,40 @@ const nameOf = (id: number): string => props.nameOf(id);
   margin: 0;
   font-size: 0.8rem;
   color: var(--muted);
+}
+/* Audio hint: own small pill next to the text state (fits / outdated / none). */
+.audio {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+.audio--current {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.audio--outdated {
+  border-style: solid;
+  border-color: var(--err);
+  color: var(--err);
+}
+.speech__offer {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+.speech__offer p {
+  margin: 0 0 6px;
+}
+.speech__problems {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--warn);
 }
 .speech__stale,
 .speech__error {

@@ -75,8 +75,9 @@ def audio_payload(
 
     Returns:
         ``None`` when both switches are off, else ``{"show", "timetravel", "langs",
-        "stations", "chapters", "intro", "outro"}`` with clip URLs; missing clips
-        are missing keys (never null or empty). ``stations`` stays empty while the
+        "stations", "chapters", "intro", "outro", "durations"}`` with clip URLs; missing
+        clips are missing keys (never null or empty). ``durations`` maps a clip URL to
+        its length [ms] (only clips whose length is known). ``stations`` stays empty while the
         show is off, ``chapters``, ``intro`` and ``outro`` while time travel is off.
     """
     if not any_on(person):
@@ -105,6 +106,7 @@ def audio_payload(
         "chapters": {},
         "intro": {},
         "outro": {},
+        "durations": {},
     }
     for st in texts:
         if state.speech_state(st, person, clips) != state.GENERATED:
@@ -117,6 +119,8 @@ def audio_payload(
             access_granted=access_granted,
         )
         assert url is not None  # key chapters are only loaded with access
+        if clip.duration_ms is not None:
+            payload["durations"][url] = clip.duration_ms
         if st.kind == _Kind.OUTRO:
             payload["outro"][st.lang] = url
             continue

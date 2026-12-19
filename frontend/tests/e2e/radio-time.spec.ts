@@ -255,7 +255,9 @@ for (const [prefix, width, height] of [
 
     test("role slider: attributes follow the chapter, keys step", async ({ page }) => {
       await openTime(page);
-      const slider = page.getByRole("slider");
+      const slider = page.getByRole("slider", {
+        name: /Zeitreise: Folge wählen|Time travel: choose an episode/,
+      });
       await expect(slider).toHaveAttribute("aria-valuemin", "1984");
       await expect(slider).toHaveAttribute("aria-valuenow", "1984");
       await expect(slider).toHaveAttribute("aria-valuetext", /Folge 1 von \d+: Grundschule/);

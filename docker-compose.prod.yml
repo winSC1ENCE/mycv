@@ -35,6 +35,10 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENV: ${SENTRY_ENV:-prod}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Radio audio (U5): key only from the server .env, never in the repo; empty = dry run only.
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_PRICE_PER_1K_CHARS: ${ELEVENLABS_PRICE_PER_1K_CHARS:-}
+      ELEVENLABS_PRICE_CURRENCY: ${ELEVENLABS_PRICE_CURRENCY:-}
     volumes:
       - backend_static:/app/staticfiles
       - ./media:/app/media

@@ -132,3 +132,31 @@ class HobbyChapterFactory(ChapterFactory):
     title = factory.Sequence(lambda n: f"Hobby {n}")
     organisation = ""
     start = None
+
+
+class SpeechTextFactory(DjangoModelFactory):
+    """A station text by default; pass ``kind="chapter", chapter=..., key=""`` for chapters."""
+
+    class Meta:
+        model = models.SpeechText
+
+    kind = models.SpeechText.Kind.STATION
+    key = "role"
+    lang = "de"
+    text = factory.Sequence(lambda n: f"Sprechtext Nummer {n}.")
+
+
+class AudioClipFactory(DjangoModelFactory):
+    """A clip whose hash is set by the caller (see ``apps.cv.audio.state.current_hash``)."""
+
+    class Meta:
+        model = models.AudioClip
+
+    text_hash = factory.Sequence(lambda n: f"{n:064x}")
+    text = "Text"
+    lang = "de"
+    voice_id = "voice1"
+    model = "eleven_v3"
+    settings = factory.LazyFunction(dict)
+    file = factory.django.FileField(filename="clip.mp3", data=b"ID3-audio-bytes")
+    characters = 4

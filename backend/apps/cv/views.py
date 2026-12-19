@@ -18,12 +18,15 @@ from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 
 from . import models, serializers
+from .audio import access as audio_access
 from .concurrency import OptimisticLockMixin
 from .permissions import IsAdminOrReadOnly
 
 _SerializerClass = type[BaseSerializer[Any]]
 #: Query values that switch a boolean filter on.
 _TRUE = ("1", "true", "True")
+#: Privacy section shown only while the radio audio track is on (migration 0038).
+AUDIO_PRIVACY_KEY = "audio"
 
 
 def _is_staff(request: Request) -> bool:
@@ -368,3 +371,11 @@ class PublicPrivacySectionListView(generics.ListAPIView[models.PrivacySection]):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list[type] = []
     pagination_class = None
+
+    def get_queryset(self) -> QuerySet[models.PrivacySection]:
+        """Hide the ``audio`` section while both radio audio switches are off (U5)."""
+        qs = super().get_queryset()
+        person = _default_person()
+        if person is None or not audio_access.any_on(person):
+            qs = qs.exclude(key=AUDIO_PRIVACY_KEY)
+        return qs

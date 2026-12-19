@@ -81,6 +81,11 @@ const router = createRouter({
           component: () => import("@/views/admin/legal/AdminLegalView.vue"),
         },
         {
+          path: "audio",
+          name: "admin-audio",
+          component: () => import("@/views/admin/audio/AdminAudioView.vue"),
+        },
+        {
           path: "zugangslinks",
           name: "admin-access",
           component: () => import("@/views/admin/access/AdminAccessLinksView.vue"),

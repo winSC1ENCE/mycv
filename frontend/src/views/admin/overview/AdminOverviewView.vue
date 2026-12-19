@@ -158,6 +158,7 @@ import AdminPage from "@/components/admin/ui/AdminPage.vue";
 import NoticeItem from "@/components/admin/ui/NoticeItem.vue";
 import { cvApi, type PdfChoice, type PdfOptions } from "@/api/admin";
 import { overviewApi, type OverviewCertificate, type OverviewChapter } from "@/api/admin/overview";
+import { audioApi, type AudioSummary } from "@/api/admin/audio";
 import type { AccessKey, Readme, Technology } from "@/api/types";
 import { useUndoToast } from "@/composables/useUndoToast";
 import { downloadBlob } from "@/utils/downloadBlob";
@@ -184,6 +185,7 @@ const certificates = ref<OverviewCertificate[]>([]);
 const orphans = ref<OverviewCertificate[]>([]);
 const keys = ref<AccessKey[]>([]);
 const options = ref<PdfOptions | null>(null);
+const audio = ref<AudioSummary | null>(null);
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -207,6 +209,12 @@ async function load(): Promise<void> {
     loadError.value = true;
   } finally {
     loading.value = false;
+  }
+  // The audio hints are optional: without the summary the overview just omits them.
+  try {
+    audio.value = await audioApi.summary();
+  } catch {
+    audio.value = null;
   }
   // The export card works with server defaults when the options cannot be read.
   try {
@@ -277,6 +285,26 @@ const notices = computed<Notice[]>(() => {
       text: t(`${o}noFileText`, { n: noFile.length }, noFile.length),
       action: t(`${o}upload`),
       to: { name: "admin-chapter", params: { id: noFile[0].chapter as number } },
+    });
+  }
+  const staleTexts = audio.value?.counts.stale ?? 0;
+  if (staleTexts > 0) {
+    out.push({
+      key: "audio-stale",
+      title: t(`${o}audioStale`),
+      text: t(`${o}audioStaleText`, { n: staleTexts }, staleTexts),
+      action: t(`${o}review`),
+      to: { name: "admin-audio" },
+    });
+  }
+  const draftTexts = audio.value?.counts.draft ?? 0;
+  if (draftTexts > 0) {
+    out.push({
+      key: "audio-draft",
+      title: t(`${o}audioDraft`),
+      text: t(`${o}audioDraftText`, { n: draftTexts }, draftTexts),
+      action: t(`${o}review`),
+      to: { name: "admin-audio" },
     });
   }
   const dead = keys.value.filter((k) => isDeadKey(k));

@@ -27,7 +27,7 @@ const noop = (): void => undefined;
  * Player store: runs the state machine of `core/` (show of the six stations and
  * time travel) and exposes its state as refs. All timers live in the controller
  * and are cancelled on `leave` and on dispose. Noise goes through `FxPort`,
- * speech through `SpeechPort` (no-op today).
+ * speech through `SpeechPort` (clips when the spoken track is on, else a no-op).
  */
 export const useRadioPlayerStore = defineStore("radioPlayer", () => {
   const chapters = useRadioChaptersStore();
@@ -97,6 +97,11 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
     ctl().dispatch(event);
   }
 
+  /** True when the speech port can make sound now; the machine then waits for it. */
+  function speechActive(): boolean {
+    return (deps.speech ?? noopSpeech).active?.() === true;
+  }
+
   /** Replace ports and clock (provide/inject in the overlay, tests); keeps other deps. Resets the controller. */
   function configure(next: PlayerDeps): void {
     controller?.dispose();
@@ -131,6 +136,7 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
       reduce: reduced.value,
       y0: m.axis.y0,
       nowYear: m.axis.y1 - 1,
+      speech: speechActive(),
     });
   }
 
@@ -167,6 +173,7 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
       reduce: reduced.value,
       y0: m.axis.y0,
       nowYear: m.axis.y1 - 1,
+      speech: speechActive(),
     });
   }
 
@@ -188,6 +195,11 @@ export const useRadioPlayerStore = defineStore("radioPlayer", () => {
     });
   });
   watch(reduced, (value) => dispatch({ type: "REDUCE_CHANGED", reduce: value }));
+  // Sound switched on, clips unlocked by a key or another language while the player is
+  // open: the next spoken chapter waits for its clip (or no longer does).
+  watch([() => sound.on, () => chapters.audio, () => locale.locale], () => {
+    if (state.value.open) dispatch({ type: "SPEECH_ACTIVE_CHANGED", speech: speechActive() });
+  });
   watch(
     [() => state.value.open, () => state.value.mode, () => state.value.index],
     ([isOpen, m, i]) => {

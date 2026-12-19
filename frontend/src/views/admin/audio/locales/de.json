@@ -1,0 +1,161 @@
+{
+  "adminAudio": {
+    "title": "Audio",
+    "kicker": "Radio",
+    "loading": "Lädt ...",
+    "loadFailed": "Die Audio-Einstellungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "states": {
+      "draft": "Entwurf",
+      "approved": "Abgenommen",
+      "generated": "Erzeugt",
+      "stale": "Veraltet",
+      "missing": "Fehlt"
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "show": "Sendung starten",
+      "timetravel": "Zeitreise Podcast",
+      "switchesHint": "Jeder Schalter steuert nur die Sprechspur seines Teils. Aus: Dieser Teil bleibt stumm, seine Clips gehen nicht an Besucher. Rauschen und Übergangston bleiben unverändert.",
+      "voiceId": "Voice-ID",
+      "voiceIdHint": "ID einer Stimme aus der ElevenLabs-Bibliothek, nur Buchstaben und Ziffern.",
+      "voiceIdInvalid": "Nur Buchstaben und Ziffern sind erlaubt.",
+      "model": "Modell",
+      "modelHint": "Vorgabe {model}.",
+      "modelInvalid": "Nur Kleinbuchstaben, Ziffern und _ sind erlaubt.",
+      "langs": "Sprachen",
+      "langsHint": "Mindestens eine Sprache bleibt aktiv."
+    },
+    "speech": {
+      "statusOf": "Status {lang}:",
+      "chars": "{n} Zeichen, etwa {s} s | {n} Zeichen, etwa {s} s",
+      "langInactive": "Sprache nicht aktiv",
+      "approve": "Abnehmen",
+      "unapprove": "Abnahme zurücknehmen",
+      "listen": "Anhören",
+      "stop": "Stopp",
+      "stale": "Nach der Abnahme geändert: erneut abnehmen.",
+      "staleChapter": "Kapitel nach der Abnahme geändert: Text prüfen und erneut abnehmen.",
+      "emptyText": "Vor dem Abnehmen einen Text schreiben.",
+      "conflict": "Inzwischen geändert: Seite neu laden.",
+      "failed": "Die Aktion ist fehlgeschlagen.",
+      "repetition": {
+        "opening": "Gleicher Satzanfang wie {others}: \"{phrase}\"",
+        "sequence": "Gleiche Wortfolge wie {others}: \"{phrase}\""
+      },
+      "tagsHint": "Tags in eckigen Klammern wie [pause] oder [thoughtful] sind erlaubt: Sie sind Anweisungen an die Stimme und werden nicht vorgelesen, zählen aber als Zeichen (Kosten)."
+    },
+    "show": {
+      "title": "Sendung",
+      "hint": "Ein Sprechtext je Station. Gespielt werden nur abgenommene und erzeugte Texte."
+    },
+    "introOutro": {
+      "title": "Intro und Outro",
+      "hint": "Das Intro läuft vor der ersten Episode der Zeitreise (je Filter), das Outro am Schluss."
+    },
+    "stations": {
+      "role": "Rolle",
+      "stack": "Stack",
+      "exp": "Erfahrung",
+      "edu": "Ausbildung",
+      "lang": "Sprachen",
+      "contact": "Kontakt"
+    },
+    "intros": {
+      "all": "Alle",
+      "work": "Arbeit",
+      "education": "Ausbildung",
+      "hobby": "Hobby",
+      "project": "Projekte",
+      "milestone": "Meilensteine"
+    },
+    "labels": {
+      "chapter": "Kapitel {title}",
+      "station": "Station {name}",
+      "intro": "Intro {name}",
+      "outro": "Outro",
+      "none": "(kein Text)"
+    },
+    "chapters": {
+      "title": "Kapitel",
+      "hint": "Kapiteltexte werden im Kapitel bearbeitet. Aufgeführt: veraltete Texte und fehlende Texte nicht privater Kapitel.",
+      "allDone": "Alle Kapiteltexte sind vollständig und aktuell.",
+      "stale": "veraltet {langs}",
+      "missing": "fehlt {langs}",
+      "clips": "Clips",
+      "orphans": "Verwaist"
+    },
+    "repetitions": {
+      "title": "Wiederholungen",
+      "hint": "Gleiche Satzanfänge (3 Wörter) oder Wortfolgen (4 Wörter) in verschiedenen Texten einer Sprache.",
+      "lang": "Sprache {lang}",
+      "none": "Keine Wiederholungen.",
+      "failed": "Die Wiederholungsprüfung konnte nicht geladen werden."
+    },
+    "generate": {
+      "title": "Erzeugen",
+      "hint": "Erzeugt werden nur abgenommene Texte ohne Clip. Zuerst den Plan berechnen, dann bestätigen.",
+      "scopeKind": "Art",
+      "scopeChapterKind": "Kapitelart",
+      "scopeLang": "Sprache",
+      "all": "Alle",
+      "kinds": {
+        "chapter": "Kapitel",
+        "station": "Stationen",
+        "intro": "Intro",
+        "outro": "Outro"
+      },
+      "plan": "Plan berechnen",
+      "planning": "Berechnet ...",
+      "planFailed": "Der Plan konnte nicht berechnet werden.",
+      "count": "{n} Text | {n} Texte",
+      "characters": "{n} Zeichen | {n} Zeichen",
+      "duration": "etwa {s} s",
+      "cost": "etwa {cost} {currency}",
+      "noPrice": "kein Preis hinterlegt",
+      "cached": "{n} bereits erzeugt (Cache) | {n} bereits erzeugt (Cache)",
+      "voice": "Stimme {voice}, Modell {model}",
+      "nothing": "Nichts zu erzeugen.",
+      "items": "Texte im Plan",
+      "problems": {
+        "no_voice_id": "Voice-ID fehlt: zuerst in den Einstellungen setzen.",
+        "no_api_key": "Kein API-Schlüssel auf dem Server: Trockenlauf, es wird nichts erzeugt."
+      },
+      "confirm": "Bestätigen und erzeugen",
+      "generating": "Erzeugt ...",
+      "done": "{n} Clip erzeugt ({chars} Zeichen). | {n} Clips erzeugt ({chars} Zeichen).",
+      "remaining": "{n} weiterer Text wartet: Plan neu berechnen und bestätigen. | {n} weitere Texte warten: Plan neu berechnen und bestätigen.",
+      "errors": {
+        "no_api_key": "Trockenlauf: ELEVENLABS_API_KEY ist auf dem Server nicht gesetzt, es wurde nichts erzeugt.",
+        "no_voice_id": "Voice-ID fehlt: es wurde nichts erzeugt.",
+        "invalid_token": "Der Plan ist abgelaufen. Bitte neu berechnen.",
+        "plan_changed": "Die Texte haben sich seit dem Plan geändert. Bitte neu berechnen.",
+        "busy": "Es läuft bereits eine Erzeugung. Bitte warten, bis sie fertig ist.",
+        "provider_error": "Der Sprachdienst ist fehlgeschlagen. Davor wurde {n} Clip erzeugt. | Der Sprachdienst ist fehlgeschlagen. Davor wurden {n} Clips erzeugt.",
+        "failed": "Erzeugen fehlgeschlagen."
+      }
+    },
+    "clips": {
+      "title": "Clips",
+      "empty": "Noch keine Clips.",
+      "orphan": "verwaist",
+      "voice": "Stimme",
+      "model": "Modell",
+      "settings": "Einstellungen",
+      "hash": "Hash",
+      "date": "Erzeugt",
+      "characters": "Zeichen",
+      "copy": "Vollen Hash kopieren",
+      "copyShort": "Kopieren",
+      "copied": "Hash kopiert",
+      "copyFailed": "Kopieren nicht möglich",
+      "cleanup": "Verwaiste aufräumen",
+      "cleanupNone": "Keine verwaisten Clips.",
+      "cleanupConfirm": "{n} verwaisten Clip samt Datei löschen? | {n} verwaiste Clips samt Dateien löschen?",
+      "cleanupYes": "Löschen",
+      "cleanupNo": "Abbrechen",
+      "cleaned": "{n} Clip gelöscht | {n} Clips gelöscht",
+      "cleanupFailed": "Aufräumen fehlgeschlagen."
+    }
+  }
+}

@@ -25,7 +25,11 @@
       "upload": "Upload",
       "deadLinks": "Access links expired or blocked",
       "deadLinksText": "{n} link that no longer works | {n} links that no longer work",
-      "review": "Review"
+      "review": "Review",
+      "audioStale": "Speech texts outdated",
+      "audioStaleText": "{n} speech text is silent until approved again | {n} speech texts are silent until approved again",
+      "audioDraft": "Speech texts in draft",
+      "audioDraftText": "{n} speech text not approved yet | {n} speech texts not approved yet"
     },
     "content": {
       "title": "Content",

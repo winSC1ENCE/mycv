@@ -25,7 +25,11 @@
       "upload": "Hochladen",
       "deadLinks": "Zugangslinks abgelaufen oder gesperrt",
       "deadLinksText": "{n} Link, der nicht mehr funktioniert | {n} Links, die nicht mehr funktionieren",
-      "review": "Prüfen"
+      "review": "Prüfen",
+      "audioStale": "Sprechtexte veraltet",
+      "audioStaleText": "{n} Sprechtext bleibt stumm, bis er erneut abgenommen ist | {n} Sprechtexte bleiben stumm, bis sie erneut abgenommen sind",
+      "audioDraft": "Sprechtexte im Entwurf",
+      "audioDraftText": "{n} Sprechtext noch nicht abgenommen | {n} Sprechtexte noch nicht abgenommen"
     },
     "content": {
       "title": "Inhalt",

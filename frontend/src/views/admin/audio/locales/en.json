@@ -1,0 +1,161 @@
+{
+  "adminAudio": {
+    "title": "Audio",
+    "kicker": "Radio",
+    "loading": "Loading ...",
+    "loadFailed": "The audio settings could not be loaded.",
+    "retry": "Try again",
+    "states": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "generated": "Generated",
+      "stale": "Outdated",
+      "missing": "Missing"
+    },
+    "settings": {
+      "title": "Settings",
+      "show": "Start show",
+      "timetravel": "Time travel podcast",
+      "switchesHint": "Each switch only controls the speech of its part. Off: that part stays silent and its clips are not delivered to visitors. Noise and transition sound are unaffected.",
+      "voiceId": "Voice ID",
+      "voiceIdHint": "ID of a voice from the ElevenLabs library, letters and digits only.",
+      "voiceIdInvalid": "Only letters and digits are allowed.",
+      "model": "Model",
+      "modelHint": "Default {model}.",
+      "modelInvalid": "Only lower-case letters, digits and _ are allowed.",
+      "langs": "Languages",
+      "langsHint": "At least one language stays active."
+    },
+    "speech": {
+      "statusOf": "Status {lang}:",
+      "chars": "{n} character, about {s} s | {n} characters, about {s} s",
+      "langInactive": "language not active",
+      "approve": "Approve",
+      "unapprove": "Withdraw approval",
+      "listen": "Listen",
+      "stop": "Stop",
+      "stale": "Changed after the approval: approve again.",
+      "staleChapter": "Chapter changed after the approval: check the text and approve again.",
+      "emptyText": "Write a text before approving.",
+      "conflict": "Changed in the meantime: reload the page.",
+      "failed": "The action failed.",
+      "repetition": {
+        "opening": "Same sentence start as {others}: \"{phrase}\"",
+        "sequence": "Same words as {others}: \"{phrase}\""
+      },
+      "tagsHint": "Tags in square brackets like [pause] or [thoughtful] are allowed: they are instructions for the voice and are not read aloud, but they count as characters (cost)."
+    },
+    "show": {
+      "title": "Show",
+      "hint": "One speech text per station. Only approved and generated texts are played."
+    },
+    "introOutro": {
+      "title": "Intro and outro",
+      "hint": "The intro plays before the first episode of the time travel (per filter), the outro at the end."
+    },
+    "stations": {
+      "role": "Role",
+      "stack": "Stack",
+      "exp": "Experience",
+      "edu": "Education",
+      "lang": "Languages",
+      "contact": "Contact"
+    },
+    "intros": {
+      "all": "All",
+      "work": "Work",
+      "education": "Education",
+      "hobby": "Hobby",
+      "project": "Projects",
+      "milestone": "Milestones"
+    },
+    "labels": {
+      "chapter": "Chapter {title}",
+      "station": "Station {name}",
+      "intro": "Intro {name}",
+      "outro": "Outro",
+      "none": "(no text)"
+    },
+    "chapters": {
+      "title": "Chapters",
+      "hint": "Chapter texts are edited in the chapter. Listed: outdated texts and missing texts of non-private chapters.",
+      "allDone": "All chapter texts are complete and up to date.",
+      "stale": "outdated {langs}",
+      "missing": "missing {langs}",
+      "clips": "Clips",
+      "orphans": "Orphaned"
+    },
+    "repetitions": {
+      "title": "Repetitions",
+      "hint": "Same sentence starts (3 words) or word sequences (4 words) in different texts of one language.",
+      "lang": "Language {lang}",
+      "none": "No repetitions.",
+      "failed": "The repetition check could not be loaded."
+    },
+    "generate": {
+      "title": "Generate",
+      "hint": "Only approved texts without a clip are generated. Calculate the plan first, then confirm.",
+      "scopeKind": "Kind",
+      "scopeChapterKind": "Chapter kind",
+      "scopeLang": "Language",
+      "all": "All",
+      "kinds": {
+        "chapter": "Chapters",
+        "station": "Stations",
+        "intro": "Intro",
+        "outro": "Outro"
+      },
+      "plan": "Calculate plan",
+      "planning": "Calculating ...",
+      "planFailed": "The plan could not be calculated.",
+      "count": "{n} text | {n} texts",
+      "characters": "{n} character | {n} characters",
+      "duration": "about {s} s",
+      "cost": "about {cost} {currency}",
+      "noPrice": "no price set",
+      "cached": "{n} already generated (cache) | {n} already generated (cache)",
+      "voice": "Voice {voice}, model {model}",
+      "nothing": "Nothing to generate.",
+      "items": "Texts in the plan",
+      "problems": {
+        "no_voice_id": "Voice ID missing: set it in the settings first.",
+        "no_api_key": "No API key on the server: dry run, nothing will be generated."
+      },
+      "confirm": "Confirm and generate",
+      "generating": "Generating ...",
+      "done": "{n} clip generated ({chars} characters). | {n} clips generated ({chars} characters).",
+      "remaining": "{n} more text is waiting: calculate the plan again and confirm. | {n} more texts are waiting: calculate the plan again and confirm.",
+      "errors": {
+        "no_api_key": "Dry run: ELEVENLABS_API_KEY is not set on the server, nothing was generated.",
+        "no_voice_id": "Voice ID missing: nothing was generated.",
+        "invalid_token": "The plan has expired. Calculate it again.",
+        "plan_changed": "The texts changed since the plan. Calculate it again.",
+        "busy": "Another generation is running. Try again when it has finished.",
+        "provider_error": "The speech service failed. {n} clip was generated before. | The speech service failed. {n} clips were generated before.",
+        "failed": "Generating failed."
+      }
+    },
+    "clips": {
+      "title": "Clips",
+      "empty": "No clips yet.",
+      "orphan": "orphaned",
+      "voice": "Voice",
+      "model": "Model",
+      "settings": "Settings",
+      "hash": "Hash",
+      "date": "Created",
+      "characters": "Characters",
+      "copy": "Copy full hash",
+      "copyShort": "Copy",
+      "copied": "Hash copied",
+      "copyFailed": "Copying is not possible",
+      "cleanup": "Clean up orphaned clips",
+      "cleanupNone": "No orphaned clips.",
+      "cleanupConfirm": "Delete {n} orphaned clip with its file? | Delete {n} orphaned clips with their files?",
+      "cleanupYes": "Delete",
+      "cleanupNo": "Cancel",
+      "cleaned": "{n} clip deleted | {n} clips deleted",
+      "cleanupFailed": "Cleaning up failed."
+    }
+  }
+}

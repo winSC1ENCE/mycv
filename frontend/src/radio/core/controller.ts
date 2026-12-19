@@ -13,7 +13,8 @@ import {
   type PlayerState,
   type TimerName,
 } from "./machine";
-import type { FxPort, SpeechPort } from "../player/ports";
+import type { FxPort, SpeechCue, SpeechPort } from "../player/ports";
+import type { StationId } from "../stations";
 import { rollSteps } from "./roll";
 import type { Lang } from "./text";
 
@@ -55,6 +56,8 @@ export function createController(options: ControllerOptions): PlayerController {
   let unblurFrame: TimerHandle | null = null;
   let lastFrame = 0;
   let disposed = false;
+  /** The next episode cue carries the intro (time travel opened or filtered). */
+  let introPending = false;
 
   function clearRolls(): void {
     for (const h of rolls) clock.clearTimeout(h);
@@ -174,8 +177,11 @@ export function createController(options: ControllerOptions): PlayerController {
         break;
       case "speechSay":
         void speech
-          .say(options.lineAt?.(effect.index) ?? "", options.lang?.() ?? "de")
+          .say(options.lineAt?.(effect.index) ?? "", options.lang?.() ?? "de", cueAt(effect.index))
           .then(() => dispatch({ type: "SPEECH_DONE", token: effect.token }));
+        break;
+      case "speechOutro":
+        void speech.say("", options.lang?.() ?? "de", { kind: "outro" });
         break;
       case "speechStop":
         speech.stop();
@@ -206,6 +212,16 @@ export function createController(options: ControllerOptions): PlayerController {
     }
   }
 
+  /** Cue of chapter `index`: a station of the show or an episode (first one with intro). */
+  function cueAt(index: number): SpeechCue | undefined {
+    const item = state.seq[index];
+    if (item === undefined) return undefined;
+    if (state.mode === "cv") return { kind: "station", id: item.id as StationId };
+    const intro = introPending;
+    introPending = false;
+    return { kind: "episode", id: Number(item.id), intro };
+  }
+
   function runFx(call: Extract<Effect, { type: "fx" }>["call"]): void {
     switch (call.name) {
       case "tune":
@@ -231,6 +247,12 @@ export function createController(options: ControllerOptions): PlayerController {
 
   function dispatch(event: PlayerEvent): void {
     if (disposed) return;
+    // The intro is spoken once per start of the time travel and again after every filter
+    // change, so each filter (all, one lane) gets its own intro variant.
+    if (event.type === "OPEN") introPending = event.mode === "time";
+    else if (event.type === "FILTER_CHANGED" && state.open && state.mode === "time") {
+      introPending = true;
+    }
     const result = reduce(state, event);
     state = result.state;
     options.onState?.(state);

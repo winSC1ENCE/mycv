@@ -68,8 +68,10 @@ describe("format", () => {
   });
 
   it("rounds the approximate show length up to one minute", () => {
-    expect(approxMinutes(6, 9, "de")).toBe("ca. 1 Min.");
-    expect(approxMinutes(20, 9, "en")).toBe("approx. 3 min");
+    expect(approxMinutes(54000, "de")).toBe("ca. 1 Min.");
+    expect(approxMinutes(180000, "en")).toBe("approx. 3 min");
+    expect(approxMinutes(0, "de")).toBe("ca. 1 Min.");
+    expect(approxMinutes(150000, "de")).toBe("ca. 3 Min.");
   });
 });
 

@@ -15,56 +15,59 @@
           <span v-if="clip.orphan" class="badge warn" data-testid="audio-clip-orphan">{{
             t("adminAudio.clips.orphan")
           }}</span>
+          <button
+            type="button"
+            class="btn ghost mini clip__play"
+            :aria-pressed="player.playing.value === clip.url"
+            @click="player.toggle(clip.url)"
+          >
+            {{
+              player.playing.value === clip.url
+                ? t("adminAudio.speech.stop")
+                : t("adminAudio.speech.listen")
+            }}
+          </button>
         </div>
-        <p class="clip__text" :title="clip.text">{{ clip.text }}</p>
-        <dl class="clip__meta">
-          <div>
-            <dt>{{ t("adminAudio.clips.voice") }}</dt>
-            <dd>{{ clip.voice_id }}</dd>
-          </div>
-          <div>
-            <dt>{{ t("adminAudio.clips.model") }}</dt>
-            <dd>{{ clip.model }}</dd>
-          </div>
-          <div>
-            <dt>{{ t("adminAudio.clips.settings") }}</dt>
-            <dd>{{ formatSettings(clip.settings) }}</dd>
-          </div>
-          <div>
-            <dt>{{ t("adminAudio.clips.hash") }}</dt>
-            <dd>
-              <code :title="clip.text_hash">{{ shortHash(clip.text_hash) }}</code>
-              <button
-                type="button"
-                class="btn ghost mini"
-                :aria-label="t('adminAudio.clips.copy')"
-                @click="copy(clip.text_hash)"
-              >
-                {{ t("adminAudio.clips.copyShort") }}
-              </button>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ t("adminAudio.clips.date") }}</dt>
-            <dd>{{ formatDate(clip.created_at) }}</dd>
-          </div>
-          <div>
-            <dt>{{ t("adminAudio.clips.characters") }}</dt>
-            <dd>{{ clip.characters }}</dd>
-          </div>
-        </dl>
-        <button
-          type="button"
-          class="btn ghost"
-          :aria-pressed="player.playing.value === clip.url"
-          @click="player.toggle(clip.url)"
-        >
-          {{
-            player.playing.value === clip.url
-              ? t("adminAudio.speech.stop")
-              : t("adminAudio.speech.listen")
-          }}
-        </button>
+        <details class="clip__more">
+          <summary>{{ t("adminAudio.clips.details") }}</summary>
+          <p class="clip__text" :title="clip.text">{{ clip.text }}</p>
+          <dl class="clip__meta">
+            <div>
+              <dt>{{ t("adminAudio.clips.voice") }}</dt>
+              <dd>{{ clip.voice_id }}</dd>
+            </div>
+            <div>
+              <dt>{{ t("adminAudio.clips.model") }}</dt>
+              <dd>{{ clip.model }}</dd>
+            </div>
+            <div>
+              <dt>{{ t("adminAudio.clips.settings") }}</dt>
+              <dd>{{ formatSettings(clip.settings) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t("adminAudio.clips.hash") }}</dt>
+              <dd>
+                <code :title="clip.text_hash">{{ shortHash(clip.text_hash) }}</code>
+                <button
+                  type="button"
+                  class="btn ghost mini"
+                  :aria-label="t('adminAudio.clips.copy')"
+                  @click="copy(clip.text_hash)"
+                >
+                  {{ t("adminAudio.clips.copyShort") }}
+                </button>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t("adminAudio.clips.date") }}</dt>
+              <dd>{{ formatDate(clip.created_at) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t("adminAudio.clips.characters") }}</dt>
+              <dd>{{ clip.characters }}</dd>
+            </div>
+          </dl>
+        </details>
       </li>
     </ul>
 
@@ -187,6 +190,17 @@ async function cleanup(): Promise<void> {
 }
 .clip.orphan {
   border-left-color: var(--warn);
+}
+.clip__play {
+  margin-left: auto;
+}
+.clip__more summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 .clip__head {
   display: flex;

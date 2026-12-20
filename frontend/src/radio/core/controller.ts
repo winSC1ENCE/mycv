@@ -222,23 +222,25 @@ export function createController(options: ControllerOptions): PlayerController {
     }
   }
 
-  /** Cue of a sequence item without touching the pending intro. */
-  function cueOf(mode: Mode, item: SeqItem): SpeechCue {
+  /** Cue of a sequence item without touching the pending intro (`intro`: count it in). */
+  function cueOf(mode: Mode, item: SeqItem, intro = false): SpeechCue {
     return mode === "cv"
       ? { kind: "station", id: item.id as StationId }
-      : { kind: "episode", id: Number(item.id), intro: false };
+      : { kind: "episode", id: Number(item.id), intro };
   }
 
   /**
    * Durations of a sequence: the clip length where a clip would speak now, else
    * the text duration (`base`). Without `clipMs` the sequence stays as it is.
    */
-  function withClipDur(mode: Mode, seq: SeqItem[]): SeqItem[] {
+  function withClipDur(mode: Mode, seq: SeqItem[], start: number): SeqItem[] {
     if (speech.clipMs === undefined) return seq;
     const lang = options.lang?.() ?? "de";
-    return seq.map((item) => {
+    // The episode that will carry the pending intro also lasts the intro clip.
+    const introAt = mode === "time" && introPending ? start : -1;
+    return seq.map((item, i) => {
       const base = item.base ?? item.dur;
-      const clip = speech.clipMs?.(cueOf(mode, item), lang) ?? null;
+      const clip = speech.clipMs?.(cueOf(mode, item, i === introAt), lang) ?? null;
       return { ...item, base, dur: clip ?? base };
     });
   }
@@ -247,14 +249,15 @@ export function createController(options: ControllerOptions): PlayerController {
   function withDurations(event: PlayerEvent): PlayerEvent {
     switch (event.type) {
       case "OPEN":
-        return { ...event, seq: withClipDur(event.mode, event.seq) };
+        return { ...event, seq: withClipDur(event.mode, event.seq, event.index) };
       case "FILTER_CHANGED":
+        return { ...event, seq: withClipDur(state.mode, event.seq, event.index) };
       case "DATA_CHANGED":
-        return { ...event, seq: withClipDur(state.mode, event.seq) };
+        return { ...event, seq: withClipDur(state.mode, event.seq, state.index) };
       case "SPEECH_ACTIVE_CHANGED":
         return speech.clipMs === undefined
           ? event
-          : { ...event, seq: withClipDur(state.mode, state.seq) };
+          : { ...event, seq: withClipDur(state.mode, state.seq, state.index) };
       default:
         return event;
     }

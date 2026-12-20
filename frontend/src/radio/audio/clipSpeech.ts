@@ -15,6 +15,7 @@ import type { SeqItem } from "../core/machine";
 import type { Episode, TimeLane } from "../core/types";
 import type { SpeechCue, SpeechPort, SpeechPosition } from "../player/ports";
 import type { AudioIntroKey, AudioLang, AudioUrls, RadioAudio } from "../types";
+import type { StationId } from "../stations";
 
 export interface ClipSpeechDeps {
   /** Audio block of the CV payload (`useRadioChaptersStore().audio`). */
@@ -82,6 +83,26 @@ export function introUrl(
   introKey: AudioIntroKey,
 ): string | null {
   return urlOf(audio.intro[introKey], lang) ?? urlOf(audio.intro.all, lang);
+}
+
+/**
+ * Expected length of the show [ms]: per station the clip length when the show would speak it
+ * (switch `show` on, sound on, clip with known length in `lang`), else the text duration `dur`.
+ * Mirrors `clipMs` of the player, so the home estimate follows the admin switch.
+ */
+export function showDurationMs(
+  stations: readonly { id: StationId; dur: number }[],
+  audio: RadioAudio | null,
+  lang: AudioLang,
+  soundOn: boolean,
+): number {
+  const speaks = audio !== null && audio.show && soundOn;
+  return stations.reduce((sum, station) => {
+    if (!speaks) return sum + station.dur;
+    const url = clipUrl(audio, { kind: "station", id: station.id }, lang, "all");
+    const len = url === null ? undefined : audio.durations?.[url];
+    return sum + (len !== undefined && len > 0 ? len : station.dur);
+  }, 0);
 }
 
 /**

@@ -21,9 +21,10 @@ const dragging = ref<number | null>(null);
 const fill = computed(() =>
   player.ended ? 1 : player.dur === 0 ? 0 : Math.min(1, Math.max(0, player.elapsed / player.dur)),
 );
+// The current chapter counts with its live length (a speaking clip reports its own total).
 const rest = computed(() =>
   restMs(
-    player.state.seq.map((item) => item.dur),
+    player.state.seq.map((item, i) => (i === player.seqIndex ? player.dur : item.dur)),
     player.seqIndex,
     player.elapsed,
   ),

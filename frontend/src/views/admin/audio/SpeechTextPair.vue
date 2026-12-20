@@ -10,7 +10,7 @@
       @update:de="onInput('de', $event)"
       @update:en="onInput('en', $event)"
     />
-    <p class="speech__tags" :data-testid="`${testid}-tags-hint`">
+    <p v-if="tagsHint" class="speech__tags" :data-testid="`${testid}-tags-hint`">
       {{ t("adminAudio.speech.tagsHint") }}
     </p>
     <div class="speech__langs">
@@ -210,6 +210,8 @@ const props = withDefaults(
     /** Name of another speech text for the warnings. */
     nameOf?: (id: number) => string;
     testid?: string;
+    /** Show the tag hint below the fields (off where the page shows it once). */
+    tagsHint?: boolean;
   }>(),
   {
     speechKey: "",
@@ -217,6 +219,7 @@ const props = withDefaults(
     warnings: undefined,
     langs: undefined,
     nameOf: (id: number) => `#${id}`,
+    tagsHint: true,
     testid: "speech",
   },
 );

@@ -25,7 +25,7 @@ import { msg } from "../core/text";
 import { createFxPort } from "../fx/fxPort";
 import { registerHomeMessages } from "../i18n";
 import { useReducedMotion } from "../motion";
-import { createClipSpeech, introKeyOf } from "../audio/clipSpeech";
+import { createClipSpeech, introKeyOf, showDurationMs } from "../audio/clipSpeech";
 import { FX_KEY, SPEECH_KEY } from "../player/ports";
 import { KEY_REQUEST_KEY } from "../time/keyRequest";
 import { formatFrequency, type StationId } from "../stations";
@@ -78,7 +78,8 @@ provide(FX_KEY, fx);
 const ready = computed(() => source.value !== null);
 const showSub = computed(() => {
   const count = stations.value.length;
-  return `${approxMinutes(count, 9, lang.value)} · ${msg(lang.value, "stationCount", {}, count)}`;
+  const ms = showDurationMs(stations.value, chapterStore.audio, lang.value, sound.on);
+  return `${approxMinutes(ms, lang.value)} · ${msg(lang.value, "stationCount", {}, count)}`;
 });
 // Before the data arrives the skeleton uses a typical count, so the text breaks like the real one.
 const SKELETON_EPISODES = 22;

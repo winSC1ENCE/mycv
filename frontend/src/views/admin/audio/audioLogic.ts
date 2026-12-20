@@ -5,6 +5,7 @@ import {
   type RepetitionReport,
   type RepetitionWarning,
   type SpeechKind,
+  type SpeechState,
   type SpeechText,
 } from "@/api/admin/audio";
 import type { AdminChapter } from "@/api/adminChapters";
@@ -115,4 +116,25 @@ export function parseLabel(label: string): ParsedLabel {
   if (head === "chapter" && /^\d+$/.test(rest)) return { kind: "chapter", id: Number(rest) };
   if ((head === "station" || head === "intro") && rest) return { kind: head, key: rest };
   return { kind: "raw", text: label };
+}
+
+/** Display state of one language of a slot: the text state, or `missing` without a record. */
+export function pairState(pair: SpeechPair, lang: AudioLang): SpeechState | "missing" {
+  return pair[lang]?.state ?? "missing";
+}
+
+export type SpeechFilter = "all" | "open" | "noAudio";
+
+/**
+ * Whether a slot passes the list filter. `open`: an enabled language still needs approval
+ * (draft, stale or missing). `noAudio`: an enabled language has no current clip.
+ */
+export function matchesFilter(pair: SpeechPair, filter: SpeechFilter, langs: AudioLang[]): boolean {
+  if (filter === "all") return true;
+  return langs.some((l) => {
+    const state = pairState(pair, l);
+    return filter === "open"
+      ? state === "draft" || state === "stale" || state === "missing"
+      : state !== "generated";
+  });
 }

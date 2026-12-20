@@ -6,121 +6,217 @@
       <button class="btn" type="button" @click="load">{{ t("adminAudio.retry") }}</button>
     </div>
     <div v-else class="audio-page">
-      <AudioSettingsCard
-        :key="`settings-${generation}`"
-        :settings="settings"
-        @saved="onSettingsSaved"
-        @reload="load"
-      />
+      <div class="tabs" role="tablist" :aria-label="t('adminAudio.tabs.label')">
+        <button
+          v-for="tab in tabs"
+          :id="`audio-tab-${tab.key}`"
+          :key="tab.key"
+          type="button"
+          role="tab"
+          class="tab"
+          :aria-selected="activeTab === tab.key"
+          :aria-controls="`audio-panel-${tab.key}`"
+          :tabindex="activeTab === tab.key ? 0 : -1"
+          :data-testid="`audio-tab-${tab.key}`"
+          @click="activeTab = tab.key"
+          @keydown="onTabKey"
+        >
+          {{ tab.label }}
+          <span v-if="tab.badge" class="tab__badge">{{ tab.badge }}</span>
+        </button>
+      </div>
 
-      <AdminCard :title="t('adminAudio.show.title')" data-testid="audio-show">
-        <p class="hint-line">{{ t("adminAudio.show.hint") }}</p>
-        <SpeechTextPair
-          v-for="key in STATION_KEYS"
-          :key="`station-${key}-${generation}`"
-          kind="station"
-          :speech-key="key"
-          :label="t(`adminAudio.stations.${key}`)"
-          :texts="pairOf('station', key)"
-          :warnings="warnings"
-          :langs="settings.radio_audio_langs"
-          :name-of="nameOf"
-          :testid="`speech-station-${key}`"
-          @saved="onTextSaved"
+      <div
+        v-show="activeTab === 'overview'"
+        id="audio-panel-overview"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="audio-tab-overview"
+      >
+        <AudioSettingsCard
+          :key="`settings-${generation}`"
+          :settings="settings"
+          @saved="onSettingsSaved"
           @reload="load"
         />
-      </AdminCard>
 
-      <AdminCard :title="t('adminAudio.introOutro.title')" data-testid="audio-intro-outro">
-        <p class="hint-line">{{ t("adminAudio.introOutro.hint") }}</p>
-        <SpeechTextPair
-          v-for="key in INTRO_KEYS"
-          :key="`intro-${key}-${generation}`"
-          kind="intro"
-          :speech-key="key"
-          :label="t('adminAudio.labels.intro', { name: t(`adminAudio.intros.${key}`) })"
-          :texts="pairOf('intro', key)"
-          :warnings="warnings"
-          :langs="settings.radio_audio_langs"
-          :name-of="nameOf"
-          :testid="`speech-intro-${key}`"
-          @saved="onTextSaved"
-          @reload="load"
+        <AdminCard :title="t('adminAudio.chapters.title')" data-testid="audio-chapters">
+          <div v-if="summary" class="counts" data-testid="audio-counts">
+            <span v-for="c in countItems" :key="c.key" class="count" :class="`count--${c.key}`">
+              <span>{{ c.label }}</span>
+              <b>{{ c.value }}</b>
+            </span>
+          </div>
+          <p class="hint-line">{{ t("adminAudio.chapters.hint") }}</p>
+          <p v-if="chapterIssues.length === 0" class="empty">
+            {{ t("adminAudio.chapters.allDone") }}
+          </p>
+          <ul v-else class="issues">
+            <li v-for="row in chapterIssues" :key="row.id" data-testid="audio-chapter-issue">
+              <RouterLink :to="{ name: 'admin-chapter', params: { id: row.id } }">
+                {{ row.title }}
+              </RouterLink>
+              <span v-if="row.stale.length" class="badge warn">{{
+                t("adminAudio.chapters.stale", { langs: langList(row.stale) })
+              }}</span>
+              <span v-if="row.missing.length" class="badge muted">{{
+                t("adminAudio.chapters.missing", { langs: langList(row.missing) })
+              }}</span>
+            </li>
+          </ul>
+        </AdminCard>
+
+        <AdminCard :title="t('adminAudio.repetitions.title')" data-testid="audio-repetitions">
+          <p class="hint-line">{{ t("adminAudio.repetitions.hint") }}</p>
+          <p v-if="repetitionFailed" class="error" role="alert">
+            {{ t("adminAudio.repetitions.failed") }}
+          </p>
+          <p v-else-if="repetitionCount === 0" class="muted" data-testid="audio-repetitions-none">
+            {{ t("adminAudio.repetitions.noneAll") }}
+          </p>
+          <template v-else>
+            <section v-for="l in AUDIO_LANGS" :key="l" class="rep-lang">
+              <h3>{{ t("adminAudio.repetitions.lang", { lang: l.toUpperCase() }) }}</h3>
+              <p v-if="repetitionsOf(l).length === 0" class="muted">
+                {{ t("adminAudio.repetitions.none") }}
+              </p>
+              <ul v-else>
+                <li v-for="r in repetitionsOf(l)" :key="r.id" data-testid="audio-repetition">
+                  <b>{{ nameOf(r.id) }}</b>
+                  <ul>
+                    <li v-for="w in r.warnings" :key="`${w.type}-${w.phrase}`">
+                      {{
+                        t(`adminAudio.speech.repetition.${w.type}`, {
+                          phrase: w.phrase,
+                          others: w.other_ids.map(nameOf).join(", "),
+                        })
+                      }}
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </section>
+          </template>
+        </AdminCard>
+      </div>
+
+      <div
+        v-if="activeTab === 'show' || activeTab === 'timetravel'"
+        class="toolbar"
+        data-testid="audio-toolbar"
+      >
+        <SegControl
+          v-model="filter"
+          :options="filterOptions"
+          mini
+          :aria-label="t('adminAudio.filter.label')"
         />
-        <SpeechTextPair
-          :key="`outro-${generation}`"
-          kind="outro"
-          speech-key="all"
-          :label="t('adminAudio.labels.outro')"
-          :texts="pairOf('outro', 'all')"
-          :warnings="warnings"
-          :langs="settings.radio_audio_langs"
-          :name-of="nameOf"
-          testid="speech-outro-all"
-          @saved="onTextSaved"
-          @reload="load"
-        />
-      </AdminCard>
+        <p class="hint-line" data-testid="audio-tags-hint">{{ t("adminAudio.speech.tagsHint") }}</p>
+      </div>
 
-      <AdminCard :title="t('adminAudio.chapters.title')" data-testid="audio-chapters">
-        <div v-if="summary" class="counts" data-testid="audio-counts">
-          <span v-for="c in countItems" :key="c.key" class="count" :class="`count--${c.key}`">
-            <span>{{ c.label }}</span>
-            <b>{{ c.value }}</b>
-          </span>
-        </div>
-        <p class="hint-line">{{ t("adminAudio.chapters.hint") }}</p>
-        <p v-if="chapterIssues.length === 0" class="empty">
-          {{ t("adminAudio.chapters.allDone") }}
-        </p>
-        <ul v-else class="issues">
-          <li v-for="row in chapterIssues" :key="row.id" data-testid="audio-chapter-issue">
-            <RouterLink :to="{ name: 'admin-chapter', params: { id: row.id } }">
-              {{ row.title }}
-            </RouterLink>
-            <span v-if="row.stale.length" class="badge warn">{{
-              t("adminAudio.chapters.stale", { langs: langList(row.stale) })
-            }}</span>
-            <span v-if="row.missing.length" class="badge muted">{{
-              t("adminAudio.chapters.missing", { langs: langList(row.missing) })
-            }}</span>
-          </li>
-        </ul>
-      </AdminCard>
+      <div
+        v-show="activeTab === 'show'"
+        id="audio-panel-show"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="audio-tab-show"
+      >
+        <AdminCard :title="t('adminAudio.show.title')" data-testid="audio-show">
+          <p class="hint-line">{{ t("adminAudio.show.hint") }}</p>
+          <SpeechRow
+            v-for="row in visible(stationRows)"
+            :key="row.testid"
+            :label="row.label"
+            :texts="row.pair"
+            :langs="settings.radio_audio_langs"
+            :testid="row.testid"
+          >
+            <SpeechTextPair
+              :key="`${row.testid}-${generation}`"
+              :kind="row.kind"
+              :speech-key="row.key"
+              :label="row.label"
+              :texts="row.pair"
+              :warnings="warnings"
+              :langs="settings.radio_audio_langs"
+              :name-of="nameOf"
+              :testid="row.testid"
+              :tags-hint="false"
+              @saved="onTextSaved"
+              @reload="load"
+            />
+          </SpeechRow>
+          <p v-if="visible(stationRows).length === 0" class="muted">
+            {{ t("adminAudio.filter.empty") }}
+          </p>
+        </AdminCard>
+      </div>
 
-      <AdminCard :title="t('adminAudio.repetitions.title')" data-testid="audio-repetitions">
-        <p class="hint-line">{{ t("adminAudio.repetitions.hint") }}</p>
-        <p v-if="repetitionFailed" class="error" role="alert">
-          {{ t("adminAudio.repetitions.failed") }}
-        </p>
-        <template v-else>
-          <section v-for="l in AUDIO_LANGS" :key="l" class="rep-lang">
-            <h3>{{ t("adminAudio.repetitions.lang", { lang: l.toUpperCase() }) }}</h3>
-            <p v-if="repetitionsOf(l).length === 0" class="muted">
-              {{ t("adminAudio.repetitions.none") }}
-            </p>
-            <ul v-else>
-              <li v-for="r in repetitionsOf(l)" :key="r.id" data-testid="audio-repetition">
-                <b>{{ nameOf(r.id) }}</b>
-                <ul>
-                  <li v-for="w in r.warnings" :key="`${w.type}-${w.phrase}`">
-                    {{
-                      t(`adminAudio.speech.repetition.${w.type}`, {
-                        phrase: w.phrase,
-                        others: w.other_ids.map(nameOf).join(", "),
-                      })
-                    }}
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </section>
-        </template>
-      </AdminCard>
+      <div
+        v-show="activeTab === 'timetravel'"
+        id="audio-panel-timetravel"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="audio-tab-timetravel"
+      >
+        <AdminCard
+          v-for="group in timeGroups"
+          :key="group.key"
+          :title="group.title"
+          :data-testid="`audio-group-${group.key}`"
+        >
+          <p v-if="group.hint" class="hint-line">{{ group.hint }}</p>
+          <SpeechRow
+            v-for="row in visible(group.rows)"
+            :key="row.testid"
+            :label="row.label"
+            :meta="row.meta"
+            :texts="row.pair"
+            :langs="settings.radio_audio_langs"
+            :testid="row.testid"
+          >
+            <SpeechTextPair
+              :key="`${row.testid}-${generation}`"
+              :kind="row.kind"
+              :speech-key="row.key"
+              :chapter="row.chapter"
+              :label="row.label"
+              :texts="row.pair"
+              :warnings="warnings"
+              :langs="settings.radio_audio_langs"
+              :name-of="nameOf"
+              :testid="row.testid"
+              :tags-hint="false"
+              @saved="onTextSaved"
+              @reload="load"
+            />
+          </SpeechRow>
+          <p v-if="visible(group.rows).length === 0" class="muted">
+            {{ t("adminAudio.filter.empty") }}
+          </p>
+        </AdminCard>
+      </div>
 
-      <AudioGenerateCard :label-of="labelOf" @generated="refreshAll" />
+      <div
+        v-show="activeTab === 'generate'"
+        id="audio-panel-generate"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="audio-tab-generate"
+      >
+        <AudioApproveDraftsCard @approved="refreshAll" />
+        <AudioGenerateCard :label-of="labelOf" @generated="refreshAll" />
+      </div>
 
-      <AudioClipsCard :clips="clips" :label-of="labelOf" @changed="refreshAll" />
+      <div
+        v-show="activeTab === 'clips'"
+        id="audio-panel-clips"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="audio-tab-clips"
+      >
+        <AudioClipsCard :clips="clips" :label-of="labelOf" @changed="refreshAll" />
+      </div>
     </div>
   </AdminPage>
 </template>
@@ -131,6 +227,7 @@ import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 import AdminCard from "@/components/admin/ui/AdminCard.vue";
 import AdminPage from "@/components/admin/ui/AdminPage.vue";
+import SegControl from "@/components/admin/ui/SegControl.vue";
 import {
   AUDIO_LANGS,
   INTRO_KEYS,
@@ -146,17 +243,21 @@ import {
   type SpeechState,
   type SpeechText,
 } from "@/api/admin/audio";
-import { adminChapterApi, type AdminChapter } from "@/api/adminChapters";
+import { adminChapterApi, type AdminChapter, type ChapterKind } from "@/api/adminChapters";
 import AudioClipsCard from "./AudioClipsCard.vue";
+import AudioApproveDraftsCard from "./AudioApproveDraftsCard.vue";
 import AudioGenerateCard from "./AudioGenerateCard.vue";
 import AudioSettingsCard from "./AudioSettingsCard.vue";
+import SpeechRow from "./SpeechRow.vue";
 import SpeechTextPair from "./SpeechTextPair.vue";
 import {
   chapterRows,
+  matchesFilter,
   pairsBySlot,
   parseLabel,
   slotOf,
   warningsById,
+  type SpeechFilter,
   type SpeechPair,
 } from "./audioLogic";
 import { provideAdminAudioPlayer } from "./audioPlayer";
@@ -336,12 +437,186 @@ function langList(langs: AudioLang[]): string {
 function repetitionsOf(lang: AudioLang): RepetitionResult[] {
   return (repetitions.value?.results ?? []).filter((r) => byId.value.get(r.id)?.lang === lang);
 }
+// ------------------------------------------------------------------ tabs and lists
+
+type TabKey = "overview" | "show" | "timetravel" | "generate" | "clips";
+const TAB_KEYS: TabKey[] = ["overview", "show", "timetravel", "generate", "clips"];
+const CHAPTER_KINDS: ChapterKind[] = ["work", "education", "hobby", "project", "milestone"];
+
+const activeTab = ref<TabKey>("overview");
+const filter = ref<SpeechFilter>("all");
+
+interface Row {
+  kind: SpeechKind;
+  key: string;
+  chapter: number | null;
+  label: string;
+  meta: string;
+  pair: SpeechPair;
+  testid: string;
+}
+
+const activeLangs = computed<AudioLang[]>(
+  () => settings.value?.radio_audio_langs ?? [...AUDIO_LANGS],
+);
+
+function visible(rows: Row[]): Row[] {
+  return rows.filter((r) => matchesFilter(r.pair, filter.value, activeLangs.value));
+}
+
+function slotRow(kind: SpeechKind, key: string, label: string): Row {
+  return {
+    kind,
+    key,
+    chapter: null,
+    label,
+    meta: "",
+    pair: pairOf(kind, key),
+    testid: `speech-${kind}-${key}`,
+  };
+}
+
+const stationRows = computed<Row[]>(() =>
+  STATION_KEYS.map((key) => slotRow("station", key, t(`adminAudio.stations.${key}`))),
+);
+
+const introRows = computed<Row[]>(() => [
+  ...INTRO_KEYS.map((key) =>
+    slotRow("intro", key, t("adminAudio.labels.intro", { name: t(`adminAudio.intros.${key}`) })),
+  ),
+  slotRow("outro", "all", t("adminAudio.labels.outro")),
+]);
+
+function years(chapter: AdminChapter): string {
+  const from = chapter.start?.slice(0, 4) ?? "";
+  const to = chapter.end?.slice(0, 4) ?? "";
+  if (!from) return to;
+  if (!chapter.end)
+    return chapter.kind === "milestone" ? from : t("adminAudio.timetravel.since", { year: from });
+  return from === to ? from : `${from}-${to}`;
+}
+
+/** Chapter rows of one kind in podcast order (by start); private chapters only with a text. */
+function chapterRowsOf(kind: ChapterKind): Row[] {
+  return chapters.value
+    .filter((c) => c.kind === kind)
+    .map((c) => ({ c, pair: pairs.value.get(slotOf("chapter", "", c.id)) ?? {} }))
+    .filter(({ c, pair }) => c.visibility !== "private" || Object.keys(pair).length > 0)
+    .sort((a, b) => (a.c.start ?? "").localeCompare(b.c.start ?? "") || a.c.order - b.c.order)
+    .map(({ c, pair }) => ({
+      kind: "chapter" as const,
+      key: "",
+      chapter: c.id,
+      label: chapterName(c.id),
+      meta: years(c),
+      pair,
+      testid: `speech-chapter-${c.id}`,
+    }));
+}
+
+const timeGroups = computed(() => [
+  {
+    key: "intro",
+    title: t("adminAudio.introOutro.title"),
+    hint: t("adminAudio.introOutro.hint"),
+    rows: introRows.value,
+  },
+  ...CHAPTER_KINDS.map((kind) => ({
+    key: kind,
+    title: t(`adminAudio.timetravel.kinds.${kind}`),
+    hint: "",
+    rows: chapterRowsOf(kind),
+  })),
+]);
+
+/** Slots that still need work (filter `open`), shown as tab badges. */
+function openCount(rows: Row[]): number {
+  return rows.filter((r) => matchesFilter(r.pair, "open", activeLangs.value)).length;
+}
+
+const repetitionCount = computed(() => repetitions.value?.results.length ?? 0);
+
+const tabs = computed(() =>
+  TAB_KEYS.map((key) => {
+    let badge = 0;
+    if (key === "show") badge = openCount(stationRows.value);
+    if (key === "timetravel") badge = timeGroups.value.reduce((n, g) => n + openCount(g.rows), 0);
+    if (key === "overview") badge = repetitionCount.value;
+    if (key === "clips") badge = summary.value?.orphan_clips ?? 0;
+    return { key, label: t(`adminAudio.tabs.${key}`), badge };
+  }),
+);
+
+const filterOptions = computed(() =>
+  (["all", "open", "noAudio"] as const).map((value) => ({
+    value,
+    label: t(`adminAudio.filter.${value}`),
+  })),
+);
+
+/** Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern). */
+function onTabKey(event: KeyboardEvent): void {
+  const i = TAB_KEYS.indexOf(activeTab.value);
+  const next: Record<string, number> = {
+    ArrowRight: (i + 1) % TAB_KEYS.length,
+    ArrowLeft: (i - 1 + TAB_KEYS.length) % TAB_KEYS.length,
+    Home: 0,
+    End: TAB_KEYS.length - 1,
+  };
+  if (!(event.key in next)) return;
+  event.preventDefault();
+  activeTab.value = TAB_KEYS[next[event.key]];
+  document.getElementById(`audio-tab-${activeTab.value}`)?.focus();
+}
 </script>
 
 <style scoped>
-.audio-page {
+.audio-page,
+.panel {
   display: grid;
   gap: 16px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tab__badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.75rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.toolbar .hint-line {
+  margin: 0;
 }
 .hint-line,
 .muted {
